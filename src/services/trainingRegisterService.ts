@@ -4,6 +4,8 @@ import { TrainingRegister, TrainingRegisterTemplateConfig, TrainingAttendee, Use
 import { formatDate, formatQuestionnaireVersion } from '../lib/utils';
 import { firestoreService } from './firestoreService';
 import { drawPdfBrandingHeader } from '../utils/pdfBranding';
+import { LifecycleReportSummary } from '../utils/auditLifecycle';
+import { appendFinalAuditReportPagesToDoc } from '../utils/finalAuditReportPdf';
 
 export const DEFAULT_TEMPLATE_CONFIG: TrainingRegisterTemplateConfig = {
   id: 'default',
@@ -400,7 +402,8 @@ export const trainingRegisterService = {
 
   async generateTrainingRegisterPDF(
     register: TrainingRegister,
-    branding?: { logoUrl?: string; companyName?: string; appName?: string }
+    branding?: { logoUrl?: string; companyName?: string; appName?: string },
+    options?: { lifecycleSummary?: LifecycleReportSummary }
   ): Promise<void> {
     const doc = new jsPDF({
       orientation: 'portrait',
@@ -740,8 +743,17 @@ export const trainingRegisterService = {
       }
     });
 
-    // Filename: Training_Register_[Title]_[Date].pdf
+    // Append Final Audit Report pages when combined download is requested
     const sanitizedTitle = (register.trainingTitle || 'Training_Register').replace(/[^a-zA-Z0-9]/g, '_');
+    if (options?.lifecycleSummary) {
+      await appendFinalAuditReportPagesToDoc(doc, options.lifecycleSummary, branding, {
+        startOnNewPage: true
+      });
+      doc.save(`Training_Register_${sanitizedTitle}_${register.date}_With_Final_Audit_Report.pdf`);
+      return;
+    }
+
+    // Filename: Training_Register_[Title]_[Date].pdf
     doc.save(`Training_Register_${sanitizedTitle}_${register.date}.pdf`);
   }
 };

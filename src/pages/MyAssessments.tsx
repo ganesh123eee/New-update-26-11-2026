@@ -17,7 +17,8 @@ import {
   X,
   Loader2,
   Calendar,
-  History
+  History,
+  FileCheck2
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -32,7 +33,7 @@ import { drawPdfBrandingHeader } from '../utils/pdfBranding';
 import { BrandLogo } from '../components/BrandLogo';
 import { AuditLifecyclePanel } from '../components/AuditLifecyclePanel';
 import { buildEvaluationReportLifecycle, LifecycleReportSummary, matchesSubmissionOrAssignmentLog } from '../utils/auditLifecycle';
-import { generateFinalAuditReportPdf } from '../utils/finalAuditReportPdf';
+import { appendFinalAuditReportPagesToDoc, generateFinalAuditReportPdf } from '../utils/finalAuditReportPdf';
 
 type TabType = 'active' | 'results' | 'reports'; // Keeping for type safety if needed elsewhere, but activeTab is removed
 
@@ -240,7 +241,45 @@ export default function MyAssessments() {
     }
   };
 
-  const handleDownloadIndividualReport = async (item: ResultItem) => {
+  const buildResultLifecycleForItem = async (item: ResultItem): Promise<LifecycleReportSummary> => {
+    if (selectedResult?.submission.id === item.submission.id && resultLifecycleSummary) {
+      return resultLifecycleSummary;
+    }
+    const [allLogs, allUsers, tmplCfg] = await Promise.all([
+      firestoreService.getCollection<AuditLog>('auditLogs').catch(() => [] as AuditLog[]),
+      firestoreService.getCollection<UserType>('users').catch(() => (user ? [user] : [])),
+      trainingRegisterService.getTemplateConfig().catch(() => null as TrainingRegisterTemplateConfig | null)
+    ]);
+    const relatedLogs = allLogs.filter(l =>
+      matchesSubmissionOrAssignmentLog(l, item.submission.id, item.assignment?.id)
+    );
+    return buildEvaluationReportLifecycle({
+      submission: item.submission,
+      assignment: item.assignment || null,
+      evaluation: item.evaluation || null,
+      template: item.template || null,
+      users: allUsers.length > 0 ? allUsers : (user ? [user] : []),
+      departments,
+      logs: relatedLogs,
+      templateConfig: tmplCfg
+    });
+  };
+
+  const handleDownloadRowAuditPdf = async (item: ResultItem) => {
+    setExportingAuditPdf(true);
+    try {
+      const summary = await buildResultLifecycleForItem(item);
+      await generateFinalAuditReportPdf(summary, branding);
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download Final Audit Report PDF:', err);
+      toast.error('Failed to download Final Audit Report PDF.');
+    } finally {
+      setExportingAuditPdf(false);
+    }
+  };
+
+  const handleDownloadIndividualReport = async (item: ResultItem, withFinalAuditReport = false) => {
     if (!item.evaluation) {
       toast.error('Evaluation report not found for this submission.');
       return;
@@ -461,12 +500,23 @@ export default function MyAssessments() {
 
       const userName = (user?.displayName || 'Unknown').replace(/\s+/g, '_');
       const templateName = (template?.name || 'Assessment').replace(/\s+/g, '_');
-      doc.save(`Final_Report_${userName}_${templateName}.pdf`);
-      toast.success('Report downloaded successfully.');
+
+      if (withFinalAuditReport) {
+        const lifecycleSummary = await buildResultLifecycleForItem(item);
+        await appendFinalAuditReportPagesToDoc(doc, lifecycleSummary, branding, {
+          startOnNewPage: true
+        });
+        doc.save(`Final_Report_${userName}_${templateName}_With_Final_Audit_Report.pdf`);
+        toast.success('Document with Final Audit Report downloaded successfully.');
+      } else {
+        doc.save(`Final_Report_${userName}_${templateName}.pdf`);
+        toast.success('Report downloaded successfully.');
+      }
+
       await firestoreService.logActivity(
-        'Downloaded Evaluation Report',
+        withFinalAuditReport ? 'Downloaded Evaluation Report with Final Audit Report' : 'Downloaded Evaluation Report',
         'Assessments',
-        { submissionId: submission.id, templateName: template?.name },
+        { submissionId: submission.id, templateName: template?.name, withFinalAuditReport },
         user?.uid,
         user?.email,
         { entityType: 'assessment_report', entityId: submission.id, entityTitle: `${user?.displayName || 'Employee'} - ${template?.name || 'Assessment'}` }
@@ -671,7 +721,7 @@ export default function MyAssessments() {
                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <div className="flex justify-end gap-2">
+                          <div className="flex justify-end gap-1.5">
                             <button 
                               onClick={() => handleViewReport(item)}
                               className="p-2 hover:bg-accent rounded-lg transition-colors text-muted-foreground hover:text-foreground"
@@ -679,15 +729,35 @@ export default function MyAssessments() {
                             >
                               <Eye className="w-4 h-4" />
                             </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadRowAuditPdf(item)}
+                              disabled={exportingAuditPdf}
+                              className="p-2 hover:bg-sky-50 rounded-lg transition-colors text-sky-700 disabled:opacity-50"
+                              title="Final Audit Report PDF"
+                            >
+                              {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                            </button>
                             {item.evaluation && (
-                              <button 
-                                onClick={() => handleDownloadIndividualReport(item)}
-                                disabled={exporting}
-                                className="p-2 hover:bg-accent rounded-lg transition-colors text-muted-foreground hover:text-primary disabled:opacity-50"
-                                title="Download Final Report"
-                              >
-                                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                              </button>
+                              <>
+                                <button 
+                                  onClick={() => handleDownloadIndividualReport(item, false)}
+                                  disabled={exporting}
+                                  className="p-2 hover:bg-accent rounded-lg transition-colors text-muted-foreground hover:text-primary disabled:opacity-50"
+                                  title="Download PDF"
+                                >
+                                  {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDownloadIndividualReport(item, true)}
+                                  disabled={exporting}
+                                  className="p-2 hover:bg-indigo-50 rounded-lg transition-colors text-indigo-700 disabled:opacity-50"
+                                  title="Download Document with Final Audit Report"
+                                >
+                                  {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                                </button>
+                              </>
                             )}
                           </div>
                         </td>
@@ -923,51 +993,60 @@ export default function MyAssessments() {
               )}
             </div>
 
-            <div className="p-6 bg-muted/30 border-t flex flex-wrap justify-between items-center gap-3">
-              <div className="flex flex-wrap items-center gap-3">
-                {selectedResult.evaluation && (
-                  <button 
-                    onClick={() => handleDownloadIndividualReport(selectedResult)}
-                    disabled={exporting}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-600/20 disabled:opacity-50 whitespace-nowrap shrink-0"
-                  >
-                    {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                    <span>Download Report (PDF)</span>
-                  </button>
-                )}
-                {resultLifecycleSummary && (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      setExportingAuditPdf(true);
-                      try {
-                        await generateFinalAuditReportPdf(resultLifecycleSummary, branding);
-                        toast.success('Final Audit Report PDF downloaded');
-                      } catch (err) {
-                        console.error('Failed to download Final Audit Report PDF:', err);
-                        toast.error('Failed to download Final Audit Report PDF.');
-                      } finally {
-                        setExportingAuditPdf(false);
-                      }
-                    }}
-                    disabled={exportingAuditPdf}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-all shadow-lg shadow-sky-600/20 disabled:opacity-50 whitespace-nowrap shrink-0"
-                  >
-                    {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
-                    <span>Final Audit Report PDF</span>
-                  </button>
-                )}
-              </div>
+            <div className="p-6 bg-muted/30 border-t flex flex-wrap justify-end items-center gap-3">
               <button 
                 onClick={() => {
                   setSelectedResult(null);
                   setModalExtraData(null);
                   setResultLifecycleSummary(null);
                 }}
-                className="px-8 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold hover:opacity-90 transition-all shadow-lg shadow-primary/20 whitespace-nowrap shrink-0 ml-auto"
+                className="px-6 py-2.5 border rounded-xl font-bold hover:bg-accent transition-all whitespace-nowrap shrink-0"
               >
                 Close
               </button>
+              {resultLifecycleSummary && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setExportingAuditPdf(true);
+                    try {
+                      await generateFinalAuditReportPdf(resultLifecycleSummary, branding);
+                      toast.success('Final Audit Report PDF downloaded');
+                    } catch (err) {
+                      console.error('Failed to download Final Audit Report PDF:', err);
+                      toast.error('Failed to download Final Audit Report PDF.');
+                    } finally {
+                      setExportingAuditPdf(false);
+                    }
+                  }}
+                  disabled={exportingAuditPdf}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                  <span>Final Audit Report PDF</span>
+                </button>
+              )}
+              {selectedResult.evaluation && (
+                <>
+                  <button 
+                    onClick={() => handleDownloadIndividualReport(selectedResult, false)}
+                    disabled={exporting}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold hover:opacity-90 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    <span>Download PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadIndividualReport(selectedResult, true)}
+                    disabled={exporting}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                  >
+                    {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                    <span>Download Document with Final Audit Report</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

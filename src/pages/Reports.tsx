@@ -22,7 +22,8 @@ import {
   History,
   BellRing,
   ArrowRightCircle,
-  Users
+  Users,
+  FileCheck2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn, formatAuditTimestamp, formatDate, formatDateTime, formatSignatureDate, formatId, formatQuestionnaireVersion, normalizeSyMetricText } from '../lib/utils';
@@ -49,6 +50,8 @@ import {
   matchesSubmissionOrAssignmentLog
 } from '../utils/auditLifecycle';
 import {
+  appendAuditLogsReportPagesToDoc,
+  appendFinalAuditReportPagesToDoc,
   generateAuditLogsListPdf,
   generateFinalAuditReportPdf,
   generateSingleActivityAuditReportPdf
@@ -523,7 +526,7 @@ export default function Reports() {
     }
   };
 
-  const downloadIndividualReport = async (submissionId: string) => {
+  const downloadIndividualReport = async (submissionId: string, withFinalAuditReport = false) => {
     setExporting(true);
     try {
       const { submission, evaluation, user, assignment, template, reviewer, dept } = await fetchIndividualReportData(submissionId);
@@ -732,11 +735,46 @@ export default function Reports() {
 
       const userName = (user?.displayName || 'Unknown').replace(/\s+/g, '_');
       const templateName = (template?.name || 'Assessment').replace(/\s+/g, '_');
-      doc.save(`Report_${userName}_${templateName}.pdf`);
+
+      if (withFinalAuditReport) {
+        let lifecycleSummary: LifecycleReportSummary | null =
+          selectedIndividualReport?.submission?.id === submissionId && individualLifecycleSummary
+            ? individualLifecycleSummary
+            : null;
+        if (!lifecycleSummary) {
+          const [allLogs, allUsers, tmplCfg] = await Promise.all([
+            firestoreService.getCollection<AuditLog>('auditLogs').catch(() => [] as AuditLog[]),
+            users.length > 0 ? Promise.resolve(users) : firestoreService.getCollection<UserType>('users'),
+            trainingRegisterService.getTemplateConfig().catch(() => null)
+          ]);
+          const related = allLogs.filter(l =>
+            matchesSubmissionOrAssignmentLog(l, submissionId, assignment?.id)
+          );
+          lifecycleSummary = buildEvaluationReportLifecycle({
+            submission,
+            assignment,
+            evaluation,
+            template,
+            users: allUsers,
+            departments,
+            logs: related,
+            templateConfig: tmplCfg
+          });
+        }
+        await appendFinalAuditReportPagesToDoc(doc, lifecycleSummary, branding, {
+          startOnNewPage: true
+        });
+        doc.save(`Report_${userName}_${templateName}_With_Final_Audit_Report.pdf`);
+        toast.success('Document with Final Audit Report downloaded');
+      } else {
+        doc.save(`Report_${userName}_${templateName}.pdf`);
+        toast.success('Evaluation Report PDF downloaded');
+      }
+
       await firestoreService.logActivity(
-        'Downloaded Evaluation Report',
+        withFinalAuditReport ? 'Downloaded Evaluation Report with Final Audit Report' : 'Downloaded Evaluation Report',
         'Reports',
-        { submissionId, templateName: template?.name },
+        { submissionId, templateName: template?.name, withFinalAuditReport },
         currentUser?.uid,
         currentUser?.email,
         {
@@ -952,7 +990,134 @@ export default function Reports() {
     }
   };
 
-  const handleExport = async (reportType: string, format: 'pdf' | 'excel') => {
+  const fetchMatchingEnrichedAuditLogs = async (options: {
+    submissionIds?: Set<string>;
+    assignmentIds?: Set<string>;
+    userId?: string;
+    subs?: Submission[];
+    assigns?: Assignment[];
+    evals?: Evaluation[];
+    temps?: Template[];
+    allUsers?: UserType[];
+    depts?: Department[];
+  }): Promise<EnrichedAuditLog[]> => {
+    const [rawLogs, fetchedUsers, fetchedDepts, fetchedSubs, fetchedAssigns, fetchedEvals, fetchedTemps, fetchedRegs, tmplCfg] =
+      await Promise.all([
+        firestoreService.getCollection<AuditLog>('auditLogs').catch(() => [] as AuditLog[]),
+        options.allUsers ? Promise.resolve(options.allUsers) : firestoreService.getCollection<UserType>('users'),
+        options.depts ? Promise.resolve(options.depts) : firestoreService.getCollection<Department>('departments'),
+        options.subs ? Promise.resolve(options.subs) : firestoreService.getCollection<Submission>('submissions'),
+        options.assigns ? Promise.resolve(options.assigns) : firestoreService.getCollection<Assignment>('assignments'),
+        options.evals ? Promise.resolve(options.evals) : firestoreService.getCollection<Evaluation>('reviews'),
+        options.temps ? Promise.resolve(options.temps) : firestoreService.getCollection<Template>('templates'),
+        firestoreService.getCollection<TrainingRegister>('training_registers').catch(() => [] as TrainingRegister[]),
+        trainingRegisterService.getTemplateConfig().catch(() => null)
+      ]);
+
+    const enriched = rawLogs.map((l) =>
+      enrichAuditLogEntry(l, fetchedUsers, {
+        submissions: fetchedSubs,
+        assignments: fetchedAssigns,
+        evaluations: fetchedEvals,
+        registers: fetchedRegs,
+        templates: fetchedTemps,
+        departments: fetchedDepts,
+        templateConfig: tmplCfg
+      })
+    );
+
+    const hasIdScope = Boolean((options.submissionIds && options.submissionIds.size > 0) || (options.assignmentIds && options.assignmentIds.size > 0));
+    const filtered = enriched.filter((log) => {
+      if (hasIdScope) {
+        const subId = log.details?.submissionId || (log.resolvedEntityType === 'assessment_report' ? log.entityId : undefined);
+        const assignId = log.details?.assignmentId || (log.resolvedEntityType === 'assignment' ? log.entityId : undefined);
+        if (subId && options.submissionIds?.has(subId)) return true;
+        if (assignId && options.assignmentIds?.has(assignId)) return true;
+        if (Array.isArray(log.details?.assignmentIds) && log.details.assignmentIds.some((id: string) => options.assignmentIds?.has(id))) {
+          return true;
+        }
+        return false;
+      }
+      if (options.userId && options.userId !== 'all') {
+        return log.userId === options.userId || log.actor.uid === options.userId;
+      }
+      return log.resolvedEntityType === 'assessment_report' || log.resolvedEntityType === 'assignment';
+    });
+
+    return filtered;
+  };
+
+  const handleDownloadCustomAuditPdf = async (reportType: string) => {
+    setExportingAuditPdf(true);
+    try {
+      const [subs, evals, allUsers, depts, temps, assigns] = await Promise.all([
+        firestoreService.getCollection<Submission>('submissions'),
+        firestoreService.getCollection<Evaluation>('reviews'),
+        firestoreService.getCollection<UserType>('users'),
+        firestoreService.getCollection<Department>('departments'),
+        firestoreService.getCollection<Template>('templates'),
+        firestoreService.getCollection<Assignment>('assignments')
+      ]);
+      const { filteredSubs } = applyFilters(subs, evals, allUsers, assigns);
+      const submissionIds = new Set(filteredSubs.map((s) => s.id));
+      const assignmentIds = new Set(filteredSubs.map((s) => s.assignmentId).filter(Boolean) as string[]);
+      const relatedLogs = await fetchMatchingEnrichedAuditLogs({
+        submissionIds,
+        assignmentIds,
+        userId: filters.userId,
+        subs,
+        assigns,
+        evals,
+        temps,
+        allUsers,
+        depts
+      });
+      await generateAuditLogsListPdf(relatedLogs, `${reportType} — Final Audit Report`, branding, {
+        filenamePrefix: `${reportType.toLowerCase().replace(/\s+/g, '_')}_final_audit_report`,
+        status: `${relatedLogs.length} Audited Event${relatedLogs.length === 1 ? '' : 's'}`
+      });
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download Final Audit Report PDF:', err);
+      toast.error('Failed to generate Final Audit Report PDF.');
+    } finally {
+      setExportingAuditPdf(false);
+    }
+  };
+
+  const handleDownloadSummaryAuditPdf = async () => {
+    if (!summaryReportData) {
+      toast.error('Please search and view report first.');
+      return;
+    }
+    setExportingAuditPdf(true);
+    try {
+      const submissionIds = new Set(summaryReportData.items.map((i) => i.submissionId).filter(Boolean) as string[]);
+      const assignmentIds = new Set(summaryReportData.items.map((i) => i.assignmentId).filter(Boolean) as string[]);
+      const relatedLogs = await fetchMatchingEnrichedAuditLogs({
+        submissionIds,
+        assignmentIds,
+        userId: summaryUserId
+      });
+      await generateAuditLogsListPdf(
+        relatedLogs,
+        `User Assessment Summary (${summaryReportData.userName}) — Final Audit Report`,
+        branding,
+        {
+          filenamePrefix: `summary_final_audit_report_${summaryReportData.userName.replace(/\s+/g, '_')}`,
+          status: `${relatedLogs.length} Audited Event${relatedLogs.length === 1 ? '' : 's'}`
+        }
+      );
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to generate Summary Final Audit Report PDF:', err);
+      toast.error('Failed to generate Final Audit Report PDF.');
+    } finally {
+      setExportingAuditPdf(false);
+    }
+  };
+
+  const handleExport = async (reportType: string, format: 'pdf' | 'excel', withFinalAuditReport = false) => {
     setExporting(true);
     try {
       const [subs, evals, allUsers, depts, temps, assigns] = await Promise.all([
@@ -1111,9 +1276,39 @@ export default function Reports() {
           theme: 'grid',
           styles: { fontSize: 8 }
         });
-        doc.save(`${filename}.pdf`);
+
+        if (withFinalAuditReport) {
+          const submissionIds = new Set(filteredSubs.map((s) => s.id));
+          const assignmentIds = new Set(filteredSubs.map((s) => s.assignmentId).filter(Boolean) as string[]);
+          const relatedLogs = await fetchMatchingEnrichedAuditLogs({
+            submissionIds,
+            assignmentIds,
+            userId: filters.userId,
+            subs,
+            assigns,
+            evals,
+            temps,
+            allUsers,
+            depts
+          });
+          await appendAuditLogsReportPagesToDoc(doc, relatedLogs, `${reportType} — Final Audit Report`, branding, {
+            startOnNewPage: true,
+            status: `${relatedLogs.length} Audited Event${relatedLogs.length === 1 ? '' : 's'}`
+          });
+          doc.save(`${filename}_with_final_audit_report.pdf`);
+          toast.success('Document with Final Audit Report downloaded');
+        } else {
+          doc.save(`${filename}.pdf`);
+          toast.success(`${reportType} PDF downloaded`);
+        }
       }
-      await firestoreService.logActivity('Exported Report', 'Reports', { reportType, format }, currentUser?.uid, currentUser?.email);
+      await firestoreService.logActivity(
+        withFinalAuditReport ? 'Exported Report with Final Audit Report' : 'Exported Report',
+        'Reports',
+        { reportType, format, withFinalAuditReport },
+        currentUser?.uid,
+        currentUser?.email
+      );
     } catch (error) {
       console.error('Export failed:', error);
       toast.error('Failed to generate report. Please try again.');
@@ -1287,7 +1482,7 @@ export default function Reports() {
     }
   };
 
-  const handleExportSummary = async (format: 'pdf' | 'excel') => {
+  const handleExportSummary = async (format: 'pdf' | 'excel', withFinalAuditReport = false) => {
     if (!summaryReportData) {
       toast.error('Please search and view report first.');
       return;
@@ -1377,10 +1572,38 @@ export default function Reports() {
           styles: { fontSize: 8 }
         });
 
-        doc.save(`${filename}.pdf`);
-        toast.success('Summary report exported to PDF');
+        if (withFinalAuditReport) {
+          const submissionIds = new Set(summaryReportData.items.map((i) => i.submissionId).filter(Boolean) as string[]);
+          const assignmentIds = new Set(summaryReportData.items.map((i) => i.assignmentId).filter(Boolean) as string[]);
+          const relatedLogs = await fetchMatchingEnrichedAuditLogs({
+            submissionIds,
+            assignmentIds,
+            userId: summaryUserId
+          });
+          await appendAuditLogsReportPagesToDoc(
+            doc,
+            relatedLogs,
+            `User Assessment Performance Summary — ${summaryReportData.userName}`,
+            branding,
+            {
+              startOnNewPage: true,
+              status: `${relatedLogs.length} Audited Event${relatedLogs.length === 1 ? '' : 's'}`
+            }
+          );
+          doc.save(`${filename}_With_Final_Audit_Report.pdf`);
+          toast.success('Document with Final Audit Report exported');
+        } else {
+          doc.save(`${filename}.pdf`);
+          toast.success('Summary report exported to PDF');
+        }
       }
-      await firestoreService.logActivity('Exported Summary Report', 'Reports', { format, userId: summaryUserId }, currentUser?.uid, currentUser?.email);
+      await firestoreService.logActivity(
+        withFinalAuditReport ? 'Exported Summary Report with Final Audit Report' : 'Exported Summary Report',
+        'Reports',
+        { format, userId: summaryUserId, withFinalAuditReport },
+        currentUser?.uid,
+        currentUser?.email
+      );
     } catch (err) {
       console.error('Export failed:', err);
       toast.error('Failed to export summary report.');
@@ -1494,25 +1717,45 @@ export default function Reports() {
                 
                 <div className="h-6 w-px bg-border hidden sm:block mx-1" />
                 
-                <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg border">
+                <div className="flex flex-wrap items-center gap-1.5 bg-muted/40 p-1 rounded-lg border">
                   <span className="text-[11px] font-bold uppercase text-muted-foreground px-1.5 hidden md:inline">Download:</span>
                   <button 
                     onClick={() => handleExportSummary('excel')}
                     disabled={!summaryReportData || summaryLoading}
-                    className="px-3 py-1.5 bg-emerald-600 text-white rounded-md text-xs font-bold hover:bg-emerald-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 bg-emerald-600 text-white rounded-md text-xs font-bold hover:bg-emerald-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download Excel format" : "Search and click View Report first"}
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
                     <span>Excel</span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadSummaryAuditPdf}
+                    disabled={!summaryReportData || summaryLoading || exportingAuditPdf}
+                    className="px-3 py-1.5 bg-sky-600 text-white rounded-md text-xs font-bold hover:bg-sky-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    title={summaryReportData ? "Download Final Audit Report PDF" : "Search and click View Report first"}
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    <span>Final Audit Report PDF</span>
+                  </button>
                   <button 
-                    onClick={() => handleExportSummary('pdf')}
+                    onClick={() => handleExportSummary('pdf', false)}
                     disabled={!summaryReportData || summaryLoading}
-                    className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-bold hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-bold hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download PDF format" : "Search and click View Report first"}
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleExportSummary('pdf', true)}
+                    disabled={!summaryReportData || summaryLoading || exporting}
+                    className="px-3 py-1.5 bg-indigo-600 text-white rounded-md text-xs font-bold hover:bg-indigo-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    title={summaryReportData ? "Download Document with Final Audit Report PDF" : "Search and click View Report first"}
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                    <span>Document + Final Audit Report</span>
                   </button>
                 </div>
               </div>
@@ -1802,10 +2045,32 @@ export default function Reports() {
                                   }
                                   disabled={exportingAuditPdf}
                                   className="p-1.5 border rounded-md text-sky-700 hover:bg-sky-50 transition-colors shrink-0"
-                                  title="Download Final Audit Report PDF"
+                                  title="Final Audit Report PDF"
                                 >
                                   <FileText className="w-3.5 h-3.5" />
                                 </button>
+                                {item.submissionId && (item.status === 'Pass' || item.status === 'Fail') && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadIndividualReport(item.submissionId!, false)}
+                                      disabled={exporting}
+                                      className="p-1.5 border rounded-md text-primary hover:bg-primary/10 transition-colors shrink-0 disabled:opacity-50"
+                                      title="Download Report PDF"
+                                    >
+                                      <Download className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadIndividualReport(item.submissionId!, true)}
+                                      disabled={exporting}
+                                      className="p-1.5 border border-indigo-200 bg-indigo-50 rounded-md text-indigo-700 hover:bg-indigo-100 transition-colors shrink-0 disabled:opacity-50"
+                                      title="Download Document with Final Audit Report"
+                                    >
+                                      <FileCheck2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -1851,29 +2116,47 @@ export default function Reports() {
         </div>
       ) : activeReportTab === 'custom' ? (
         <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-          <div className="p-6 border-b flex items-center justify-between bg-muted/30">
+          <div className="p-6 border-b flex flex-wrap items-center justify-between gap-3 bg-muted/30">
             <h3 className="font-bold text-lg">Custom Report Builder</h3>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => handleView('Custom Report')}
-                className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
+                className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Eye className="w-4 h-4" />
                 <span>View Report</span>
               </button>
               <button 
                 onClick={() => handleExport('Custom Report', 'excel')}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
+                className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-4 h-4" />
                 <span>Excel</span>
               </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadCustomAuditPdf('Custom Report')}
+                disabled={exportingAuditPdf}
+                className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-bold hover:bg-sky-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+              >
+                <History className="w-4 h-4" />
+                <span>Final Audit Report PDF</span>
+              </button>
               <button 
-                onClick={() => handleExport('Custom Report', 'pdf')}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2"
+                onClick={() => handleExport('Custom Report', 'pdf', false)}
+                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <FileText className="w-4 h-4" />
                 <span>PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExport('Custom Report', 'pdf', true)}
+                disabled={exporting}
+                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+              >
+                <FileCheck2 className="w-4 h-4" />
+                <span>Document + Final Audit Report</span>
               </button>
             </div>
           </div>
@@ -2247,6 +2530,83 @@ export default function Reports() {
                       {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                       <span>Final Audit Report PDF</span>
                     </button>
+                    {(() => {
+                      const evaluatedSub =
+                        selectedSubmission &&
+                        auditEvaluations.some(e => e.submissionId === selectedSubmission.id)
+                          ? selectedSubmission
+                          : selectedLifecycleSummary?.entityType === 'assessment_report' &&
+                            auditEvaluations.some(e => e.submissionId === selectedLifecycleSummary?.entityId)
+                          ? auditSubmissions.find(s => s.id === selectedLifecycleSummary?.entityId)
+                          : undefined;
+                      if (evaluatedSub) {
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => downloadIndividualReport(evaluatedSub.id, false)}
+                              disabled={exporting}
+                              className="px-3.5 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download PDF</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => downloadIndividualReport(evaluatedSub.id, true)}
+                              disabled={exporting}
+                              className="px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                            >
+                              <FileCheck2 className="w-3.5 h-3.5" />
+                              <span>Download Document with Final Audit Report</span>
+                            </button>
+                          </>
+                        );
+                      }
+                      if (selectedRegister && selectedLifecycleSummary) {
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setExporting(true);
+                                try {
+                                  await trainingRegisterService.generateTrainingRegisterPDF(selectedRegister, branding);
+                                  toast.success('Training Register PDF downloaded');
+                                } finally {
+                                  setExporting(false);
+                                }
+                              }}
+                              disabled={exporting}
+                              className="px-3.5 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download PDF</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                setExporting(true);
+                                try {
+                                  await trainingRegisterService.generateTrainingRegisterPDF(selectedRegister, branding, {
+                                    lifecycleSummary: selectedLifecycleSummary
+                                  });
+                                  toast.success('Document with Final Audit Report downloaded');
+                                } finally {
+                                  setExporting(false);
+                                }
+                              }}
+                              disabled={exporting}
+                              className="px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                            >
+                              <FileCheck2 className="w-3.5 h-3.5" />
+                              <span>Download Document with Final Audit Report</span>
+                            </button>
+                          </>
+                        );
+                      }
+                      return null;
+                    })()}
                     <button
                       type="button"
                       onClick={handleExportAuditCsv}
@@ -2610,7 +2970,7 @@ export default function Reports() {
                           {row.map((cell: any, j: number) => (
                             <td key={j} className="px-4 py-3">
                               {typeof cell === 'object' && cell?.type === 'action' ? (
-                                <div className="flex items-center gap-1.5">
+                                <div className="flex items-center gap-1">
                                   <button
                                     onClick={() => viewIndividualReport(cell.submissionId)}
                                     disabled={cell.disabled}
@@ -2620,12 +2980,35 @@ export default function Reports() {
                                     <Eye className="w-4 h-4" />
                                   </button>
                                   <button
-                                    onClick={() => downloadIndividualReport(cell.submissionId)}
+                                    type="button"
+                                    onClick={() =>
+                                      downloadRowAuditReportPdf({
+                                        submissionId: cell.submissionId,
+                                        assignmentId: cell.assignmentId
+                                      })
+                                    }
+                                    disabled={exportingAuditPdf}
+                                    className="p-2 hover:bg-sky-50 rounded-lg text-sky-700 disabled:opacity-50 transition-colors"
+                                    title="Final Audit Report PDF"
+                                  >
+                                    <FileText className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    onClick={() => downloadIndividualReport(cell.submissionId, false)}
                                     disabled={cell.disabled}
                                     className="p-2 hover:bg-primary/10 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    title="Download Individual Report"
+                                    title="Download PDF"
                                   >
                                     <Download className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => downloadIndividualReport(cell.submissionId, true)}
+                                    disabled={cell.disabled}
+                                    className="p-2 hover:bg-indigo-50 rounded-lg text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    title="Download Document with Final Audit Report"
+                                  >
+                                    <FileCheck2 className="w-4 h-4" />
                                   </button>
                                   <button
                                     type="button"
@@ -2657,23 +3040,48 @@ export default function Reports() {
                 </table>
               </div>
             </div>
-            <div className="p-6 border-t bg-muted/10 flex justify-end gap-3">
+            <div className="p-6 border-t bg-muted/10 flex flex-wrap justify-end gap-3">
               <button 
                 onClick={() => setPreviewData(null)}
-                className="px-6 py-2 border rounded-lg font-bold hover:bg-accent transition-colors"
+                className="px-6 py-2 border rounded-lg font-bold hover:bg-accent transition-colors whitespace-nowrap shrink-0"
               >
                 Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const title = previewData.title;
+                  handleDownloadCustomAuditPdf(title);
+                }}
+                disabled={exportingAuditPdf}
+                className="px-5 py-2 bg-sky-600 text-white rounded-lg font-bold hover:bg-sky-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+              >
+                {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                <span>Final Audit Report PDF</span>
               </button>
               <button 
                 onClick={() => {
                   const title = previewData.title;
                   setPreviewData(null);
-                  handleExport(title, 'pdf');
+                  handleExport(title, 'pdf', false);
                 }}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all flex items-center gap-2"
+                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <FileText className="w-4 h-4" />
-                Download PDF
+                <span>Download PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const title = previewData.title;
+                  setPreviewData(null);
+                  handleExport(title, 'pdf', true);
+                }}
+                disabled={exporting}
+                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+              >
+                <FileCheck2 className="w-4 h-4" />
+                <span>Download Document with Final Audit Report</span>
               </button>
             </div>
           </div>
@@ -2907,12 +3315,25 @@ export default function Reports() {
               <button 
                 onClick={() => {
                   const subId = selectedIndividualReport.submission.id;
-                  downloadIndividualReport(subId);
+                  downloadIndividualReport(subId, false);
                 }}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                disabled={exporting}
+                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Download className="w-4 h-4" />
-                Download PDF
+                <span>Download PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const subId = selectedIndividualReport.submission.id;
+                  downloadIndividualReport(subId, true);
+                }}
+                disabled={exporting}
+                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+              >
+                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                <span>Download Document with Final Audit Report</span>
               </button>
             </div>
           </div>
@@ -3017,14 +3438,100 @@ export default function Reports() {
                 title="Report-Wise Final Audit Report (Changes & Activities)"
               />
             </div>
-            <div className="p-4 border-t bg-muted/10 flex justify-end">
+            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setAuditModalSummary(null)}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent"
+                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
               >
                 Close
               </button>
+              <button
+                type="button"
+                disabled={exportingAuditPdf}
+                onClick={async () => {
+                  setExportingAuditPdf(true);
+                  try {
+                    await generateFinalAuditReportPdf(auditModalSummary, branding);
+                    toast.success('Final Audit Report PDF downloaded');
+                  } catch (err) {
+                    console.error('Failed to download Final Audit Report PDF:', err);
+                    toast.error('Failed to download Final Audit Report PDF.');
+                  } finally {
+                    setExportingAuditPdf(false);
+                  }
+                }}
+                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
+                <span>Final Audit Report PDF</span>
+              </button>
+              {auditModalSummary.entityType === 'assessment_report' && auditModalSummary.entityId && (
+                <>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => downloadIndividualReport(auditModalSummary.entityId, false)}
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={exporting}
+                    onClick={() => downloadIndividualReport(auditModalSummary.entityId, true)}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                    <span>Download Document with Final Audit Report</span>
+                  </button>
+                </>
+              )}
+              {auditModalSummary.entityType === 'training_register' && auditModalSummary.entityId && (() => {
+                const matchedReg = auditRegisters.find(r => r.id === auditModalSummary.entityId);
+                if (!matchedReg) return null;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={async () => {
+                        setExporting(true);
+                        try {
+                          await trainingRegisterService.generateTrainingRegisterPDF(matchedReg, branding);
+                          toast.success('Training Register PDF downloaded');
+                        } finally {
+                          setExporting(false);
+                        }
+                      }}
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={async () => {
+                        setExporting(true);
+                        try {
+                          await trainingRegisterService.generateTrainingRegisterPDF(matchedReg, branding, {
+                            lifecycleSummary: auditModalSummary
+                          });
+                          toast.success('Document with Final Audit Report downloaded');
+                        } finally {
+                          setExporting(false);
+                        }
+                      }}
+                      className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <FileCheck2 className="w-3.5 h-3.5" />
+                      <span>Download Document with Final Audit Report</span>
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

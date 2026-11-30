@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, History, User, Shield, Clock, Download, Calendar, X, BellRing, ArrowRightCircle, Users, FileText, Loader2 } from 'lucide-react';
+import { Search, History, User, Shield, Clock, Download, Calendar, X, BellRing, ArrowRightCircle, Users, FileText, Loader2, FileCheck2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { firestoreService } from '../services/firestoreService';
 import { trainingRegisterService } from '../services/trainingRegisterService';
@@ -704,6 +704,16 @@ export default function AuditLogs() {
               )}
             </div>
             <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedActivityLog(null);
+                  setSelectedLifecycle(null);
+                }}
+                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
+              >
+                Close
+              </button>
               {selectedActivityLog && (
                 <button
                   type="button"
@@ -715,16 +725,50 @@ export default function AuditLogs() {
                   <span>Download Final Audit Report PDF</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedActivityLog(null);
-                  setSelectedLifecycle(null);
-                }}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
-              >
-                Close
-              </button>
+              {selectedLifecycle?.entityType === 'training_register' && (() => {
+                const matchedReg = registers.find(r => r.id === selectedLifecycle.entityId);
+                if (!matchedReg) return null;
+                return (
+                  <>
+                    <button
+                      type="button"
+                      disabled={exportingPdf}
+                      onClick={async () => {
+                        setExportingPdf(true);
+                        try {
+                          await trainingRegisterService.generateTrainingRegisterPDF(matchedReg, branding);
+                          toast.success('Training Register PDF downloaded');
+                        } finally {
+                          setExportingPdf(false);
+                        }
+                      }}
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingPdf}
+                      onClick={async () => {
+                        setExportingPdf(true);
+                        try {
+                          await trainingRegisterService.generateTrainingRegisterPDF(matchedReg, branding, {
+                            lifecycleSummary: selectedLifecycle
+                          });
+                          toast.success('Document with Final Audit Report downloaded');
+                        } finally {
+                          setExportingPdf(false);
+                        }
+                      }}
+                      className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <FileCheck2 className="w-3.5 h-3.5" />
+                      <span>Download Document with Final Audit Report</span>
+                    </button>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>

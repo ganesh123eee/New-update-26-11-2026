@@ -487,10 +487,7 @@ export function enrichAuditLogEntry(
         if (assessorActor) list.push(`Assessor: ${formatActorInline(assessorActor)} (In-App Notification)`);
         notifiedOnFinish = list;
       } else if (act.includes('submitted assessment')) {
-        const tabs = Number(det.tabSwitchCount || matchedSub?.tabSwitchCount || 0);
-        if (tabs > 0 && assessorActor) {
-          notifiedOnFinish = [`Tab-Switch Security Alert sent to Assigned Assessor (${formatActorInline(assessorActor)}) & Super Admins`];
-        } else if (assessorActor) {
+        if (assessorActor) {
           notifiedOnFinish = [`Submission queued for Assigned Assessor: ${formatActorInline(assessorActor)}`];
         }
       } else if (act.includes('completed evaluation')) {
@@ -785,10 +782,7 @@ export function buildEvaluationReportLifecycle(params: {
     const fallbackSubmitNotified = [
       ...(assessorActor
         ? [`Assigned Assessor: ${formatActorInline(assessorActor)} (Pending Evaluation Queue)`]
-        : ['Assigned Assessor (Pending Evaluation Queue)']),
-      ...((submission.tabSwitchCount || 0) > 0
-        ? [`Tab-Switch Security Alert sent to Assessor & Super Admins (${submission.tabSwitchCount} violations)`]
-        : [])
+        : ['Assigned Assessor (Pending Evaluation Queue)'])
     ];
 
     events.push({

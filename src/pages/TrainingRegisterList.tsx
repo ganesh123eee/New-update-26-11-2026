@@ -16,7 +16,9 @@ import {
   BookOpen,
   History,
   X,
-  Loader2
+  Loader2,
+  FileText,
+  FileCheck2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +28,7 @@ import { formatDate, cn } from '../lib/utils';
 import { trainingRegisterService } from '../services/trainingRegisterService';
 import { AuditLifecyclePanel } from '../components/AuditLifecyclePanel';
 import { buildTrainingRegisterLifecycle, LifecycleReportSummary } from '../utils/auditLifecycle';
+import { generateFinalAuditReportPdf } from '../utils/finalAuditReportPdf';
 
 export default function TrainingRegisterList() {
   const { user: currentUser, branding, isAdmin, isHR, isQM, hasPermission } = useAuth();
@@ -36,7 +39,10 @@ export default function TrainingRegisterList() {
   const [registerToDelete, setRegisterToDelete] = useState<TrainingRegister | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [downloadingAuditId, setDownloadingAuditId] = useState<string | null>(null);
+  const [downloadingCombinedId, setDownloadingCombinedId] = useState<string | null>(null);
   const [auditModalSummary, setAuditModalSummary] = useState<LifecycleReportSummary | null>(null);
+  const [auditModalRegister, setAuditModalRegister] = useState<TrainingRegister | null>(null);
   const [auditModalLoadingId, setAuditModalLoadingId] = useState<string | null>(null);
 
   const canManageRegisters = Boolean(
@@ -131,27 +137,80 @@ export default function TrainingRegisterList() {
     }
   };
 
+  const fetchRegisterLifecycleSummary = async (register: TrainingRegister): Promise<LifecycleReportSummary> => {
+    const [allUsers, logs, tmplCfg] = await Promise.all([
+      firestoreService.getCollection<UserType>('users'),
+      firestoreService.getCollection<AuditLog>('auditLogs'),
+      trainingRegisterService.getTemplateConfig().catch(() => null)
+    ]);
+    return buildTrainingRegisterLifecycle({
+      register,
+      users: allUsers,
+      logs,
+      templateConfig: tmplCfg as TrainingRegisterTemplateConfig | null
+    });
+  };
+
   const handleOpenAuditTrail = async (register: TrainingRegister) => {
     if (!register?.id) return;
     setAuditModalLoadingId(register.id);
     try {
-      const [allUsers, logs, tmplCfg] = await Promise.all([
-        firestoreService.getCollection<UserType>('users'),
-        firestoreService.getCollection<AuditLog>('auditLogs'),
-        trainingRegisterService.getTemplateConfig().catch(() => null)
-      ]);
-      const summary = buildTrainingRegisterLifecycle({
-        register,
-        users: allUsers,
-        logs,
-        templateConfig: tmplCfg as TrainingRegisterTemplateConfig | null
-      });
+      const summary = await fetchRegisterLifecycleSummary(register);
+      setAuditModalRegister(register);
       setAuditModalSummary(summary);
     } catch (err) {
       console.error('Failed to load register audit trail:', err);
       toast.error('Failed to load register audit trail');
     } finally {
       setAuditModalLoadingId(null);
+    }
+  };
+
+  const handleDownloadAuditPdf = async (register: TrainingRegister) => {
+    if (!register?.id) return;
+    setDownloadingAuditId(register.id);
+    try {
+      const summary = await fetchRegisterLifecycleSummary(register);
+      await generateFinalAuditReportPdf(summary, branding);
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download Final Audit Report PDF:', err);
+      toast.error('Failed to generate Final Audit Report PDF');
+    } finally {
+      setDownloadingAuditId(null);
+    }
+  };
+
+  const handleDownloadWithAudit = async (register: TrainingRegister) => {
+    if (!canDownloadRegister) {
+      toast.error('Access Denied: Training register download is restricted to Admin and Quality Team members.');
+      return;
+    }
+    setDownloadingCombinedId(register.id);
+    try {
+      const lifecycleSummary = await fetchRegisterLifecycleSummary(register);
+      await trainingRegisterService.generateTrainingRegisterPDF(register, branding, {
+        lifecycleSummary
+      });
+      await firestoreService.logActivity(
+        'Downloaded Training Register with Final Audit Report PDF',
+        'Training Registers',
+        { id: register.id, title: register.trainingTitle },
+        currentUser?.uid,
+        currentUser?.email,
+        {
+          entityType: 'training_register',
+          entityId: register.id,
+          entityTitle: register.trainingTitle || 'Training Register',
+          why: 'Export Training Register PDF combined with Final Audit Report'
+        }
+      ).catch(() => {});
+      toast.success('Document with Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download combined PDF:', err);
+      toast.error('Failed to generate Document with Final Audit Report PDF');
+    } finally {
+      setDownloadingCombinedId(null);
     }
   };
 
@@ -401,7 +460,7 @@ export default function TrainingRegisterList() {
                             );
                           })()}
 
-                          {/* Report-wise Audit Trail Report button */}
+                          {/* Report-wise Audit Trail Modal button */}
                           <button
                             type="button"
                             disabled={auditModalLoadingId === reg.id}
@@ -416,22 +475,52 @@ export default function TrainingRegisterList() {
                             )}
                           </button>
 
-                          {/* Download PDF button - restricted to Admin and Quality team */}
+                          {/* Download Final Audit Report PDF button */}
+                          <button
+                            type="button"
+                            disabled={downloadingAuditId === reg.id}
+                            onClick={() => handleDownloadAuditPdf(reg)}
+                            className="p-1.5 border rounded-lg hover:bg-sky-50 text-sky-700 border-sky-200 transition-colors disabled:opacity-50"
+                            title="Download Final Audit Report PDF"
+                          >
+                            {downloadingAuditId === reg.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <FileText className="w-4 h-4" />
+                            )}
+                          </button>
+
+                          {/* Download PDF & Combined Document + Audit buttons - restricted to Admin and Quality team */}
                           {canDownloadRegister && (
-                            <button
-                              type="button"
-                              disabled={downloadingId === reg.id}
-                              onClick={() => handleDownload(reg)}
-                              className={cn(
-                                'p-1.5 rounded-lg transition-colors border',
-                                isCompleted
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-                                  : 'hover:bg-accent text-muted-foreground hover:text-foreground'
-                              )}
-                              title={isCompleted ? 'Download Verified Register PDF' : 'Download Draft PDF'}
-                            >
-                              <Download className="w-4 h-4" />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                disabled={downloadingId === reg.id}
+                                onClick={() => handleDownload(reg)}
+                                className={cn(
+                                  'p-1.5 rounded-lg transition-colors border',
+                                  isCompleted
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                                    : 'hover:bg-accent text-muted-foreground hover:text-foreground'
+                                )}
+                                title={isCompleted ? 'Download Verified Register PDF' : 'Download Draft PDF'}
+                              >
+                                <Download className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={downloadingCombinedId === reg.id}
+                                onClick={() => handleDownloadWithAudit(reg)}
+                                className="p-1.5 rounded-lg transition-colors border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 disabled:opacity-50"
+                                title="Download Document with Final Audit Report PDF"
+                              >
+                                {downloadingCombinedId === reg.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <FileCheck2 className="w-4 h-4" />
+                                )}
+                              </button>
+                            </>
                           )}
 
                           {/* Delete button - restricted strictly to Admin and Quality */}
@@ -496,7 +585,10 @@ export default function TrainingRegisterList() {
               </div>
               <button
                 type="button"
-                onClick={() => setAuditModalSummary(null)}
+                onClick={() => {
+                  setAuditModalSummary(null);
+                  setAuditModalRegister(null);
+                }}
                 className="p-2 hover:bg-accent rounded-full transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -509,14 +601,55 @@ export default function TrainingRegisterList() {
                 title="Register Final Audit Report (Changes & Activities)"
               />
             </div>
-            <div className="p-4 border-t bg-muted/10 flex justify-end">
+            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setAuditModalSummary(null)}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent"
+                onClick={() => {
+                  setAuditModalSummary(null);
+                  setAuditModalRegister(null);
+                }}
+                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
               >
                 Close
               </button>
+              <button
+                type="button"
+                disabled={Boolean(auditModalRegister && downloadingAuditId === auditModalRegister.id)}
+                onClick={async () => {
+                  await generateFinalAuditReportPdf(auditModalSummary, branding);
+                  toast.success('Final Audit Report PDF downloaded');
+                }}
+                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Final Audit Report PDF</span>
+              </button>
+              {canDownloadRegister && auditModalRegister && (
+                <>
+                  <button
+                    type="button"
+                    disabled={downloadingId === auditModalRegister.id}
+                    onClick={() => handleDownload(auditModalRegister)}
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PDF</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingCombinedId === auditModalRegister.id}
+                    onClick={() => handleDownloadWithAudit(auditModalRegister)}
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    {downloadingCombinedId === auditModalRegister.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <FileCheck2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>Download Document with Final Audit Report</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

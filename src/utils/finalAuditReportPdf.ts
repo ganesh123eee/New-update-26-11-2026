@@ -64,12 +64,17 @@ function drawAuditStepMarker(doc: jsPDF, x: number, y: number, stage: string, ac
   }
 }
 
-async function renderFinalAuditReportDocument(
+async function renderFinalAuditReportIntoDoc(
+  doc: jsPDF,
   data: AuditReportPdfData,
-  filename: string,
-  branding?: BrandingInfo
+  branding?: BrandingInfo,
+  options?: { startOnNewPage?: boolean }
 ): Promise<void> {
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  if (options?.startOnNewPage) {
+    doc.addPage();
+  }
+
+  const startPage = (doc as any).internal.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
@@ -150,6 +155,13 @@ async function renderFinalAuditReportDocument(
   doc.text(historyHeadingLines, margin, curY);
   curY += historyHeadingLines.length * 6 + 3;
 
+  if (data.rows.length === 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text('No recorded audit trail activity entries found for this selection.', margin, curY + 2);
+  }
+
   // Chronological visual timeline rows (Adobe Sign–style clean log feed)
   for (const row of data.rows) {
     const stepHeadline = `Step ${String(row.step).padStart(2, '0')} [${row.stage}] — ${normalizeSyMetricText(row.action)}`;
@@ -204,9 +216,10 @@ async function renderFinalAuditReportDocument(
     curY += 3.5;
   }
 
-  // Consistent footers on every page
-  const totalPages = (doc as any).internal.getNumberOfPages();
-  for (let i = 1; i <= totalPages; i++) {
+  // Consistent footers on the Final Audit Report pages
+  const endPage = (doc as any).internal.getNumberOfPages();
+  const auditPageCount = endPage - startPage + 1;
+  for (let i = startPage; i <= endPage; i++) {
     doc.setPage(i);
     doc.setDrawColor(226, 232, 240);
     doc.setLineWidth(0.25);
@@ -216,16 +229,25 @@ async function renderFinalAuditReportDocument(
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(`${companyName} • Final Audit Report`, margin, pageHeight - 7);
-    doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 7, { align: 'right' });
+    const pageLabel =
+      startPage === 1
+        ? `Page ${i} of ${endPage}`
+        : `Final Audit Report • Page ${i - startPage + 1} of ${auditPageCount}`;
+    doc.text(pageLabel, pageWidth - margin, pageHeight - 7, { align: 'right' });
   }
+}
 
+async function renderFinalAuditReportDocument(
+  data: AuditReportPdfData,
+  filename: string,
+  branding?: BrandingInfo
+): Promise<void> {
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  await renderFinalAuditReportIntoDoc(doc, data, branding, { startOnNewPage: false });
   doc.save(filename);
 }
 
-export async function generateFinalAuditReportPdf(
-  summary: LifecycleReportSummary,
-  branding?: BrandingInfo
-): Promise<void> {
+function buildAuditReportDataFromSummary(summary: LifecycleReportSummary): AuditReportPdfData {
   const initiatorParts = [normalizeSyMetricText(summary.initiatedBy.name)];
   if (summary.initiatedBy.employeeId) initiatorParts.push(`[${summary.initiatedBy.employeeId}]`);
   if (summary.initiatedBy.email) initiatorParts.push(`(${summary.initiatedBy.email})`);
@@ -245,30 +267,21 @@ export async function generateFinalAuditReportPdf(
     performedByEmail: ev.actor.email || '—'
   }));
 
-  const safeId = (summary.entityId || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
-  await renderFinalAuditReportDocument(
-    {
-      title: summary.entityTitle || 'Audit Report',
-      createdDate: formatIsoDateOnly(summary.initiatedBy.timestamp || summary.events[0]?.timestamp),
-      initiatedByDisplay: initiatorParts.join(' '),
-      status: summary.currentStatus,
-      generatedDate: formatIsoDateOnly(new Date()),
-      rows
-    },
-    `final_audit_report_${safeId}_${formatIsoDateOnly(new Date())}.pdf`,
-    branding
-  );
+  return {
+    title: summary.entityTitle || 'Audit Report',
+    createdDate: formatIsoDateOnly(summary.initiatedBy.timestamp || summary.events[0]?.timestamp),
+    initiatedByDisplay: initiatorParts.join(' '),
+    status: summary.currentStatus,
+    generatedDate: formatIsoDateOnly(new Date()),
+    rows
+  };
 }
 
-export async function generateAuditLogsListPdf(
+function buildAuditReportDataFromLogs(
   logs: EnrichedAuditLog[],
   reportTitle: string,
-  branding?: BrandingInfo,
-  options?: {
-    status?: string;
-    filenamePrefix?: string;
-  }
-): Promise<void> {
+  status?: string
+): AuditReportPdfData {
   const chronological = [...logs].sort(
     (a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
   );
@@ -294,16 +307,67 @@ export async function generateAuditLogsListPdf(
     performedByEmail: log.actor.email || '—'
   }));
 
+  return {
+    title: reportTitle,
+    createdDate: first?.timestamp ? formatIsoDateOnly(first.timestamp) : formatIsoDateOnly(new Date()),
+    initiatedByDisplay: initiatorParts.join(' '),
+    status: status || `${rows.length} Verified Audit Event${rows.length === 1 ? '' : 's'}`,
+    generatedDate: formatIsoDateOnly(new Date()),
+    rows
+  };
+}
+
+export async function appendFinalAuditReportPagesToDoc(
+  doc: jsPDF,
+  summary: LifecycleReportSummary,
+  branding?: BrandingInfo,
+  options?: { startOnNewPage?: boolean }
+): Promise<void> {
+  const data = buildAuditReportDataFromSummary(summary);
+  await renderFinalAuditReportIntoDoc(doc, data, branding, {
+    startOnNewPage: options?.startOnNewPage ?? true
+  });
+}
+
+export async function appendAuditLogsReportPagesToDoc(
+  doc: jsPDF,
+  logs: EnrichedAuditLog[],
+  reportTitle: string,
+  branding?: BrandingInfo,
+  options?: { startOnNewPage?: boolean; status?: string }
+): Promise<void> {
+  const data = buildAuditReportDataFromLogs(logs, reportTitle, options?.status);
+  await renderFinalAuditReportIntoDoc(doc, data, branding, {
+    startOnNewPage: options?.startOnNewPage ?? true
+  });
+}
+
+export async function generateFinalAuditReportPdf(
+  summary: LifecycleReportSummary,
+  branding?: BrandingInfo
+): Promise<void> {
+  const data = buildAuditReportDataFromSummary(summary);
+  const safeId = (summary.entityId || 'report').replace(/[^a-zA-Z0-9_-]/g, '_');
+  await renderFinalAuditReportDocument(
+    data,
+    `final_audit_report_${safeId}_${formatIsoDateOnly(new Date())}.pdf`,
+    branding
+  );
+}
+
+export async function generateAuditLogsListPdf(
+  logs: EnrichedAuditLog[],
+  reportTitle: string,
+  branding?: BrandingInfo,
+  options?: {
+    status?: string;
+    filenamePrefix?: string;
+  }
+): Promise<void> {
+  const data = buildAuditReportDataFromLogs(logs, reportTitle, options?.status);
   const prefix = options?.filenamePrefix || 'final_audit_report';
   await renderFinalAuditReportDocument(
-    {
-      title: reportTitle,
-      createdDate: first?.timestamp ? formatIsoDateOnly(first.timestamp) : formatIsoDateOnly(new Date()),
-      initiatedByDisplay: initiatorParts.join(' '),
-      status: options?.status || `${rows.length} Verified Audit Event${rows.length === 1 ? '' : 's'}`,
-      generatedDate: formatIsoDateOnly(new Date()),
-      rows
-    },
+    data,
     `${prefix}_${formatIsoDateOnly(new Date())}.pdf`,
     branding
   );

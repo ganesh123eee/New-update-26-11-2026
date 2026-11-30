@@ -432,57 +432,6 @@ export default function AssessmentPortal() {
 
           const portalOrgName = sanitizeReportBrandName(branding?.companyName || branding?.appName) || 'Enterprise Assessment Portal';
 
-          // Notify Reviewer & Admins if tab switching occurred
-          if (tabSwitchCount > 0) {
-            const allUsers = await firestoreService.getCollection<User>('users');
-            const adminEmails = allUsers
-              .filter(u => u.status !== 'inactive' && ((u.roles && u.roles.includes('super_admin')) || u.role === 'super_admin'))
-              .map(u => u.email)
-              .filter(Boolean);
-            const recipients = Array.from(new Set([...adminEmails, reviewerUser?.email].filter(Boolean) as string[]));
-            for (const rEmail of recipients) {
-              submitNotified.push(`Security Alert (Tab Switch x${tabSwitchCount}): ${rEmail}`);
-            }
-
-            for (const recipient of recipients) {
-              const emailData = {
-                to: recipient,
-                subject: `Security Alert: Tab Switching Detected - ${user?.displayName || user?.email}`,
-                html: `
-                  <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #fee2e2; border-radius: 12px; background-color: #fffafb;">
-                    <div style="text-align: center; margin-bottom: 20px;">
-                      <h1 style="color: #dc2626; margin: 0;">${portalOrgName} Security</h1>
-                    </div>
-                    <h2 style="color: #991b1b; border-bottom: 1px solid #fecaca; padding-bottom: 10px;">Tab Switching Alert</h2>
-                    <p>Security violation detected during an active assessment.</p>
-                    <div style="background-color: #ffffff; padding: 20px; border-radius: 12px; margin: 25px 0; border: 1px solid #fecaca;">
-                      <p style="margin: 0; color: #475569;"><strong>Employee:</strong> ${user?.displayName || user?.email}</p>
-                      <p style="margin: 10px 0 0 0; color: #475569;"><strong>Assessment:</strong> ${template?.name}</p>
-                      <p style="margin: 10px 0 0 0; color: #dc2626; font-size: 18px;"><strong>Tab Switch Count: ${tabSwitchCount} times</strong></p>
-                      <p style="margin: 10px 0 0 0; color: #475569;"><strong>Submission ID:</strong> ${submissionId}</p>
-                    </div>
-                    <p style="color: #64748b; font-size: 14px;">This employee attempted to switch tabs or minimize the browser window multiple times during the test.</p>
-                    <div style="text-align: center; margin: 30px 0;">
-                      <a href="${window.location.origin}/evaluate/${submissionId}" style="display: inline-block; background-color: #dc2626; color: white; padding: 14px 32px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 16px;">Review Submission</a>
-                    </div>
-                  </div>
-                `
-              };
-
-              firestoreService.createDocument('mail', {
-                ...emailData,
-                status: 'pending',
-                sentAt: null
-              }).catch(console.error);
-
-              fetch('/api/send-email', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(emailData),
-              }).catch(console.error);
-            }
-          }
-
           firestoreService.logActivity(
             'Submitted Assessment',
             'Assessments',
@@ -716,7 +665,7 @@ export default function AssessmentPortal() {
                   Switching tabs or minimizing the window is strictly prohibited during the assessment.
                 </p>
                 <p className="text-sm font-bold text-rose-500 mt-4">
-                  This incident has been logged and reported to the reviewer and administrator.
+                  Please remain on this assessment window until your test is submitted.
                 </p>
               </div>
               <button 
@@ -824,7 +773,7 @@ export default function AssessmentPortal() {
                 Switching tabs or minimizing the window is strictly prohibited during the assessment.
               </p>
               <p className="text-xs sm:text-sm font-bold text-rose-500 mt-3">
-                This incident has been logged and reported to the reviewer and administrator.
+                Please remain on this assessment window until your test is submitted.
               </p>
             </div>
             <button 
