@@ -1,5 +1,4 @@
 import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { formatAuditTimestamp, formatIsoDateOnly, normalizeSyMetricText } from '../lib/utils';
 import { EnrichedAuditLog, LifecycleReportSummary } from './auditLifecycle';
 import { BrandingInfo, drawPdfBrandingHeader, sanitizeReportBrandName } from './pdfBranding';
@@ -204,71 +203,6 @@ async function renderFinalAuditReportDocument(
 
     curY += 3.5;
   }
-
-  // Structured tabular register of Steps, Stage, Timestamp, Action & Changes, Performed By Employee ID, Performed By Email ID
-  curY += 3;
-  if (curY > pageHeight - 40) {
-    doc.addPage();
-    curY = 16;
-  }
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
-  doc.setTextColor(15, 23, 42);
-  doc.text('Structured Audit Steps & Changes Breakdown', margin, curY);
-  curY += 3;
-
-  autoTable(doc, {
-    startY: curY,
-    margin: { left: margin, right: margin, bottom: 16 },
-    head: [[
-      'Step',
-      'Stage',
-      'Timestamp',
-      'Action & Changes',
-      'Performed By',
-      'Performed By Employee ID',
-      'Performed By Email ID'
-    ]],
-    body: data.rows.map((r) => [
-      String(r.step).padStart(2, '0'),
-      r.stage,
-      r.timestamp,
-      r.changes
-        ? `${normalizeSyMetricText(r.action)}\nChanges: ${normalizeSyMetricText(r.changes)}`
-        : normalizeSyMetricText(r.action),
-      normalizeSyMetricText(r.performedByName),
-      r.performedByEmployeeId,
-      r.performedByEmail
-    ]),
-    styles: {
-      fontSize: 7.3,
-      cellPadding: 2.2,
-      textColor: [15, 23, 42],
-      lineColor: [203, 213, 225],
-      lineWidth: 0.2,
-      overflow: 'linebreak',
-      valign: 'top'
-    },
-    headStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [15, 23, 42],
-      fontStyle: 'bold',
-      fontSize: 7.3
-    },
-    alternateRowStyles: {
-      fillColor: [248, 250, 252]
-    },
-    columnStyles: {
-      0: { cellWidth: 10, halign: 'center', fontStyle: 'bold' },
-      1: { cellWidth: 21 },
-      2: { cellWidth: 30, font: 'courier', fontSize: 6.8 },
-      3: { cellWidth: 46 },
-      4: { cellWidth: 23 },
-      5: { cellWidth: 19, font: 'courier' },
-      6: { cellWidth: 33, font: 'courier', fontSize: 6.8 }
-    }
-  });
 
   // Consistent footers on every page
   const totalPages = (doc as any).internal.getNumberOfPages();
