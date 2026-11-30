@@ -33,7 +33,7 @@ import {
   LifecycleStage,
   LifecycleTimelineEvent
 } from '../utils/auditLifecycle';
-import { generateFinalAuditReportPdf } from '../utils/finalAuditReportPdf';
+import { generateFinalAuditReportPdf, generateSingleActivityAuditReportPdf } from '../utils/finalAuditReportPdf';
 import { sanitizeReportBrandName } from '../utils/pdfBranding';
 
 interface AuditLifecyclePanelProps {
@@ -154,7 +154,22 @@ export function exportLifecycleCsv(summary: LifecycleReportSummary, filenamePref
 }
 
 export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ log }) => {
+  const { branding } = useAuth();
+  const [exportingSinglePdf, setExportingSinglePdf] = useState(false);
   const detailPairs = formatDetailEntries(log.details);
+
+  const handleDownloadActivityPdf = async () => {
+    setExportingSinglePdf(true);
+    try {
+      await generateSingleActivityAuditReportPdf(log, branding);
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download activity Final Audit Report PDF:', err);
+      toast.error('Failed to download Final Audit Report PDF');
+    } finally {
+      setExportingSinglePdf(false);
+    }
+  };
 
   return (
     <div className="bg-card border rounded-2xl p-5 space-y-4 shadow-sm">
@@ -175,7 +190,18 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
             {log.entityId ? ` • ID: ${log.entityId}` : ''}
           </p>
         </div>
-        <span className="text-xs font-mono text-muted-foreground">{formatDateTime(log.timestamp)}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs font-mono tabular-nums text-muted-foreground">{formatDateTime(log.timestamp)}</span>
+          <button
+            type="button"
+            onClick={handleDownloadActivityPdf}
+            disabled={exportingSinglePdf}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+          >
+            {exportingSinglePdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+            <span>Final Audit Report PDF</span>
+          </button>
+        </div>
       </div>
 
       {/* 5 Ws Audit Summary */}
@@ -407,7 +433,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {cleanReportTitle} • Transaction ID: <span className="font-mono tabular-nums">{summary.entityId}</span> • {summary.events.length} tracked steps
+                {cleanReportTitle} • {summary.events.length} tracked steps
               </p>
             </div>
           </div>
@@ -482,9 +508,6 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
                   <dt className="text-slate-700 font-medium">Status:</dt>
                   <dd className="text-slate-900 font-medium">{summary.currentStatus}</dd>
-
-                  <dt className="text-slate-700 font-medium">Transaction ID:</dt>
-                  <dd className="text-slate-900 font-mono tabular-nums break-all">{summary.entityId}</dd>
                 </dl>
               </div>
 

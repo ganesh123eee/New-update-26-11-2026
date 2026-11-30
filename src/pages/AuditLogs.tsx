@@ -19,6 +19,8 @@ import { toast } from 'sonner';
 import { AuditLifecyclePanel, SingleActivityDetailCard } from '../components/AuditLifecyclePanel';
 import {
   buildEvaluationReportLifecycle,
+  buildGenericEntityLifecycle,
+  buildTemplateLifecycle,
   buildTrainingRegisterLifecycle,
   EnrichedAuditLog,
   enrichAuditLogEntry,
@@ -26,7 +28,11 @@ import {
   formatDetailEntries,
   LifecycleReportSummary
 } from '../utils/auditLifecycle';
-import { generateAuditLogsListPdf } from '../utils/finalAuditReportPdf';
+import {
+  generateAuditLogsListPdf,
+  generateFinalAuditReportPdf,
+  generateSingleActivityAuditReportPdf
+} from '../utils/finalAuditReportPdf';
 
 export default function AuditLogs() {
   const { user: currentUser, branding } = useAuth();
@@ -99,24 +105,21 @@ export default function AuditLogs() {
     loadData();
   }, []);
 
-  const openActivityInspector = (log: EnrichedAuditLog) => {
-    setSelectedActivityLog(log);
+  const resolveLifecycleForLog = (log: EnrichedAuditLog): LifecycleReportSummary | null => {
     const subId = log.details?.submissionId || (log.resolvedEntityType === 'assessment_report' ? log.entityId : undefined);
     const assignId = log.details?.assignmentId || (log.resolvedEntityType === 'assignment' ? log.entityId : undefined);
     const regId = log.details?.registerId || (log.resolvedEntityType === 'training_register' ? log.entityId : undefined);
+    const tmplId = log.details?.templateId || (log.resolvedEntityType === 'template' ? log.entityId : undefined);
 
     if (regId) {
       const reg = registers.find(r => r.id === regId);
       if (reg) {
-        setSelectedLifecycle(
-          buildTrainingRegisterLifecycle({
-            register: reg,
-            users: allUsers,
-            logs: rawLogs,
-            templateConfig
-          })
-        );
-        return;
+        return buildTrainingRegisterLifecycle({
+          register: reg,
+          users: allUsers,
+          logs: rawLogs,
+          templateConfig
+        });
       }
     }
 
@@ -130,23 +133,73 @@ export default function AuditLogs() {
       if (sub || assign) {
         const ev = sub ? evaluations.find(e => e.submissionId === sub.id) : undefined;
         const tmpl = templates.find(t => t.id === (sub?.templateId || assign?.templateId));
-        setSelectedLifecycle(
-          buildEvaluationReportLifecycle({
-            submission: sub || null,
-            assignment: assign || null,
-            evaluation: ev || null,
-            template: tmpl || null,
-            users: allUsers,
-            departments,
-            logs: rawLogs,
-            templateConfig
-          })
-        );
-        return;
+        return buildEvaluationReportLifecycle({
+          submission: sub || null,
+          assignment: assign || null,
+          evaluation: ev || null,
+          template: tmpl || null,
+          users: allUsers,
+          departments,
+          logs: rawLogs,
+          templateConfig
+        });
       }
     }
 
-    setSelectedLifecycle(null);
+    if (tmplId) {
+      const tmpl = templates.find(t => t.id === tmplId);
+      if (tmpl) {
+        return buildTemplateLifecycle({
+          template: tmpl,
+          users: allUsers,
+          logs: rawLogs
+        });
+      }
+    }
+
+    if (log.entityId) {
+      return buildGenericEntityLifecycle({
+        entityType: log.resolvedEntityType,
+        entityId: log.entityId,
+        entityTitle: log.entityTitle || log.entityId,
+        logs: rawLogs,
+        users: allUsers,
+        context: {
+          submissions,
+          assignments,
+          evaluations,
+          registers,
+          templates,
+          departments,
+          templateConfig
+        }
+      });
+    }
+
+    return null;
+  };
+
+  const openActivityInspector = (log: EnrichedAuditLog) => {
+    setSelectedActivityLog(log);
+    setSelectedLifecycle(resolveLifecycleForLog(log));
+  };
+
+  const handleDownloadRowAuditPdf = async (log: EnrichedAuditLog, lifecycleOverride?: LifecycleReportSummary | null) => {
+    setExportingPdf(true);
+    try {
+      const lifecycle = lifecycleOverride !== undefined ? lifecycleOverride : resolveLifecycleForLog(log);
+      if (lifecycle) {
+        await generateFinalAuditReportPdf(lifecycle, branding);
+      } else {
+        await generateSingleActivityAuditReportPdf(log, branding);
+      }
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (error) {
+      console.error('Error generating Final Audit Report PDF:', error);
+      toast.error('Failed to generate Final Audit Report PDF');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const filteredLogs = logs.filter(log => {
@@ -488,14 +541,26 @@ export default function AuditLogs() {
                       )}
                       {log.entityTitle && <p className="text-xs font-semibold text-foreground">{log.entityTitle}</p>}
                       {log.entityId && <p className="text-[10px] font-mono text-muted-foreground">ID: {log.entityId}</p>}
-                      <button
-                        type="button"
-                        onClick={() => openActivityInspector(log)}
-                        className="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-1 pt-0.5"
-                      >
-                        <History className="w-3 h-3" />
-                        <span>Inspect Full Flow</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                        <button
+                          type="button"
+                          onClick={() => openActivityInspector(log)}
+                          className="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                        >
+                          <History className="w-3 h-3" />
+                          <span>Inspect Full Flow</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadRowAuditPdf(log)}
+                          disabled={exportingPdf}
+                          className="text-[11px] font-bold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                          title="Download Final Audit Report PDF for this entry"
+                        >
+                          <Download className="w-3 h-3" />
+                          <span>Download PDF</span>
+                        </button>
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-4 text-xs">
@@ -638,14 +703,25 @@ export default function AuditLogs() {
                 />
               )}
             </div>
-            <div className="p-4 border-t bg-muted/10 flex justify-end">
+            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2">
+              {selectedActivityLog && (
+                <button
+                  type="button"
+                  onClick={() => handleDownloadRowAuditPdf(selectedActivityLog, selectedLifecycle)}
+                  disabled={exportingPdf}
+                  className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  <span>Download Final Audit Report PDF</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setSelectedActivityLog(null);
                   setSelectedLifecycle(null);
                 }}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent"
+                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
               >
                 Close
               </button>

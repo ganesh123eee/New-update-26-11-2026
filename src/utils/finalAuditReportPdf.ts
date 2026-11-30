@@ -21,7 +21,6 @@ interface AuditReportPdfData {
   createdDate: string;
   initiatedByDisplay: string;
   status: string;
-  transactionId: string;
   generatedDate: string;
   rows: AuditReportPdfRow[];
 }
@@ -105,13 +104,12 @@ async function renderFinalAuditReportDocument(
   doc.text(data.generatedDate, pageWidth - margin, curY, { align: 'right' });
   curY += 4.5;
 
-  // Light-gray bordered metadata box: Created / By / Status / Transaction ID
+  // Light-gray bordered metadata box: Created / By / Status
   const boxTopY = curY;
   const labelWidth = 34;
   const valWidth = contentWidth - labelWidth - 8;
   const byLines = doc.splitTextToSize(normalizeSyMetricText(data.initiatedByDisplay), valWidth);
   const statusLines = doc.splitTextToSize(normalizeSyMetricText(data.status), valWidth);
-  const txLines = doc.splitTextToSize(data.transactionId || 'N/A', valWidth);
 
   const rowHeight = 5.5;
   const boxHeight =
@@ -119,7 +117,6 @@ async function renderFinalAuditReportDocument(
     rowHeight + // Created
     Math.max(rowHeight, byLines.length * 4.5 + 1.5) + // By
     Math.max(rowHeight, statusLines.length * 4.5 + 1.5) + // Status
-    Math.max(rowHeight, txLines.length * 4.5 + 1.5) + // Transaction ID
     3;
 
   doc.setFillColor(243, 244, 246); // #f3f4f6
@@ -143,7 +140,6 @@ async function renderFinalAuditReportDocument(
   drawMetaRow('Created:', [data.createdDate || 'N/A']);
   drawMetaRow('By:', byLines);
   drawMetaRow('Status:', statusLines);
-  drawMetaRow('Transaction ID:', txLines);
 
   curY = boxTopY + boxHeight + 10;
 
@@ -322,7 +318,6 @@ export async function generateFinalAuditReportPdf(
       createdDate: formatIsoDateOnly(summary.initiatedBy.timestamp || summary.events[0]?.timestamp),
       initiatedByDisplay: initiatorParts.join(' '),
       status: summary.currentStatus,
-      transactionId: summary.entityId,
       generatedDate: formatIsoDateOnly(new Date()),
       rows
     },
@@ -336,7 +331,6 @@ export async function generateAuditLogsListPdf(
   reportTitle: string,
   branding?: BrandingInfo,
   options?: {
-    transactionId?: string;
     status?: string;
     filenamePrefix?: string;
   }
@@ -373,7 +367,6 @@ export async function generateAuditLogsListPdf(
       createdDate: first?.timestamp ? formatIsoDateOnly(first.timestamp) : formatIsoDateOnly(new Date()),
       initiatedByDisplay: initiatorParts.join(' '),
       status: options?.status || `${rows.length} Verified Audit Event${rows.length === 1 ? '' : 's'}`,
-      transactionId: options?.transactionId || `AUDIT-${formatIsoDateOnly(new Date()).replace(/-/g, '')}-${rows.length}`,
       generatedDate: formatIsoDateOnly(new Date()),
       rows
     },
@@ -381,3 +374,69 @@ export async function generateAuditLogsListPdf(
     branding
   );
 }
+
+export async function generateSingleActivityAuditReportPdf(
+  log: EnrichedAuditLog,
+  branding?: BrandingInfo
+): Promise<void> {
+  const initiator = log.initiatedBy || log.actor;
+  const initiatorParts = [normalizeSyMetricText(initiator.name || 'System')];
+  if (initiator.employeeId) initiatorParts.push(`[${initiator.employeeId}]`);
+  if (initiator.email) initiatorParts.push(`(${initiator.email})`);
+
+  const changesText =
+    Array.isArray(log.changes) && log.changes.length > 0
+      ? log.changes.map((c) => `${c.field}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`).join(' | ')
+      : undefined;
+
+  const extraContextParts: string[] = [];
+  if (log.involvedParties?.length) {
+    extraContextParts.push(
+      `Involved: ${log.involvedParties
+        .map((p) => `${p.roleInActivity}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
+        .join(', ')}`
+    );
+  }
+  if (log.notifiedOnFinish?.length) {
+    extraContextParts.push(`Notified: ${log.notifiedOnFinish.join(', ')}`);
+  }
+  if (log.nextAfterFinish) {
+    extraContextParts.push(`Next: ${log.nextAfterFinish}`);
+  }
+
+  const combinedAction = log.entityTitle
+    ? `${log.action} — ${log.entityTitle}`
+    : log.action;
+  const combinedChanges = [changesText, ...extraContextParts].filter(Boolean).join(' | ') || undefined;
+
+  const safeId = (log.entityId || log.id || 'activity').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const title = log.entityTitle
+    ? `${log.entityTitle} (${log.action})`
+    : `${log.action} — ${log.module}`;
+
+  await renderFinalAuditReportDocument(
+    {
+      title,
+      createdDate: formatIsoDateOnly(log.timestamp),
+      initiatedByDisplay: initiatorParts.join(' '),
+      status: `${log.stage} • ${log.resolvedEntityType.replace(/_/g, ' ').toUpperCase()}`,
+      generatedDate: formatIsoDateOnly(new Date()),
+      rows: [
+        {
+          step: 1,
+          stage: log.stage,
+          timestamp: log.timestamp ? formatAuditTimestamp(log.timestamp) : 'N/A',
+          action: combinedAction,
+          why: log.why,
+          changes: combinedChanges,
+          performedByName: log.actor.name || 'System',
+          performedByEmployeeId: log.actor.employeeId || '—',
+          performedByEmail: log.actor.email || '—'
+        }
+      ]
+    },
+    `final_audit_report_${safeId}_${formatIsoDateOnly(log.timestamp || new Date())}.pdf`,
+    branding
+  );
+}
+

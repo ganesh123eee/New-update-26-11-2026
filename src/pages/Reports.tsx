@@ -48,7 +48,11 @@ import {
   LifecycleReportSummary,
   matchesSubmissionOrAssignmentLog
 } from '../utils/auditLifecycle';
-import { generateAuditLogsListPdf, generateFinalAuditReportPdf } from '../utils/finalAuditReportPdf';
+import {
+  generateAuditLogsListPdf,
+  generateFinalAuditReportPdf,
+  generateSingleActivityAuditReportPdf
+} from '../utils/finalAuditReportPdf';
 
 export default function Reports() {
   const { user: currentUser, branding } = useAuth();
@@ -747,6 +751,108 @@ export default function Reports() {
       toast.error(error.message || 'Failed to download evaluation report.');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const buildLifecycleForAuditLog = (log: EnrichedAuditLog): LifecycleReportSummary | null => {
+    const subId =
+      log.details?.submissionId ||
+      (log.resolvedEntityType === 'assessment_report' ? log.entityId : undefined);
+    const assignId =
+      log.details?.assignmentId ||
+      (log.resolvedEntityType === 'assignment' ? log.entityId : undefined);
+    const regId =
+      log.details?.registerId ||
+      (log.resolvedEntityType === 'training_register' ? log.entityId : undefined);
+    const tmplId =
+      log.details?.templateId ||
+      (log.resolvedEntityType === 'template' ? log.entityId : undefined);
+
+    if (regId) {
+      const reg = auditRegisters.find(r => r.id === regId);
+      if (reg) {
+        return buildTrainingRegisterLifecycle({
+          register: reg,
+          users: auditUsers,
+          logs: auditLogs,
+          templateConfig: auditTemplateConfig
+        });
+      }
+    }
+
+    if (subId || assignId) {
+      const sub = subId
+        ? auditSubmissions.find(s => s.id === subId) || null
+        : auditSubmissions.find(s => s.assignmentId === assignId) || null;
+      const assign = assignId
+        ? auditAssignments.find(a => a.id === assignId) || null
+        : sub?.assignmentId
+        ? auditAssignments.find(a => a.id === sub.assignmentId) || null
+        : null;
+      if (sub || assign) {
+        const ev = sub ? auditEvaluations.find(e => e.submissionId === sub.id) || null : null;
+        const tmpl = auditTemplates.find(t => t.id === (sub?.templateId || assign?.templateId)) || null;
+        return buildEvaluationReportLifecycle({
+          submission: sub,
+          assignment: assign,
+          evaluation: ev,
+          template: tmpl,
+          users: auditUsers,
+          departments: auditDepartments,
+          logs: auditLogs,
+          templateConfig: auditTemplateConfig
+        });
+      }
+    }
+
+    if (tmplId) {
+      const tmpl = auditTemplates.find(t => t.id === tmplId);
+      if (tmpl) {
+        return buildTemplateLifecycle({
+          template: tmpl,
+          users: auditUsers,
+          logs: auditLogs
+        });
+      }
+    }
+
+    if (log.entityId) {
+      return buildGenericEntityLifecycle({
+        entityType: log.resolvedEntityType,
+        entityId: log.entityId,
+        entityTitle: log.entityTitle || log.entityId,
+        logs: auditLogs,
+        users: auditUsers,
+        context: {
+          submissions: auditSubmissions,
+          assignments: auditAssignments,
+          evaluations: auditEvaluations,
+          registers: auditRegisters,
+          templates: auditTemplates,
+          departments: auditDepartments,
+          templateConfig: auditTemplateConfig
+        }
+      });
+    }
+
+    return null;
+  };
+
+  const handleDownloadAuditLogPdf = async (log: EnrichedAuditLog, preferFullLifecycle = true) => {
+    setExportingAuditPdf(true);
+    try {
+      const summary = preferFullLifecycle ? buildLifecycleForAuditLog(log) : null;
+      if (summary) {
+        await generateFinalAuditReportPdf(summary, branding);
+      } else {
+        await generateSingleActivityAuditReportPdf(log, branding);
+      }
+      toast.success('Final Audit Report PDF downloaded');
+    } catch (err) {
+      console.error('Failed to download Final Audit Report PDF:', err);
+      toast.error('Failed to download Final Audit Report PDF.');
+    } finally {
+      setExportingAuditPdf(false);
     }
   };
 
@@ -1865,21 +1971,33 @@ export default function Reports() {
       ) : (
         /* Report-Wise Audit Trail Tab */
         (() => {
-          const categoryCounts = {
-            all: reportEntityOptions.length,
-            training_register: reportEntityOptions.filter(o => o.type === 'training_register').length,
-            assessment_report: reportEntityOptions.filter(o => o.type === 'assessment_report').length,
-            assignment: reportEntityOptions.filter(o => o.type === 'assignment').length,
-            template: reportEntityOptions.filter(o => o.type === 'template').length,
-            system: reportEntityOptions.filter(o => o.type === 'system').length
+          const enrichedLogs = auditLogs.map(l =>
+            enrichAuditLogEntry(l, auditUsers, {
+              submissions: auditSubmissions,
+              assignments: auditAssignments,
+              evaluations: auditEvaluations,
+              registers: auditRegisters,
+              templates: auditTemplates,
+              departments: auditDepartments,
+              templateConfig: auditTemplateConfig
+            })
+          );
+
+          const auditEntityCounts = {
+            all: enrichedLogs.length,
+            assessment_report: enrichedLogs.filter(l => l.resolvedEntityType === 'assessment_report').length,
+            training_register: enrichedLogs.filter(l => l.resolvedEntityType === 'training_register').length,
+            template: enrichedLogs.filter(l => l.resolvedEntityType === 'template').length,
+            assignment: enrichedLogs.filter(l => l.resolvedEntityType === 'assignment').length,
+            system: enrichedLogs.filter(l => l.resolvedEntityType === 'system').length
           };
 
           const reportCategoryGroups = [
+            { key: 'assessment_report', label: 'Evaluation Reports' },
             { key: 'training_register', label: 'Training Registers' },
-            { key: 'assessment_report', label: 'Assessment / Evaluation Reports' },
-            { key: 'assignment', label: 'Assessments / Assignments' },
-            { key: 'template', label: 'Questionnaire Templates' },
-            { key: 'system', label: 'System / Auth & Other Reports' }
+            { key: 'template', label: 'Templates' },
+            { key: 'assignment', label: 'Assignments' },
+            { key: 'system', label: 'System / Auth' }
           ] as const;
 
           const filteredEntities = reportEntityOptions.filter(opt =>
@@ -1962,18 +2080,6 @@ export default function Reports() {
               }
             });
           }
-
-          const enrichedLogs = auditLogs.map(l =>
-            enrichAuditLogEntry(l, auditUsers, {
-              submissions: auditSubmissions,
-              assignments: auditAssignments,
-              evaluations: auditEvaluations,
-              registers: auditRegisters,
-              templates: auditTemplates,
-              departments: auditDepartments,
-              templateConfig: auditTemplateConfig
-            })
-          );
 
           const filteredAuditLogs = enrichedLogs.filter(log => {
             const resolvedType = log.resolvedEntityType;
@@ -2154,7 +2260,7 @@ export default function Reports() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">Report Category</label>
+                    <label className="text-xs font-bold uppercase text-muted-foreground">Report / Entity Type</label>
                     <select
                       value={auditCategoryFilter}
                       onChange={(e) => {
@@ -2163,12 +2269,12 @@ export default function Reports() {
                       }}
                       className="w-full px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="all">All Reports ({categoryCounts.all})</option>
-                      <option value="training_register">Training Registers ({categoryCounts.training_register})</option>
-                      <option value="assessment_report">Assessment / Evaluation Reports ({categoryCounts.assessment_report})</option>
-                      <option value="assignment">Assessments / Assignments ({categoryCounts.assignment})</option>
-                      <option value="template">Questionnaire Templates ({categoryCounts.template})</option>
-                      <option value="system">System / Auth &amp; Other Reports ({categoryCounts.system})</option>
+                      <option value="all">All Report / Entity Types ({auditEntityCounts.all})</option>
+                      <option value="assessment_report">Evaluation Reports ({auditEntityCounts.assessment_report})</option>
+                      <option value="training_register">Training Registers ({auditEntityCounts.training_register})</option>
+                      <option value="template">Templates ({auditEntityCounts.template})</option>
+                      <option value="assignment">Assignments ({auditEntityCounts.assignment})</option>
+                      <option value="system">System / Auth ({auditEntityCounts.system})</option>
                     </select>
                   </div>
 
@@ -2194,13 +2300,13 @@ export default function Reports() {
                       }}
                       className="w-full px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
                     >
-                      <option value="all">All Reports ({categoryCounts.all})</option>
+                      <option value="all">All Report / Entity Types ({auditEntityCounts.all})</option>
                       <optgroup label="Category-Wise Reports">
-                        <option value="__category:training_register">All Training Registers ({categoryCounts.training_register})</option>
-                        <option value="__category:assessment_report">All Assessment / Evaluation Reports ({categoryCounts.assessment_report})</option>
-                        <option value="__category:assignment">All Assessments / Assignments ({categoryCounts.assignment})</option>
-                        <option value="__category:template">All Questionnaire Templates ({categoryCounts.template})</option>
-                        <option value="__category:system">All System / Auth &amp; Other Reports ({categoryCounts.system})</option>
+                        <option value="__category:assessment_report">Evaluation Reports ({auditEntityCounts.assessment_report})</option>
+                        <option value="__category:training_register">Training Registers ({auditEntityCounts.training_register})</option>
+                        <option value="__category:template">Templates ({auditEntityCounts.template})</option>
+                        <option value="__category:assignment">Assignments ({auditEntityCounts.assignment})</option>
+                        <option value="__category:system">System / Auth ({auditEntityCounts.system})</option>
                       </optgroup>
                       {reportCategoryGroups.map((cat) => {
                         if (auditCategoryFilter !== 'all' && auditCategoryFilter !== cat.key) return null;
@@ -2313,20 +2419,30 @@ export default function Reports() {
                                   )}
                                   {log.entityTitle && <p className="font-semibold text-foreground">{normalizeSyMetricText(log.entityTitle)}</p>}
                                   {log.entityId && <p className="text-[10px] font-mono tabular-nums text-muted-foreground">ID: {log.entityId}</p>}
-                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                                     <button
                                       type="button"
                                       onClick={() => setSelectedReportAuditLog(log)}
-                                      className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-1"
+                                      className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                                     >
                                       <Eye className="w-3 h-3" />
                                       <span>Inspect Activity</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadAuditLogPdf(log, true)}
+                                      disabled={exportingAuditPdf}
+                                      className="text-[10px] font-bold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                                      title="Download Final Audit Report PDF for this entry"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                      <span>Download PDF</span>
                                     </button>
                                     {canInspectLifecycle && selectedAuditEntityId !== targetEntityId && (
                                       <button
                                         type="button"
                                         onClick={() => setSelectedAuditEntityId(String(targetEntityId))}
-                                        className="text-[10px] font-bold text-blue-700 hover:underline inline-flex items-center gap-1"
+                                        className="text-[10px] font-bold text-blue-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                                       >
                                         <History className="w-3 h-3" />
                                         <span>Final Audit Report</span>
@@ -2826,7 +2942,16 @@ export default function Reports() {
             <div className="p-5 overflow-y-auto flex-1">
               <SingleActivityDetailCard log={selectedReportAuditLog} />
             </div>
-            <div className="p-4 border-t bg-muted/10 flex justify-end gap-2">
+            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => handleDownloadAuditLogPdf(selectedReportAuditLog, true)}
+                disabled={exportingAuditPdf}
+                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>Download Final Audit Report PDF</span>
+              </button>
               {(() => {
                 const targetEntityId =
                   selectedReportAuditLog.details?.submissionId ||
@@ -2843,7 +2968,7 @@ export default function Reports() {
                       setSelectedAuditEntityId(String(targetEntityId));
                       setSelectedReportAuditLog(null);
                     }}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 flex items-center gap-1.5"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>View Full Lifecycle for This Report</span>
@@ -2853,7 +2978,7 @@ export default function Reports() {
               <button
                 type="button"
                 onClick={() => setSelectedReportAuditLog(null)}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent"
+                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
               >
                 Close
               </button>
