@@ -534,70 +534,101 @@ export default function MyAssessments() {
     }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-64">Loading your data...</div>;
+  if (loading) {
+    return (
+      <div className="space-y-8 pb-12 animate-pulse">
+        <div className="space-y-2">
+          <div className="h-7 w-52 bg-slate-200 rounded-md" />
+          <div className="h-4 w-80 bg-slate-200/80 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-card rounded-xl border border-slate-200 p-6 space-y-4">
+              <div className="flex justify-between">
+                <div className="w-9 h-9 bg-slate-200 rounded-lg" />
+                <div className="w-16 h-5 bg-slate-200 rounded-full" />
+              </div>
+              <div className="h-5 w-3/4 bg-slate-200 rounded" />
+              <div className="h-4 w-full bg-slate-100 rounded" />
+              <div className="h-9 w-full bg-slate-200 rounded-lg pt-2" />
+            </div>
+          ))}
+        </div>
+        <div className="bg-card rounded-xl border border-slate-200 h-64" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-12 pb-12">
+    <div className="space-y-10 pb-12">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">My Learning Portal</h1>
-          <p className="text-muted-foreground mt-1">Manage your assessments, view results, and track your progress.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My Learning Portal</h1>
+          <p className="text-sm text-slate-500 mt-1">Manage your assessments, view results, and track your progress.</p>
         </div>
       </div>
 
       {/* Active Assessments Section */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-2 border-b pb-2">
-          <ClipboardList className="w-5 h-5 text-primary" />
-          <h2 className="text-xl font-bold">Active Assessments</h2>
+      <section className="space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2">
+            <ClipboardList className="w-4 h-4 text-primary" />
+            <h2 className="text-base font-semibold text-slate-900">Active Assessments</h2>
+          </div>
+          <span className="text-xs font-medium text-slate-500 tabular-nums">{assignments.length} Assigned</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {assignments.length > 0 ? (
             assignments.map((assignment) => (
-              <div key={assignment.id} className="bg-card rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col">
-                <div className="p-6 flex-1">
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <div className="p-2 bg-primary/10 rounded-lg">
-                      <ClipboardList className="w-5 h-5 text-primary" />
+              <div key={assignment.id} className="bg-card rounded-xl border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all overflow-hidden flex flex-col">
+                <div className="p-5 flex-1">
+                  <div className="flex items-center justify-between gap-2 mb-3.5">
+                    <div className="w-9 h-9 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center shrink-0">
+                      <ClipboardList className="w-4 h-4 text-primary" />
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
                       {assignment.isReassessment && (
-                        <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                           One-Time Re-Assessment
                         </span>
                       )}
                       <span className={cn(
-                        "px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider",
-                        assignment.status === 'active' ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+                        "px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide border",
+                        assignment.status === 'active'
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-slate-100 text-slate-700 border-slate-200"
                       )}>
                         {assignment.status}
                       </span>
                     </div>
                   </div>
                   
-                  <h3 className="text-lg font-bold mb-2">{assignment.template?.name || 'Untitled Assessment'}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
+                  <h3 className="text-base font-semibold text-slate-900 mb-1.5">{assignment.template?.name || 'Untitled Assessment'}</h3>
+                  <p className="text-sm text-slate-500 line-clamp-2 mb-4">
                     {assignment.template?.description || 'No description provided.'}
                   </p>
 
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Clock className="w-4 h-4" />
-                      <span>Due: {formatDate(assignment.dueDate)}</span>
+                  <div className="space-y-2 pt-3 border-t border-slate-100">
+                    <div className="flex items-center gap-2 text-xs text-slate-500 tabular-nums">
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Due: <span className="font-medium text-slate-700">{formatDate(assignment.dueDate)}</span></span>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>{assignment.template?.questions.length || 0} Questions</span>
+                    <div className="flex items-center gap-2 text-xs text-slate-500 tabular-nums">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-slate-400" />
+                      <span><span className="font-medium text-slate-700">{assignment.template?.questions.length || 0}</span> Questions</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-muted/30 border-t">
+                <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-200/80">
                   <Link 
                     to={`/portal/${assignment.id}`}
                     className={cn(
-                      "w-full py-2 rounded-lg font-medium transition-all flex items-center justify-center gap-2",
-                      (assignment as any).submission ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-primary text-primary-foreground hover:opacity-90"
+                      "w-full h-9 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2",
+                      (assignment as any).submission
+                        ? "bg-amber-600 text-white hover:bg-amber-700"
+                        : "bg-primary text-primary-foreground hover:bg-primary/90"
                     )}
                   >
                     <span>{(assignment as any).submission ? 'Resume Assessment' : 'Start Assessment'}</span>
@@ -607,68 +638,77 @@ export default function MyAssessments() {
               </div>
             ))
           ) : (
-            <div className="col-span-full py-12 text-center bg-card rounded-2xl border border-dashed">
-              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                <ClipboardList className="w-6 h-6 text-muted-foreground" />
+            <div className="col-span-full py-12 text-center bg-card rounded-xl border border-dashed border-slate-300">
+              <div className="w-11 h-11 bg-slate-100 rounded-xl flex items-center justify-center mx-auto mb-3">
+                <ClipboardList className="w-5 h-5 text-slate-400" />
               </div>
-              <h3 className="text-lg font-medium">No assessments assigned</h3>
-              <p className="text-muted-foreground mt-1">You're all caught up! Check back later for new assignments.</p>
+              <h3 className="text-base font-semibold text-slate-900">No assessments assigned</h3>
+              <p className="text-sm text-slate-500 mt-1">You're all caught up! Check back later for new assignments.</p>
             </div>
           )}
         </div>
       </section>
 
       {/* Results Section */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-2 border-b pb-2">
-          <CheckCircle2 className="w-5 h-5 text-primary" />
-          <h2 className="text-xl font-bold">Final Assessment Results</h2>
+      <section className="space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-primary" />
+            <h2 className="text-base font-semibold text-slate-900">Final Assessment Results</h2>
+          </div>
+          <span className="text-xs font-medium text-slate-500 tabular-nums">{filteredResults.length} Records</span>
         </div>
-        <div className="space-y-6">
-          <div className="flex flex-col md:flex-row gap-4 items-center justify-between bg-card p-4 rounded-xl border">
+
+        <div className="space-y-4">
+          <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between bg-card p-3.5 rounded-xl border border-slate-200 shadow-xs">
             <div className="flex flex-1 w-full gap-2">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input 
                   type="text"
+                  aria-label="Search by assessment name"
                   placeholder="Search by assessment name..."
-                  className="w-full pl-10 pr-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 pl-9 pr-3 bg-white border border-slate-300 rounded-lg text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={tempSearch}
                   onChange={(e) => setTempSearch(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && setSearchQuery(tempSearch)}
                 />
               </div>
               <button 
+                type="button"
                 onClick={() => setSearchQuery(tempSearch)}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center gap-2"
+                className="h-10 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2 whitespace-nowrap shrink-0"
               >
                 <Search className="w-4 h-4" />
                 <span>Search</span>
               </button>
             </div>
             
-            <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
+            <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
               <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
                 <input 
                   type="date"
-                  className="px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  aria-label="Filter from date"
+                  className="h-10 px-3 bg-white border border-slate-300 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm tabular-nums"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                 />
-                <span className="text-muted-foreground">to</span>
+                <span className="text-xs text-slate-400">to</span>
                 <input 
                   type="date"
-                  className="px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  aria-label="Filter to date"
+                  className="h-10 px-3 bg-white border border-slate-300 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm tabular-nums"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                 />
               </div>
 
               <div className="flex items-center gap-2">
-                <Filter className="w-4 h-4 text-muted-foreground" />
+                <Filter className="w-4 h-4 text-slate-400 shrink-0" />
                 <select 
-                  className="px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+                  aria-label="Filter by result status"
+                  className="h-10 px-3 bg-white border border-slate-300 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm font-medium text-slate-700"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as any)}
                 >
@@ -680,63 +720,69 @@ export default function MyAssessments() {
             </div>
           </div>
 
-          <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+          <div className="bg-card rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto max-h-[540px]">
               <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-muted/50 border-b">
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">S.No</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">Assessment</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">Submitted Date</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">Status</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">Score</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider">Result</th>
-                    <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-right">Actions</th>
+                <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+                  <tr className="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                    <th className="px-5 py-3">S.No</th>
+                    <th className="px-5 py-3">Assessment</th>
+                    <th className="px-5 py-3">Submitted Date</th>
+                    <th className="px-5 py-3">Status</th>
+                    <th className="px-5 py-3">Score</th>
+                    <th className="px-5 py-3">Result</th>
+                    <th className="px-5 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-slate-100">
                   {filteredResults.length > 0 ? (
                     filteredResults.map((item, index) => (
-                      <tr key={item.submission.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-6 py-4 text-sm font-medium">
+                      <tr key={item.submission.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="px-5 py-3.5 text-sm font-medium text-slate-500 tabular-nums">
                           {index + 1}
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="font-medium">{item.template?.name || 'Unknown Assessment'}</div>
+                        <td className="px-5 py-3.5">
+                          <div className="text-sm font-medium text-slate-900">{item.template?.name || 'Unknown Assessment'}</div>
                         </td>
-                        <td className="px-6 py-4 text-sm">
+                        <td className="px-5 py-3.5 text-sm text-slate-500 tabular-nums whitespace-nowrap">
                           {formatDate(item.submission.submittedAt)}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-3.5">
                           <span className={cn(
-                            "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                            item.submission.status === 'completed' ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                            "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide border whitespace-nowrap",
+                            item.submission.status === 'completed'
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
                           )}>
                             {item.submission.status.replace('_', ' ')}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
-                          <div className="text-sm font-bold">
+                        <td className="px-5 py-3.5">
+                          <div className="text-sm font-semibold text-slate-900 tabular-nums">
                             {item.evaluation ? `${item.evaluation.finalScore.toFixed(1)}%` : 'Pending'}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-5 py-3.5">
                           {item.evaluation ? (
                             <span className={cn(
-                              "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                              item.evaluation.result === 'pass' ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+                              "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide border",
+                              item.evaluation.result === 'pass'
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-rose-50 text-rose-700 border-rose-200"
                             )}>
                               {item.evaluation.result}
                             </span>
                           ) : (
-                            <span className="text-xs text-muted-foreground italic">Under Review</span>
+                            <span className="text-xs text-slate-400 italic">Under Review</span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex justify-end gap-1.5">
+                        <td className="px-5 py-3.5 text-right">
+                          <div className="flex justify-end gap-1">
                             <button 
+                              type="button"
                               onClick={() => handleViewReport(item)}
-                              className="p-2 hover:bg-accent rounded-lg transition-colors text-muted-foreground hover:text-foreground"
+                              aria-label="View evaluation report"
+                              className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500 hover:text-slate-900"
                               title="View Report"
                             >
                               <Eye className="w-4 h-4" />
@@ -745,7 +791,8 @@ export default function MyAssessments() {
                               type="button"
                               onClick={() => handleDownloadRowAuditPdf(item)}
                               disabled={exportingAuditPdf}
-                              className="p-2 hover:bg-sky-50 rounded-lg transition-colors text-sky-700 disabled:opacity-50"
+                              aria-label="Download Final Audit Report PDF"
+                              className="p-2 hover:bg-sky-50 rounded-lg transition-colors text-sky-600 disabled:opacity-50"
                               title="Final Audit Report PDF"
                             >
                               {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
@@ -753,9 +800,11 @@ export default function MyAssessments() {
                             {item.evaluation && (
                               <>
                                 <button 
+                                  type="button"
                                   onClick={() => handleDownloadIndividualReport(item, false)}
                                   disabled={exporting}
-                                  className="p-2 hover:bg-accent rounded-lg transition-colors text-muted-foreground hover:text-primary disabled:opacity-50"
+                                  aria-label="Download evaluation PDF"
+                                  className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-500 hover:text-primary disabled:opacity-50"
                                   title="Download PDF"
                                 >
                                   {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
@@ -764,7 +813,8 @@ export default function MyAssessments() {
                                   type="button"
                                   onClick={() => handleDownloadIndividualReport(item, true)}
                                   disabled={exporting}
-                                  className="p-2 hover:bg-indigo-50 rounded-lg transition-colors text-indigo-700 disabled:opacity-50"
+                                  aria-label="Download document with Final Audit Report"
+                                  className="p-2 hover:bg-indigo-50 rounded-lg transition-colors text-indigo-600 disabled:opacity-50"
                                   title="Download Document with Final Audit Report"
                                 >
                                   {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
@@ -777,8 +827,10 @@ export default function MyAssessments() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
-                        No results found matching your criteria.
+                      <td colSpan={7} className="px-6 py-12 text-center">
+                        <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                        <p className="text-sm font-medium text-slate-700">No results found matching your criteria</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Try clearing your search or adjusting the date filters.</p>
                       </td>
                     </tr>
                   )}
@@ -791,59 +843,66 @@ export default function MyAssessments() {
 
       {/* Result Details Modal */}
       {selectedResult && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-card w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 flex flex-col max-h-[90vh]">
-            <div className="p-6 border-b flex items-center justify-between bg-muted/30">
-              <div className="flex items-center gap-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="result-modal-title"
+          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-50 flex items-center justify-center p-4"
+        >
+          <div className="bg-card w-full max-w-4xl rounded-xl border border-slate-200 shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <BrandLogo area="reports" size="md" />
-                <div>
-                  <h2 className="text-xl font-bold">{selectedResult.template?.name || 'Assessment Details'}</h2>
-                  <p className="text-xs text-muted-foreground">Submitted on {formatDateTime(selectedResult.submission.submittedAt)}</p>
+                <div className="min-w-0">
+                  <h2 id="result-modal-title" className="text-lg font-semibold text-slate-900 truncate">{selectedResult.template?.name || 'Assessment Details'}</h2>
+                  <p className="text-xs text-slate-500 tabular-nums">Submitted on {formatDateTime(selectedResult.submission.submittedAt)}</p>
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label="Close report modal"
                 onClick={() => {
                   setSelectedResult(null);
                   setModalExtraData(null);
                   setResultLifecycleSummary(null);
                 }}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             
-            <div className="p-8 overflow-y-auto flex-1 space-y-8">
+            <div className="p-6 sm:p-8 overflow-y-auto flex-1 space-y-6">
               {/* Info Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h4 className="font-bold text-xs uppercase text-muted-foreground tracking-wider border-b pb-1">Employee Information</h4>
-                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">Name:</span>
-                    <span className="font-medium break-words">{user?.displayName || 'N/A'}</span>
-                    <span className="text-muted-foreground">Employee ID:</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                  <h4 className="font-semibold text-[11px] uppercase text-slate-500 tracking-wider border-b border-slate-200 pb-2">Employee Information</h4>
+                  <div className="grid grid-cols-[115px_1fr] gap-x-3 gap-y-2 text-sm">
+                    <span className="text-slate-500">Name:</span>
+                    <span className="font-medium text-slate-900 break-words">{user?.displayName || 'N/A'}</span>
+                    <span className="text-slate-500">Employee ID:</span>
                     <span className="font-medium font-mono text-primary break-words">{user?.employeeId || 'N/A'}</span>
-                    <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium break-words">{user?.email || 'N/A'}</span>
-                    <span className="text-muted-foreground">Department:</span>
-                    <span className="font-medium break-words">{modalExtraData?.deptName || 'Loading...'}</span>
-                    <span className="text-muted-foreground">Designation:</span>
-                    <span className="font-medium break-words">{user?.designation || 'N/A'}</span>
+                    <span className="text-slate-500">Email:</span>
+                    <span className="font-medium text-slate-900 break-words">{user?.email || 'N/A'}</span>
+                    <span className="text-slate-500">Department:</span>
+                    <span className="font-medium text-slate-900 break-words">{modalExtraData?.deptName || 'Loading...'}</span>
+                    <span className="text-slate-500">Designation:</span>
+                    <span className="font-medium text-slate-900 break-words">{user?.designation || 'N/A'}</span>
                   </div>
                 </div>
-                <div className="space-y-4">
-                  <h4 className="font-bold text-xs uppercase text-muted-foreground tracking-wider border-b pb-1">SOP Information</h4>
-                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">SOP Name:</span>
-                    <span className="font-medium break-words">{selectedResult.template?.name || 'N/A'}</span>
-                    <span className="text-muted-foreground">SOP Version:</span>
-                    <span className="font-mono font-bold text-primary break-words">{formatQuestionnaireVersion(selectedResult.template?.version) || '—'}</span>
-                    <span className="text-muted-foreground">Trainer Name:</span>
-                    <span className="font-medium break-words">{modalExtraData?.reviewerName || 'Loading...'}</span>
-                    <span className="text-muted-foreground">Submitted At:</span>
-                    <span className="font-medium break-words">{formatDateTime(selectedResult.submission.submittedAt)}</span>
-                    <span className="text-muted-foreground">Duration:</span>
-                    <span className="font-medium break-words">
+                <div className="space-y-3 p-4 rounded-xl bg-slate-50/70 border border-slate-200/80">
+                  <h4 className="font-semibold text-[11px] uppercase text-slate-500 tracking-wider border-b border-slate-200 pb-2">SOP Information</h4>
+                  <div className="grid grid-cols-[115px_1fr] gap-x-3 gap-y-2 text-sm">
+                    <span className="text-slate-500">SOP Name:</span>
+                    <span className="font-medium text-slate-900 break-words">{selectedResult.template?.name || 'N/A'}</span>
+                    <span className="text-slate-500">SOP Version:</span>
+                    <span className="font-mono font-semibold text-primary break-words">{formatQuestionnaireVersion(selectedResult.template?.version) || '—'}</span>
+                    <span className="text-slate-500">Trainer Name:</span>
+                    <span className="font-medium text-slate-900 break-words">{modalExtraData?.reviewerName || 'Loading...'}</span>
+                    <span className="text-slate-500">Submitted At:</span>
+                    <span className="font-medium text-slate-900 tabular-nums break-words">{formatDateTime(selectedResult.submission.submittedAt)}</span>
+                    <span className="text-slate-500">Duration:</span>
+                    <span className="font-medium text-slate-900 tabular-nums break-words">
                       {Math.floor(selectedResult.submission.durationTaken / 60)}m {selectedResult.submission.durationTaken % 60}s
                     </span>
                   </div>
@@ -852,29 +911,29 @@ export default function MyAssessments() {
 
               {/* SOP Overview */}
               {selectedResult.template?.description && (
-                <div className="bg-muted/10 p-6 rounded-xl border">
-                  <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Template Details</p>
-                  <p className="text-sm text-foreground">{selectedResult.template.description}</p>
+                <div className="bg-slate-50/60 p-4 rounded-xl border border-slate-200">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Template Details</p>
+                  <p className="text-sm text-slate-700">{selectedResult.template.description}</p>
                 </div>
               )}
 
               {/* Summary Section */}
-              <div className="bg-muted/30 rounded-2xl p-6 flex items-center justify-around border shadow-sm">
+              <div className="bg-slate-50/80 rounded-xl p-6 flex items-center justify-around border border-slate-200">
                 <div className="text-center">
-                  <p className="text-xs text-muted-foreground uppercase font-bold mb-2">Final Result</p>
+                  <p className="text-[11px] text-slate-500 uppercase font-semibold tracking-wider mb-2">Final Result</p>
                   <span className={cn(
-                    "px-6 py-2 rounded-full text-xl font-bold shadow-sm",
+                    "inline-flex px-5 py-1.5 rounded-full text-base font-semibold border",
                     selectedResult.evaluation?.result === 'pass' 
-                      ? "bg-emerald-100 text-emerald-700 border border-emerald-200" 
-                      : "bg-rose-100 text-rose-700 border border-rose-200"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   )}>
                     {selectedResult.evaluation?.result?.toUpperCase() || 'PENDING'}
                   </span>
                 </div>
-                <div className="w-px h-16 bg-border" />
+                <div className="w-px h-14 bg-slate-200" />
                 <div className="text-center">
-                  <p className="text-xs text-muted-foreground uppercase font-bold mb-2">Final Score</p>
-                  <span className="text-4xl font-black text-primary">
+                  <p className="text-[11px] text-slate-500 uppercase font-semibold tracking-wider mb-2">Final Score</p>
+                  <span className="text-3xl font-semibold text-primary tabular-nums">
                     {selectedResult.evaluation ? `${selectedResult.evaluation.finalScore.toFixed(1)}%` : 'N/A'}
                   </span>
                 </div>
@@ -883,23 +942,23 @@ export default function MyAssessments() {
               {selectedResult.evaluation ? (
                 <>
                   {/* Detailed Results Table */}
-                  <div className="space-y-4">
-                    <h4 className="font-bold text-lg flex items-center gap-2">
-                      <ClipboardList className="w-5 h-5 text-primary" />
-                      Detailed SOP Results
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                      <ClipboardList className="w-4 h-4 text-primary" />
+                      <span>Detailed SOP Results</span>
                     </h4>
-                    <div className="border rounded-xl overflow-hidden shadow-sm">
-                      <table className="w-full text-left text-sm">
-                        <thead className="bg-muted/50 border-b">
+                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                      <table className="w-full text-left text-sm border-collapse">
+                        <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
                           <tr>
-                            <th className="px-4 py-3 font-bold w-12 text-center">#</th>
-                            <th className="px-4 py-3 font-bold">Question</th>
-                            <th className="px-4 py-3 font-bold">Employee Answer</th>
-                            <th className="px-4 py-3 font-bold w-32 text-center">Result</th>
-                            <th className="px-4 py-3 font-bold">Comments</th>
+                            <th className="px-4 py-3 w-12 text-center">#</th>
+                            <th className="px-4 py-3">Question</th>
+                            <th className="px-4 py-3">Employee Answer</th>
+                            <th className="px-4 py-3 w-28 text-center">Result</th>
+                            <th className="px-4 py-3">Comments</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y">
+                        <tbody className="divide-y divide-slate-100">
                           {selectedResult.template?.questions.map((q, index) => {
                             const score = selectedResult.evaluation?.questionScores[q.id] || 0;
                             const isCorrect = score > 0;
@@ -914,21 +973,21 @@ export default function MyAssessments() {
                             };
 
                             return (
-                              <tr key={q.id} className="hover:bg-muted/30 transition-colors align-top">
-                                <td className="px-4 py-3 text-center text-muted-foreground align-top whitespace-nowrap">{index + 1}</td>
-                                <td className="px-4 py-3 font-medium align-top">{q.text}</td>
-                                <td className="px-4 py-3 text-muted-foreground align-top break-words">
+                              <tr key={q.id} className="hover:bg-slate-50/70 transition-colors align-top">
+                                <td className="px-4 py-3 text-center text-slate-500 tabular-nums whitespace-nowrap">{index + 1}</td>
+                                <td className="px-4 py-3 font-medium text-slate-900">{q.text}</td>
+                                <td className="px-4 py-3 text-slate-600 break-words">
                                   {formatAnswer(answer)}
                                 </td>
-                                <td className="px-4 py-3 text-center align-top whitespace-nowrap">
+                                <td className="px-4 py-3 text-center whitespace-nowrap">
                                   <span className={cn(
-                                    "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase",
-                                    isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
+                                    "inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold border",
+                                    isCorrect ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"
                                   )}>
                                     {isCorrect ? 'Correct' : 'Wrong'}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 text-muted-foreground italic text-xs align-top break-words">
+                                <td className="px-4 py-3 text-slate-500 italic text-xs break-words">
                                   {selectedResult.evaluation?.questionComments[q.id] || '-'}
                                 </td>
                               </tr>
@@ -940,32 +999,32 @@ export default function MyAssessments() {
                   </div>
 
                   {/* Reviewer Feedback */}
-                  <div className="space-y-6 bg-primary/5 p-6 rounded-2xl border border-primary/10">
-                    <h4 className="font-bold text-lg flex items-center gap-2">
-                      <FileText className="w-5 h-5 text-primary" />
-                      Reviewer Feedback
+                  <div className="space-y-4 bg-slate-50/80 p-5 rounded-xl border border-slate-200">
+                    <h4 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-primary" />
+                      <span>Reviewer Feedback</span>
                     </h4>
-                    <div className="grid grid-cols-1 gap-6">
+                    <div className="space-y-4">
                       <div>
-                        <p className="text-xs font-bold uppercase text-muted-foreground mb-2">Overall Comments</p>
-                        <div className="p-4 bg-background rounded-xl border italic text-sm text-muted-foreground">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Overall Comments</p>
+                        <div className="p-3.5 bg-white rounded-lg border border-slate-200 italic text-sm text-slate-600">
                           "{selectedResult.evaluation.overallComments || 'No overall comments provided.'}"
                         </div>
                       </div>
                       
-                      <div className="pt-6 border-t flex flex-wrap justify-between items-center gap-3">
+                      <div className="pt-4 border-t border-slate-200 flex flex-wrap justify-between items-center gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                          <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/15 flex items-center justify-center text-primary font-semibold text-sm">
                             {(modalExtraData?.reviewerName || 'U').charAt(0)}
                           </div>
                           <div>
-                            <p className="text-[10px] text-muted-foreground uppercase font-bold">Evaluated by</p>
-                            <p className="text-sm font-bold">{modalExtraData?.reviewerName || 'Loading...'}</p>
+                            <p className="text-[11px] text-slate-500 uppercase font-semibold">Evaluated by</p>
+                            <p className="text-sm font-semibold text-slate-900">{modalExtraData?.reviewerName || 'Loading...'}</p>
                           </div>
                         </div>
                         <div className="text-left sm:text-right">
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold">Reviewed on</p>
-                          <p className="text-sm font-medium">{selectedResult.evaluation.reviewedAt ? formatDateTime(selectedResult.evaluation.reviewedAt) : 'N/A'}</p>
+                          <p className="text-[11px] text-slate-500 uppercase font-semibold">Reviewed on</p>
+                          <p className="text-sm font-medium text-slate-700 tabular-nums">{selectedResult.evaluation.reviewedAt ? formatDateTime(selectedResult.evaluation.reviewedAt) : 'N/A'}</p>
                         </div>
                       </div>
                     </div>
@@ -973,29 +1032,31 @@ export default function MyAssessments() {
 
                   {/* Re-assessment Status */}
                   <div className={cn(
-                    "p-4 rounded-xl border flex items-center justify-between",
+                    "p-4 rounded-xl border flex items-center justify-between gap-4",
                     selectedResult.evaluation.retestRequired ? "bg-amber-50 border-amber-200" : "bg-emerald-50 border-emerald-200"
                   )}>
                     <div className="flex items-center gap-3">
-                      <RotateCcw className={cn("w-5 h-5", selectedResult.evaluation.retestRequired ? "text-amber-600" : "text-emerald-600")} />
+                      <RotateCcw className={cn("w-4 h-4 shrink-0", selectedResult.evaluation.retestRequired ? "text-amber-700" : "text-emerald-700")} />
                       <div>
-                        <p className="text-sm font-bold">Re-assessment Status</p>
-                        <p className="text-xs text-muted-foreground">Based on current performance evaluation</p>
+                        <p className="text-sm font-semibold text-slate-900">Re-assessment Status</p>
+                        <p className="text-xs text-slate-600">Based on current performance evaluation</p>
                       </div>
                     </div>
                     <span className={cn(
-                      "px-4 py-1 rounded-full text-xs font-bold uppercase",
-                      selectedResult.evaluation.retestRequired ? "bg-amber-200 text-amber-800" : "bg-emerald-200 text-emerald-800"
+                      "px-3 py-1 rounded-full text-xs font-semibold border whitespace-nowrap",
+                      selectedResult.evaluation.retestRequired
+                        ? "bg-amber-100 text-amber-800 border-amber-300"
+                        : "bg-emerald-100 text-emerald-800 border-emerald-300"
                     )}>
                       {selectedResult.evaluation.retestRequired ? 'Required' : 'Not Required'}
                     </span>
                   </div>
                 </>
               ) : (
-                <div className="text-center py-20 bg-muted/30 rounded-2xl border border-dashed">
-                  <Clock className="w-16 h-16 text-muted-foreground mx-auto mb-4 animate-pulse" />
-                  <h3 className="text-xl font-bold">Under Review</h3>
-                  <p className="text-muted-foreground mt-2 max-w-md mx-auto">Your assessment is currently being reviewed by an administrator. Please check back later for your final score and feedback.</p>
+                <div className="text-center py-14 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                  <Clock className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+                  <h3 className="text-base font-semibold text-slate-900">Under Review</h3>
+                  <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">Your assessment is currently being reviewed by an administrator. Please check back later for your final score and feedback.</p>
                 </div>
               )}
 
@@ -1008,14 +1069,15 @@ export default function MyAssessments() {
               )}
             </div>
 
-            <div className="p-6 bg-muted/30 border-t flex flex-wrap justify-end items-center gap-3">
+            <div className="px-6 py-4 bg-slate-50/80 border-t border-slate-200 flex flex-wrap justify-end items-center gap-2.5">
               <button 
+                type="button"
                 onClick={() => {
                   setSelectedResult(null);
                   setModalExtraData(null);
                   setResultLifecycleSummary(null);
                 }}
-                className="px-6 py-2.5 border rounded-xl font-bold hover:bg-accent transition-all whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
                 Close
               </button>
@@ -1035,7 +1097,7 @@ export default function MyAssessments() {
                     }
                   }}
                   disabled={exportingAuditPdf}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                  className="h-9 inline-flex items-center gap-2 px-4 bg-sky-600 text-white rounded-lg text-sm font-medium hover:bg-sky-700 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
                 >
                   {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
                   <span>Final Audit Report PDF</span>
@@ -1044,9 +1106,10 @@ export default function MyAssessments() {
               {selectedResult.evaluation && (
                 <>
                   <button 
+                    type="button"
                     onClick={() => handleDownloadIndividualReport(selectedResult, false)}
                     disabled={exporting}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold hover:opacity-90 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="h-9 inline-flex items-center gap-2 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     <span>Download PDF</span>
@@ -1055,7 +1118,7 @@ export default function MyAssessments() {
                     type="button"
                     onClick={() => handleDownloadIndividualReport(selectedResult, true)}
                     disabled={exporting}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0"
+                    className="h-9 inline-flex items-center gap-2 px-4 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
                   >
                     {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
                     <span>Download Document with Final Audit Report</span>

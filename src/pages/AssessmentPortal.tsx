@@ -570,20 +570,32 @@ export default function AssessmentPortal() {
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  if (authLoading || loading) return <div className="flex items-center justify-center h-screen">Loading assessment...</div>;
+  if (authLoading || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-slate-200 border-t-primary rounded-full animate-spin" />
+          <p className="text-sm font-medium text-slate-500">Loading assessment...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (accessError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <div className="max-w-md w-full bg-card border rounded-2xl shadow-lg p-8 text-center space-y-4">
-          <div className="w-12 h-12 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mx-auto">
-            <AlertCircle className="w-6 h-6" />
+        <div className="max-w-md w-full bg-card border border-slate-200 rounded-xl shadow-sm p-8 text-center space-y-4">
+          <div className="w-11 h-11 bg-rose-50 border border-rose-200 text-rose-600 rounded-xl flex items-center justify-center mx-auto">
+            <AlertCircle className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-bold">Assessment Unavailable</h2>
-          <p className="text-sm text-muted-foreground">{accessError}</p>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-slate-900">Assessment Unavailable</h2>
+            <p className="text-sm text-slate-500">{accessError}</p>
+          </div>
           <button
+            type="button"
             onClick={() => navigate('/my-assessments')}
-            className="px-6 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:opacity-90"
+            className="h-9 px-5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             Back to My Assessments
           </button>
@@ -594,42 +606,44 @@ export default function AssessmentPortal() {
 
   if (submitted) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen gap-6 bg-emerald-50 p-4 overflow-y-auto">
-        <div className="p-8 bg-white rounded-2xl shadow-xl border flex flex-col items-center gap-6 max-w-md w-full text-center">
-          <div className="flex flex-col items-center gap-2 mb-2">
+      <div className="flex flex-col items-center justify-center min-h-screen gap-6 bg-slate-50 p-4 overflow-y-auto">
+        <div className="p-8 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col items-center gap-5 max-w-md w-full text-center">
+          <div className="flex flex-col items-center gap-2">
             <BrandLogo area="portal" size="lg" />
-            <span className="text-sm font-bold text-emerald-600 uppercase tracking-widest">{branding.appName}</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{branding.appName}</span>
           </div>
           
-          <div className="w-16 h-16 bg-emerald-100 rounded-2xl flex items-center justify-center">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center">
+            <CheckCircle2 className="w-7 h-7 text-emerald-600" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Assessment Submitted</h1>
-            <p className="text-muted-foreground mt-2">Your answers have been securely recorded. The assigned reviewer will evaluate your submission shortly.</p>
+            <h1 className="text-xl font-semibold text-slate-900">Assessment Submitted</h1>
+            <p className="text-sm text-slate-500 mt-1.5">Your answers have been securely recorded. The assigned reviewer will evaluate your submission shortly.</p>
           </div>
-          <div className="w-full p-4 bg-muted/30 rounded-xl text-sm text-left space-y-2">
+          <div className="w-full p-3.5 bg-slate-50 border border-slate-200/80 rounded-lg text-sm text-left">
             <div className="flex justify-between items-center">
-              <span className="text-muted-foreground text-xs uppercase font-bold">Status:</span>
-              <span className="font-medium text-emerald-600 uppercase text-[10px] px-2 py-0.5 bg-emerald-100 rounded-full">Under Review</span>
+              <span className="text-slate-500 text-xs uppercase font-semibold tracking-wider">Status</span>
+              <span className="font-semibold text-amber-700 uppercase text-[11px] px-2.5 py-0.5 bg-amber-50 border border-amber-200 rounded-full">Under Review</span>
             </div>
           </div>
           
-          <div className="w-full space-y-3">
+          <div className="w-full space-y-2.5">
             {nextAssignmentId ? (
               <button 
+                type="button"
                 onClick={() => {
                   window.location.href = `/portal/${nextAssignmentId}`;
                 }}
-                className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center justify-center gap-2"
+                className="w-full h-10 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
               >
                 <span>Continue to Next Assessment</span>
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
               <button 
+                type="button"
                 onClick={() => navigate('/')}
-                className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all"
+                className="w-full h-10 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors"
               >
                 Go to Dashboard
               </button>
@@ -637,8 +651,9 @@ export default function AssessmentPortal() {
             
             {nextAssignmentId && (
               <button 
+                type="button"
                 onClick={() => navigate('/')}
-                className="w-full py-3 border border-primary/20 text-muted-foreground rounded-xl font-semibold hover:bg-accent transition-all"
+                className="w-full h-10 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
               >
                 Back to Dashboard
               </button>
@@ -651,87 +666,93 @@ export default function AssessmentPortal() {
 
   if (!started) {
     return (
-      <div className="max-w-3xl mx-auto py-12 px-6 space-y-8">
+      <div className="min-h-screen bg-slate-50 py-8 sm:py-12 px-4 sm:px-6">
         {/* Tab Switch Warning Modal */}
         {showWarning && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-            <div className="bg-card max-w-md w-full rounded-2xl border shadow-2xl p-8 text-center space-y-6 animate-in zoom-in duration-200">
-              <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
-                <AlertCircle className="w-10 h-10 text-rose-600" />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="security-warning-title-pre"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4"
+          >
+            <div className="bg-card max-w-md w-full rounded-xl border border-rose-200 shadow-xl p-6 sm:p-8 text-center space-y-5">
+              <div className="w-14 h-14 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+                <AlertCircle className="w-7 h-7 text-rose-600" />
               </div>
-              <div>
-                <h2 className="text-2xl font-bold text-rose-600">Security Violation!</h2>
-                <p className="text-muted-foreground mt-2">
+              <div className="space-y-1.5">
+                <h2 id="security-warning-title-pre" className="text-lg font-semibold text-rose-700">Security Violation</h2>
+                <p className="text-sm text-slate-600">
                   Switching tabs or minimizing the window is strictly prohibited during the assessment.
                 </p>
-                <p className="text-sm font-bold text-rose-500 mt-4">
+                <p className="text-xs font-semibold text-rose-600 pt-1">
                   Please remain on this assessment window until your test is submitted.
                 </p>
               </div>
               <button 
+                type="button"
                 onClick={() => setShowWarning(false)}
-                className="w-full py-4 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-200"
+                className="w-full h-10 bg-rose-600 text-white rounded-lg text-sm font-semibold hover:bg-rose-700 transition-colors"
               >
                 I Understand, Continue Test
               </button>
             </div>
           </div>
         )}
-        <div className="bg-card p-4 sm:p-8 rounded-2xl sm:rounded-3xl border shadow-lg space-y-6">
-          <div className="flex items-center justify-between border-b pb-4 sm:pb-6 mb-4 sm:mb-6">
+        <div className="max-w-3xl mx-auto bg-card p-6 sm:p-8 rounded-xl border border-slate-200 shadow-xs space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-5">
             <BrandLogo 
               area="portal"
               size="md" 
               showAppName 
-              appNameClassName="text-lg sm:text-xl font-bold tracking-tight text-primary"
-              companyNameClassName="text-xs"
+              appNameClassName="text-base sm:text-lg font-semibold tracking-tight text-slate-900"
+              companyNameClassName="text-xs text-slate-500"
             />
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-xl sm:rounded-2xl flex items-center justify-center text-primary shrink-0">
-              <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="flex items-start gap-4">
+            <div className="w-11 h-11 bg-primary/10 border border-primary/15 rounded-xl flex items-center justify-center text-primary shrink-0">
+              <FileText className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-xl sm:text-3xl font-bold truncate">{template?.name}</h1>
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">{template?.name}</h1>
                 {formatQuestionnaireVersion(template?.version) && (
-                  <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-md text-xs font-mono font-bold shrink-0">
+                  <span className="px-2 py-0.5 bg-primary/10 border border-primary/15 text-primary rounded-md text-xs font-mono font-semibold shrink-0">
                     {formatQuestionnaireVersion(template?.version)}
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-muted-foreground">{template?.skillCategory} Assessment</p>
+              <p className="text-sm text-slate-500 mt-0.5">{template?.skillCategory} Assessment</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-3 sm:p-4 bg-muted/30 rounded-xl sm:rounded-2xl space-y-0.5 sm:space-y-1">
-              <p className="text-[11px] sm:text-xs font-bold uppercase text-muted-foreground">Duration</p>
-              <p className="text-base sm:text-lg font-bold">{template?.duration} Min</p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Duration</p>
+              <p className="text-base font-semibold text-slate-900 tabular-nums">{template?.duration} Min</p>
             </div>
-            <div className="p-3 sm:p-4 bg-muted/30 rounded-xl sm:rounded-2xl space-y-0.5 sm:space-y-1">
-              <p className="text-[11px] sm:text-xs font-bold uppercase text-muted-foreground">Questions</p>
-              <p className="text-base sm:text-lg font-bold">{template?.questions?.length} Items</p>
+            <div className="p-3.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Questions</p>
+              <p className="text-base font-semibold text-slate-900 tabular-nums">{template?.questions?.length} Items</p>
             </div>
-            <div className="p-3 sm:p-4 bg-muted/30 rounded-xl sm:rounded-2xl space-y-0.5 sm:space-y-1">
-              <p className="text-[11px] sm:text-xs font-bold uppercase text-muted-foreground">Weightage</p>
-              <p className="text-base sm:text-lg font-bold">100%</p>
+            <div className="p-3.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Weightage</p>
+              <p className="text-base font-semibold text-slate-900 tabular-nums">100%</p>
             </div>
-            <div className="p-3 sm:p-4 bg-muted/30 rounded-xl sm:rounded-2xl space-y-0.5 sm:space-y-1">
-              <p className="text-[11px] sm:text-xs font-bold uppercase text-muted-foreground">Pass Mark</p>
-              <p className="text-base sm:text-lg font-bold text-emerald-600">80%</p>
+            <div className="p-3.5 bg-slate-50/80 border border-slate-200/80 rounded-lg space-y-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pass Mark</p>
+              <p className="text-base font-semibold text-emerald-700 tabular-nums">80%</p>
             </div>
           </div>
 
-          <div className="space-y-3 sm:space-y-4">
-            <h3 className="font-bold flex items-center gap-2 text-sm sm:text-base">
+          <div className="space-y-2.5">
+            <h3 className="font-semibold flex items-center gap-2 text-sm text-slate-900">
               <Info className="w-4 h-4 text-primary" />
-              Instructions
+              <span>Instructions</span>
             </h3>
-            <div className="prose prose-sm max-w-none text-muted-foreground bg-accent/30 p-4 sm:p-6 rounded-xl sm:rounded-2xl border text-xs sm:text-sm">
+            <div className="text-slate-600 bg-slate-50/70 p-4 sm:p-5 rounded-lg border border-slate-200 text-sm leading-relaxed">
               {template?.instructions || "No specific instructions provided."}
-              <ul className="mt-3 sm:mt-4 space-y-1.5">
+              <ul className="mt-3 space-y-1.5 list-disc list-inside text-xs sm:text-sm text-slate-600">
                 <li>Ensure you have a stable internet connection.</li>
                 <li>The assessment will auto-submit once the timer expires.</li>
                 <li>Do not refresh or switch tabs during the assessment.</li>
@@ -739,20 +760,23 @@ export default function AssessmentPortal() {
             </div>
           </div>
 
-          <button 
-            onClick={handleStart}
-            disabled={assignment?.attemptLimit ? attemptsMade >= assignment.attemptLimit : false}
-            className="w-full py-3.5 sm:py-4 bg-primary text-primary-foreground rounded-xl sm:rounded-2xl font-bold shadow-lg shadow-primary/20 hover:scale-[1.01] active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
-          >
-            {assignment?.attemptLimit && attemptsMade >= assignment.attemptLimit 
-              ? `Attempt Limit Reached (${attemptsMade}/${assignment.attemptLimit})` 
-              : 'Start Assessment Now'}
-          </button>
-          {assignment?.attemptLimit && (
-            <p className="text-center text-xs text-muted-foreground">
-              Attempts: {attemptsMade} of {assignment.attemptLimit} allowed
-            </p>
-          )}
+          <div className="space-y-2 pt-2">
+            <button 
+              type="button"
+              onClick={handleStart}
+              disabled={assignment?.attemptLimit ? attemptsMade >= assignment.attemptLimit : false}
+              className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm shadow-xs"
+            >
+              {assignment?.attemptLimit && attemptsMade >= assignment.attemptLimit 
+                ? `Attempt Limit Reached (${attemptsMade}/${assignment.attemptLimit})` 
+                : 'Start Assessment Now'}
+            </button>
+            {assignment?.attemptLimit && (
+              <p className="text-center text-xs text-slate-500 tabular-nums">
+                Attempts: {attemptsMade} of {assignment.attemptLimit} allowed
+              </p>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -762,23 +786,29 @@ export default function AssessmentPortal() {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       {/* Tab Switch Warning Modal */}
       {showWarning && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
-          <div className="bg-card max-w-md w-full rounded-2xl border shadow-2xl p-6 sm:p-8 text-center space-y-5 animate-in zoom-in duration-200">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-rose-100 rounded-full flex items-center justify-center mx-auto">
-              <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10 text-rose-600" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="security-warning-title"
+          className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4"
+        >
+          <div className="bg-card max-w-md w-full rounded-xl border border-rose-200 shadow-xl p-6 sm:p-8 text-center space-y-5">
+            <div className="w-14 h-14 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+              <AlertCircle className="w-7 h-7 text-rose-600" />
             </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold text-rose-600">Security Violation!</h2>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-2">
+            <div className="space-y-1.5">
+              <h2 id="security-warning-title" className="text-lg font-semibold text-rose-700">Security Violation</h2>
+              <p className="text-sm text-slate-600">
                 Switching tabs or minimizing the window is strictly prohibited during the assessment.
               </p>
-              <p className="text-xs sm:text-sm font-bold text-rose-500 mt-3">
+              <p className="text-xs font-semibold text-rose-600 pt-1">
                 Please remain on this assessment window until your test is submitted.
               </p>
             </div>
             <button 
+              type="button"
               onClick={() => setShowWarning(false)}
-              className="w-full py-3 sm:py-4 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 transition-all shadow-lg shadow-rose-200 text-sm sm:text-base"
+              className="w-full h-10 bg-rose-600 text-white rounded-lg text-sm font-semibold hover:bg-rose-700 transition-colors"
             >
               I Understand, Continue Test
             </button>
@@ -786,86 +816,90 @@ export default function AssessmentPortal() {
         </div>
       )}
       {/* Assessment Header */}
-      <header className="min-h-[4.5rem] bg-white border-b px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+      <header className="min-h-16 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <BrandLogo area="portal" size="sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider shrink-0">{branding.appName}</span>
-              <span className="w-1 h-1 bg-muted-foreground/30 rounded-full shrink-0" />
-              <h2 className="font-bold truncate max-w-[140px] sm:max-w-xs md:max-w-md text-xs sm:text-sm">{template?.name}</h2>
+              <span className="text-[11px] font-semibold uppercase text-slate-400 tracking-wider shrink-0">{branding.appName}</span>
+              <span className="text-slate-300 text-xs shrink-0">/</span>
+              <h2 className="font-semibold text-slate-900 truncate max-w-[160px] sm:max-w-xs md:max-w-md text-xs sm:text-sm">{template?.name}</h2>
             </div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <div className="w-20 sm:w-32 h-1.5 bg-muted rounded-full overflow-hidden shrink-0">
+            <div className="flex items-center gap-2.5 mt-1">
+              <div className="w-24 sm:w-40 h-1.5 bg-slate-200 rounded-full overflow-hidden shrink-0" role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}>
                 <div 
-                  className="h-full bg-primary transition-all duration-500" 
+                  className="h-full bg-primary transition-all duration-300" 
                   style={{ width: `${progress}%` }}
                 />
               </div>
               <span className={cn(
-                "text-[10px] font-bold uppercase shrink-0",
-                answeredCount < totalQuestions ? "text-rose-500" : "text-muted-foreground"
+                "text-[11px] font-semibold tabular-nums shrink-0",
+                answeredCount < totalQuestions ? "text-amber-700" : "text-emerald-700"
               )}>
-                {answeredCount}/{totalQuestions}
+                {answeredCount}/{totalQuestions} Answered
               </span>
             </div>
           </div>
         </div>
 
         <div className={cn(
-          "flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-1.5 rounded-xl sm:rounded-2xl font-mono font-bold text-sm sm:text-base border-2 transition-colors ml-auto sm:ml-0",
-          timeLeft < 300 ? "bg-rose-50 text-rose-600 border-rose-200 animate-pulse" : "bg-slate-50 text-slate-700 border-slate-200"
+          "flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-mono font-semibold text-sm border tabular-nums transition-colors ml-auto sm:ml-0",
+          timeLeft < 300 ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-slate-50 text-slate-800 border-slate-200"
         )}>
-          <Clock className="w-4 h-4 sm:w-5 sm:h-5" />
-          {formatTime(timeLeft)}
+          <Clock className="w-4 h-4 shrink-0" />
+          <span>{formatTime(timeLeft)}</span>
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-4 sm:space-y-8">
+      <main className="flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 md:p-8 space-y-6">
         {template?.questions?.map((question, idx) => (
-          <div key={question.id} className="bg-white p-4 sm:p-7 md:p-10 rounded-2xl md:rounded-3xl shadow-md sm:shadow-xl border flex flex-col space-y-5 sm:space-y-8">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-bold">
+          <div key={question.id} className="bg-white p-5 sm:p-7 rounded-xl shadow-xs border border-slate-200 flex flex-col space-y-5">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="w-7 h-7 rounded-lg bg-primary/10 border border-primary/15 text-primary flex items-center justify-center text-xs font-semibold tabular-nums">
                     {idx + 1}
                   </span>
-                  <span className="px-3 py-1 bg-accent text-accent-foreground rounded-full text-[10px] font-bold uppercase tracking-widest">
+                  <span className="px-2.5 py-0.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-full text-[11px] font-semibold uppercase tracking-wide">
                     {question.type.replace('_', ' ')}
                   </span>
                   {!isQuestionAnswered(question.id) && (
-                    <span className="px-3 py-1 bg-rose-100 text-rose-600 rounded-full text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                    <span className="px-2.5 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-full text-[11px] font-semibold flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" />
                       Required
                     </span>
                   )}
                 </div>
-                <span className="text-sm font-bold text-muted-foreground">{question.marks}% Weightage</span>
+                <span className="text-xs font-medium text-slate-500 tabular-nums">{question.marks}% Weightage</span>
               </div>
-              <h3 className="text-2xl font-bold leading-tight">{question.text}</h3>
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-900 leading-snug">{question.text}</h3>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               {question.type === 'mcq' && (
-                <div className="grid grid-cols-1 gap-3">
+                <div className="grid grid-cols-1 gap-2.5">
                   {question.options?.map((opt, i) => (
                     <button
+                      type="button"
                       key={i}
+                      aria-pressed={answers[question.id] === opt}
                       onClick={() => setAnswers({...answers, [question.id]: opt})}
                       className={cn(
-                        "flex items-center gap-4 p-5 rounded-2xl border-2 text-left transition-all group",
+                        "flex items-center gap-3.5 p-4 rounded-xl border text-left transition-colors group",
                         answers[question.id] === opt 
-                          ? "border-primary bg-primary/5 ring-4 ring-primary/10" 
-                          : "border-slate-100 hover:border-slate-300 hover:bg-slate-50"
+                          ? "border-primary bg-primary/5 ring-2 ring-primary/15" 
+                          : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
                       )}
                     >
                       <div className={cn(
-                        "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold transition-colors",
-                        answers[question.id] === opt ? "border-primary bg-primary text-white" : "border-slate-200 text-slate-400 group-hover:border-slate-400"
+                        "w-7 h-7 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0 transition-colors",
+                        answers[question.id] === opt
+                          ? "border-primary bg-primary text-white"
+                          : "border-slate-300 text-slate-500 group-hover:border-slate-400"
                       )}>
                         {String.fromCharCode(65 + i)}
                       </div>
-                      <span className="font-medium">{opt}</span>
+                      <span className="text-sm sm:text-base font-medium text-slate-800">{opt}</span>
                     </button>
                   ))}
                 </div>
@@ -874,6 +908,7 @@ export default function AssessmentPortal() {
               {(question.type === 'short_answer' || question.type === 'descriptive') && (
                 <div className="space-y-2">
                   <textarea
+                    aria-label={`Answer for question ${idx + 1}`}
                     value={answers[question.id] || ''}
                     onChange={(e) => setAnswers({...answers, [question.id]: e.target.value})}
                     placeholder="Type your answer here..."
@@ -893,13 +928,13 @@ export default function AssessmentPortal() {
                       e.preventDefault();
                       toast.error('Pasting text is restricted. Please type your response manually.');
                     }}
-                    className="w-full p-6 bg-slate-50 border-2 border-slate-100 rounded-3xl outline-none focus:border-primary focus:bg-white transition-all min-h-[200px] text-lg"
+                    className="w-full p-4 bg-white border border-slate-300 rounded-xl outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors min-h-[160px] text-sm sm:text-base text-slate-900 placeholder:text-slate-400"
                   />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground px-2">
-                    <span className="flex items-center gap-1 text-emerald-600 font-medium">
-                      ✓ Sentence auto-correct & spellcheck enabled
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                    <span className="flex items-center gap-1 text-emerald-700 font-medium">
+                      Sentence auto-correct &amp; spellcheck enabled
                     </span>
-                    <span className="text-rose-500 font-medium">
+                    <span className="text-rose-600 font-medium">
                       Copy / Paste restricted
                     </span>
                   </div>
@@ -907,16 +942,18 @@ export default function AssessmentPortal() {
               )}
 
               {question.type === 'true_false' && (
-                <div className="flex gap-4">
+                <div className="flex gap-3">
                   {['True', 'False'].map(val => (
                     <button
+                      type="button"
                       key={val}
+                      aria-pressed={answers[question.id] === val}
                       onClick={() => setAnswers({...answers, [question.id]: val})}
                       className={cn(
-                        "flex-1 py-6 rounded-3xl border-2 font-bold text-xl transition-all",
+                        "flex-1 py-4 rounded-xl border font-semibold text-base transition-colors",
                         answers[question.id] === val 
-                          ? "border-primary bg-primary/5 text-primary" 
-                          : "border-slate-100 hover:border-slate-300"
+                          ? "border-primary bg-primary/5 text-primary ring-2 ring-primary/15" 
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
                       )}
                     >
                       {val}
@@ -926,15 +963,15 @@ export default function AssessmentPortal() {
               )}
 
               {question.type === 'file_upload' && (
-                <div className="space-y-4">
-                  <label className="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-200 rounded-3xl cursor-pointer hover:bg-slate-50 transition-all group">
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                        <FileUp className="w-6 h-6" />
+                <div className="space-y-3">
+                  <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50/50 hover:bg-slate-50 hover:border-primary/40 transition-colors group">
+                    <div className="flex flex-col items-center gap-2.5">
+                      <div className="w-10 h-10 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center text-primary">
+                        <FileUp className="w-5 h-5" />
                       </div>
                       <div className="text-center">
-                        <p className="font-bold">Click to upload your file</p>
-                        <p className="text-xs text-muted-foreground mt-1">Supported formats: PDF, DOC, DOCX (Max 1MB)</p>
+                        <p className="text-sm font-semibold text-slate-800">Click to upload your file</p>
+                        <p className="text-xs text-slate-500 mt-0.5">Supported formats: PDF, DOC, DOCX (Max 1MB)</p>
                       </div>
                     </div>
                     <input 
@@ -965,19 +1002,21 @@ export default function AssessmentPortal() {
                     />
                   </label>
                   {answers[question.id] && (
-                    <div className="flex items-center gap-3 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
-                      <FileIcon className="w-5 h-5 text-emerald-600" />
+                    <div className="flex items-center gap-3 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl">
+                      <FileIcon className="w-5 h-5 text-emerald-600 shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold truncate">{answers[question.id].name}</p>
-                        <p className="text-[10px] text-emerald-600 uppercase font-bold">File Attached Successfully</p>
+                        <p className="text-sm font-medium text-slate-900 truncate">{answers[question.id].name}</p>
+                        <p className="text-[11px] text-emerald-700 font-semibold">File Attached Successfully</p>
                       </div>
                       <button 
+                        type="button"
+                        aria-label="Remove attached file"
                         onClick={() => {
                           const newAnswers = { ...answers };
                           delete newAnswers[question.id];
                           setAnswers(newAnswers);
                         }}
-                        className="p-2 hover:bg-emerald-100 rounded-lg transition-colors text-emerald-600"
+                        className="p-1.5 hover:bg-emerald-100 rounded-lg transition-colors text-emerald-700"
                       >
                         <X className="w-4 h-4" />
                       </button>
@@ -989,19 +1028,20 @@ export default function AssessmentPortal() {
           </div>
         ))}
 
-        <div className="flex items-center justify-center py-6 sm:py-12">
+        <div className="flex items-center justify-center py-4 sm:py-8">
           <button
+            type="button"
             onClick={() => handleSubmit(false)}
             disabled={submitting}
             className={cn(
-              "flex items-center justify-center gap-2 w-full sm:w-auto px-6 sm:px-16 py-4 sm:py-5 rounded-2xl sm:rounded-3xl font-bold shadow-xl transition-all disabled:opacity-50 text-sm sm:text-base",
+              "flex items-center justify-center gap-2 w-full sm:w-auto px-8 h-11 rounded-lg font-semibold shadow-xs transition-colors disabled:opacity-50 text-sm",
               answeredCount < totalQuestions 
-                ? "bg-slate-400 text-white cursor-not-allowed shadow-slate-200" 
-                : "bg-emerald-600 text-white shadow-emerald-200 hover:scale-[1.02] active:scale-[0.98]"
+                ? "bg-slate-300 text-slate-700 cursor-not-allowed" 
+                : "bg-emerald-600 text-white hover:bg-emerald-700"
             )}
           >
-            {submitting ? <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" /> : <Send className="w-5 h-5 sm:w-6 sm:h-6" />}
-            {answeredCount < totalQuestions ? `Answer All Questions (${answeredCount}/${totalQuestions})` : 'Submit Assessment'}
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            <span>{answeredCount < totalQuestions ? `Answer All Questions (${answeredCount}/${totalQuestions})` : 'Submit Assessment'}</span>
           </button>
         </div>
       </main>

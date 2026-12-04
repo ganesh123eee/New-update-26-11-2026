@@ -179,31 +179,31 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
   };
 
   return (
-    <div className="bg-card border rounded-2xl p-5 space-y-4 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3">
+    <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-4 shadow-xs">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3.5">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn('px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase', getStageBadgeClass(log.stage))}>
+            <span className={cn('px-2 py-0.5 rounded-full border text-[11px] font-medium', getStageBadgeClass(log.stage))}>
               {log.stage}
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-bold uppercase">
+            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-[11px] font-medium capitalize">
               {log.resolvedEntityType.replace(/_/g, ' ')}
             </span>
-            <h4 className="text-base font-bold text-foreground">{log.action}</h4>
+            <h4 className="text-base font-semibold text-slate-900">{log.action}</h4>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Module: <span className="font-semibold text-foreground">{log.module}</span>
+          <p className="text-xs text-slate-500">
+            Module: <span className="font-semibold text-slate-800">{log.module}</span>
             {log.entityTitle ? ` • ${log.entityTitle}` : ''}
             {log.entityId ? ` • ID: ${log.entityId}` : ''}
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-mono tabular-nums text-muted-foreground">{formatDateTime(log.timestamp)}</span>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <span className="text-xs font-mono tabular-nums text-slate-500">{formatDateTime(log.timestamp)}</span>
           <button
             type="button"
             onClick={handleDownloadActivityPdf}
             disabled={exportingSinglePdf}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-8 px-3 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
           >
             {exportingSinglePdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
             <span>Final Audit Report PDF</span>
@@ -212,87 +212,87 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
       </div>
 
       {/* 5 Ws Audit Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 p-3 rounded-xl border bg-muted/25 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs">
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">Date &amp; Time</p>
-          <p className="font-mono font-semibold text-foreground">{formatDateTime(log.timestamp)}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Date &amp; Time</p>
+          <p className="font-mono font-semibold text-slate-900 mt-0.5 tabular-nums">{formatDateTime(log.timestamp)}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">Who Performed</p>
-          <p className="font-semibold text-foreground">{formatActorInline(log.actor)}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Who Performed</p>
+          <p className="font-semibold text-slate-900 mt-0.5">{formatActorInline(log.actor)}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">When</p>
-          <p className="font-medium text-foreground">{log.when || log.stage}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">When</p>
+          <p className="font-medium text-slate-800 mt-0.5">{log.when || log.stage}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">What Action</p>
-          <p className="font-semibold text-foreground">{log.action}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">What Action</p>
+          <p className="font-semibold text-slate-900 mt-0.5">{log.action}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">View Details / Purpose</p>
-          <p className="font-medium text-foreground">{sanitizeAuditDisplayText(log.why) || 'Audit compliance record'}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">View Details / Purpose</p>
+          <p className="font-medium text-slate-800 mt-0.5">{sanitizeAuditDisplayText(log.why) || 'Audit compliance record'}</p>
         </div>
       </div>
 
       {/* Who Initiated & Performed By */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="p-3 rounded-xl border bg-muted/20 space-y-1">
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">Performed By (This Activity)</p>
-          <p className="text-sm font-bold text-foreground">{log.actor.name}</p>
+        <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Performed By (This Activity)</p>
+          <p className="text-sm font-semibold text-slate-900">{log.actor.name}</p>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
             {log.actor.employeeId && (
-              <span className="px-1.5 py-0.5 rounded bg-background border font-mono font-bold text-primary">
+              <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono font-semibold text-primary tabular-nums">
                 EMP: {log.actor.employeeId}
               </span>
             )}
             {log.actor.role && (
-              <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold">{log.actor.role}</span>
+              <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-medium">{log.actor.role}</span>
             )}
           </div>
-          {log.actor.email && <p className="text-[11px] font-mono text-muted-foreground">{log.actor.email}</p>}
+          {log.actor.email && <p className="text-[11px] font-mono text-slate-500">{log.actor.email}</p>}
         </div>
 
-        <div className="p-3 rounded-xl border bg-blue-50/40 space-y-1">
-          <p className="text-[10px] font-bold uppercase text-blue-700">Who Initiated</p>
+        <div className="p-3.5 rounded-lg border border-blue-200 bg-blue-50/50 space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">Who Initiated</p>
           {log.initiatedBy ? (
             <>
-              <p className="text-sm font-bold text-foreground">{log.initiatedBy.name}</p>
+              <p className="text-sm font-semibold text-slate-900">{log.initiatedBy.name}</p>
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 {log.initiatedBy.employeeId && (
-                  <span className="px-1.5 py-0.5 rounded bg-background border font-mono font-bold text-primary">
+                  <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono font-semibold text-primary tabular-nums">
                     EMP: {log.initiatedBy.employeeId}
                   </span>
                 )}
                 {log.initiatedBy.role && (
-                  <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">
                     {log.initiatedBy.role}
                   </span>
                 )}
               </div>
               {log.initiatedBy.email && (
-                <p className="text-[11px] font-mono text-muted-foreground">{log.initiatedBy.email}</p>
+                <p className="text-[11px] font-mono text-slate-600">{log.initiatedBy.email}</p>
               )}
             </>
           ) : (
-            <p className="text-xs text-muted-foreground">{formatActorInline(log.actor)}</p>
+            <p className="text-xs text-slate-600">{formatActorInline(log.actor)}</p>
           )}
         </div>
       </div>
 
       {/* All Involved in This Activity */}
-      <div className="p-3 rounded-xl border bg-background space-y-2">
-        <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1.5">
+      <div className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
           <Users className="w-3.5 h-3.5 text-primary" />
           <span>All People Involved in This Activity ({log.involvedParties.length})</span>
         </p>
         <div className="flex flex-wrap gap-1.5">
           {log.involvedParties.map((p, idx) => (
-            <div key={idx} className="px-2.5 py-1 rounded-lg border bg-muted/30 text-[11px]">
-              <span className="font-bold text-primary">{p.roleInActivity}:</span>{' '}
-              <span className="font-semibold text-foreground">{p.name}</span>
-              {p.employeeId && <span className="font-mono text-muted-foreground"> [{p.employeeId}]</span>}
-              {p.email && <span className="font-mono text-muted-foreground"> ({p.email})</span>}
+            <div key={idx} className="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+              <span className="font-semibold text-primary">{p.roleInActivity}:</span>{' '}
+              <span className="font-semibold text-slate-900">{p.name}</span>
+              {p.employeeId && <span className="font-mono text-slate-500"> [{p.employeeId}]</span>}
+              {p.email && <span className="font-mono text-slate-500"> ({p.email})</span>}
             </div>
           ))}
         </div>
@@ -300,13 +300,13 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
 
       {/* To Whom Triggered & Completion / Again Trigger 2nd Party */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div className="p-3 rounded-xl border bg-amber-50/40 space-y-1.5">
-          <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-lg border border-amber-200 bg-amber-50/50 space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
             <BellRing className="w-3.5 h-3.5" />
             <span>To Whom It Triggered / Notified</span>
           </p>
           {log.notifiedOnFinish.length > 0 ? (
-            <ul className="space-y-1 text-xs text-foreground">
+            <ul className="space-y-1 text-xs text-slate-800">
               {log.notifiedOnFinish.map((n, idx) => (
                 <li key={idx} className="flex items-start gap-1.5">
                   <span className="text-amber-700 font-bold">•</span>
@@ -315,16 +315,16 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-muted-foreground">No external notification triggered at this step.</p>
+            <p className="text-xs text-slate-500">No external notification triggered at this step.</p>
           )}
         </div>
 
-        <div className="p-3 rounded-xl border bg-emerald-50/40 space-y-1.5">
-          <p className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1.5">
+        <div className="p-3.5 rounded-lg border border-emerald-200 bg-emerald-50/50 space-y-1.5">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
             <ArrowRightCircle className="w-3.5 h-3.5" />
             <span>Completion &amp; Again Trigger 2nd Party</span>
           </p>
-          <p className="text-xs font-semibold text-foreground">
+          <p className="text-xs font-medium text-slate-800">
             {sanitizeAuditDisplayText(log.nextAfterFinish) || 'No further workflow handoff required.'}
           </p>
         </div>
@@ -332,13 +332,13 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
 
       {/* Field Changes */}
       {Array.isArray(safeChanges) && safeChanges.length > 0 && (
-        <div className="bg-muted/40 p-3 rounded-xl border space-y-1 text-xs">
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">View Details (Field Changes)</p>
+        <div className="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-1 text-xs">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">View Details (Field Changes)</p>
           {safeChanges.map((c, idx) => (
             <div key={idx} className="flex flex-wrap gap-1.5 font-mono">
-              <span className="font-bold text-foreground">{c.field}:</span>
+              <span className="font-semibold text-slate-900">{c.field}:</span>
               <span className="text-rose-600 line-through">{String(c.from ?? '—')}</span>
-              <span>&rarr;</span>
+              <span className="text-slate-400">&rarr;</span>
               <span className="text-emerald-700 font-semibold">{String(c.to ?? '—')}</span>
             </div>
           ))}
@@ -347,11 +347,11 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
 
       {/* Additional Metadata */}
       {detailPairs.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2 border-t text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t border-slate-100 text-xs">
           {detailPairs.map((pair, idx) => (
             <div key={idx}>
-              <p className="text-[10px] font-bold uppercase text-muted-foreground">{pair.label}</p>
-              <p className="text-foreground font-medium break-words">{pair.value}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{pair.label}</p>
+              <p className="text-slate-800 font-medium break-words mt-0.5">{pair.value}</p>
             </div>
           ))}
         </div>
@@ -417,56 +417,58 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Header & Lifecycle Summary Overview */}
-      <div className="bg-card border rounded-2xl shadow-sm p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-primary/10 text-primary">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary border border-primary/20">
               <History className="w-5 h-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-bold text-foreground">
+                <h3 className="text-base font-semibold text-slate-900">
                   {title || 'End-to-End Activity & Audit Lifecycle'}
                 </h3>
                 <span
                   className={cn(
-                    'px-2 py-0.5 rounded text-[11px] font-semibold border',
+                    'px-2.5 py-0.5 rounded-full text-[11px] font-medium border',
                     summary.isClosed
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
                   )}
                 >
                   {sanitizeAuditDisplayText(summary.currentStatus)}
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                 {cleanReportTitle} • {summary.events.length} tracked steps
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border bg-muted/40 p-0.5">
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5">
               <button
                 type="button"
+                aria-pressed={viewMode === 'final_report'}
                 onClick={() => setViewMode('final_report')}
                 className={cn(
-                  'px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
+                  'px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
                   viewMode === 'final_report'
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 )}
               >
                 Final Audit Report
               </button>
               <button
                 type="button"
+                aria-pressed={viewMode === 'lifecycle_trace'}
                 onClick={() => setViewMode('lifecycle_trace')}
                 className={cn(
-                  'px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
+                  'px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0',
                   viewMode === 'lifecycle_trace'
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 )}
               >
                 Full Lifecycle Trace
@@ -476,7 +478,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={exportingPdf}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 h-8 px-3 bg-sky-600 text-white rounded-lg text-xs font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
               {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
               <span>Final Audit Report PDF</span>
@@ -484,7 +486,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
             <button
               type="button"
               onClick={onExportCsv || (() => exportLifecycleCsv(summary, 'lifecycle_audit'))}
-              className="flex items-center gap-1.5 px-3 py-1.5 border rounded-lg text-xs font-semibold hover:bg-accent transition-colors whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 h-8 px-3 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -494,38 +496,38 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
       </div>
 
       {viewMode === 'final_report' ? (
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-5">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-6 space-y-5">
               <div className="space-y-1.5">
-                <h2 className="text-2xl font-normal text-sky-600 leading-snug">
+                <h2 className="text-xl font-semibold text-sky-700 leading-snug">
                   {cleanReportTitle}
                 </h2>
-                <div className="flex items-center justify-between text-xs text-slate-900">
+                <div className="flex items-center justify-between text-xs text-slate-800">
                   <span className="font-medium">Final Audit Report</span>
-                  <span className="font-mono tabular-nums">{generatedDateStr}</span>
+                  <span className="font-mono tabular-nums text-slate-600">{generatedDateStr}</span>
                 </div>
               </div>
 
-              <div className="bg-slate-100 border border-slate-700/80 px-4 py-3 text-xs">
+              <div className="bg-slate-50 border border-slate-300 rounded-lg px-4 py-3 text-xs">
                 <dl className="grid grid-cols-[120px_1fr] gap-y-2 gap-x-4">
-                  <dt className="text-slate-700 font-medium">Created:</dt>
+                  <dt className="text-slate-600 font-medium">Created:</dt>
                   <dd className="text-slate-900 font-mono tabular-nums">{createdDateStr}</dd>
 
-                  <dt className="text-slate-700 font-medium">By:</dt>
+                  <dt className="text-slate-600 font-medium">By:</dt>
                   <dd className="text-slate-900">{initiatorLine}</dd>
 
-                  <dt className="text-slate-700 font-medium">Status:</dt>
+                  <dt className="text-slate-600 font-medium">Status:</dt>
                   <dd className="text-slate-900 font-medium">{sanitizeAuditDisplayText(summary.currentStatus)}</dd>
                 </dl>
               </div>
 
               {/* "<Report Title>" History */}
               <div className="space-y-4 pt-2">
-                <h3 className="text-lg font-normal text-slate-900">
+                <h3 className="text-base font-semibold text-slate-900">
                   &ldquo;{cleanReportTitle}&rdquo; History
                 </h3>
 
                 {summary.events.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-4 border rounded-lg px-4 bg-slate-50">
+                  <p className="text-xs text-slate-500 py-4 border border-slate-200 rounded-lg px-4 bg-slate-50">
                     No activity history recorded yet.
                   </p>
                 ) : (
@@ -585,44 +587,44 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
         </div>
       ) : (
         <React.Fragment>
-          <div className="bg-card border rounded-2xl shadow-sm p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-4">
 
         {/* Key Ownership Cards: Who Initiated -> To Whom Triggered -> Completion Details */}
         <div className={cn('grid gap-3', compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-3')}>
-          <div className="p-3.5 rounded-xl border bg-blue-50/40 space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Who Initiated</p>
-            <p className="text-sm font-bold text-foreground">{summary.initiatedBy.name}</p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="p-3.5 rounded-lg border border-blue-200 bg-blue-50/50 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700">Who Initiated</p>
+            <p className="text-sm font-semibold text-slate-900">{summary.initiatedBy.name}</p>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
               {summary.initiatedBy.employeeId && (
-                <span className="px-1.5 py-0.5 rounded bg-background border font-mono font-semibold text-foreground">
+                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono font-semibold text-slate-800 tabular-nums">
                   ID: {summary.initiatedBy.employeeId}
                 </span>
               )}
               {summary.initiatedBy.role && (
-                <span className="px-1.5 py-0.5 rounded bg-blue-100/70 text-blue-800 font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">
                   {summary.initiatedBy.role}
                 </span>
               )}
             </div>
             {summary.initiatedBy.email && (
-              <p className="text-[11px] font-mono text-muted-foreground truncate">{summary.initiatedBy.email}</p>
+              <p className="text-[11px] font-mono text-slate-600 truncate">{summary.initiatedBy.email}</p>
             )}
-            <p className="text-[11px] text-muted-foreground pt-0.5">
+            <p className="text-[11px] text-slate-500 pt-0.5 tabular-nums">
               Initiated: {summary.initiatedBy.timestamp ? formatDateTime(summary.initiatedBy.timestamp) : 'N/A'}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               {summary.participant ? 'To Whom Triggered & Assessor' : 'To Whom Triggered / Trainer'}
             </p>
             {summary.participant && (
-              <div className="pb-1 border-b border-dashed">
-                <p className="text-xs font-bold text-foreground">
+              <div className="pb-1 border-b border-dashed border-slate-200">
+                <p className="text-xs font-semibold text-slate-900">
                   Trainee: {summary.participant.name}
                   {summary.participant.employeeId ? ` (${summary.participant.employeeId})` : ''}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[11px] text-slate-500">
                   {summary.participant.email || '—'}
                   {summary.participant.department ? ` • ${summary.participant.department}` : ''}
                 </p>
@@ -630,63 +632,63 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
             )}
             {summary.assignedOwner ? (
               <div>
-                <p className="text-xs font-bold text-foreground flex items-center gap-1">
+                <p className="text-xs font-semibold text-slate-900 flex items-center gap-1">
                   <UserCheck className="w-3.5 h-3.5 text-primary shrink-0" />
                   <span>{summary.assignedOwner.name}</span>
                   {summary.assignedOwner.employeeId && (
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono text-[11px] text-slate-500">
                       ({summary.assignedOwner.employeeId})
                     </span>
                   )}
                 </p>
                 {summary.assignedOwner.email && (
-                  <p className="text-[11px] font-mono text-muted-foreground truncate">{summary.assignedOwner.email}</p>
+                  <p className="text-[11px] font-mono text-slate-500 truncate">{summary.assignedOwner.email}</p>
                 )}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Not assigned</p>
+              <p className="text-xs text-slate-500">Not assigned</p>
             )}
           </div>
 
           <div
             className={cn(
-              'p-3.5 rounded-xl border space-y-1',
-              summary.closedBy ? 'bg-emerald-50/40' : 'bg-amber-50/40'
+              'p-3.5 rounded-lg border space-y-1',
+              summary.closedBy ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/50'
             )}
           >
             <p
               className={cn(
-                'text-[10px] font-bold uppercase tracking-wider',
-                summary.closedBy ? 'text-emerald-700' : 'text-amber-800'
+                'text-[11px] font-semibold uppercase tracking-wider',
+                summary.closedBy ? 'text-emerald-700' : 'text-amber-700'
               )}
             >
               Completion Details
             </p>
             {summary.closedBy ? (
               <>
-                <p className="text-sm font-bold text-foreground">{summary.closedBy.name}</p>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                <p className="text-sm font-semibold text-slate-900">{summary.closedBy.name}</p>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
                   {summary.closedBy.employeeId && (
-                    <span className="px-1.5 py-0.5 rounded bg-background border font-mono font-semibold text-foreground">
+                    <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 font-mono font-semibold text-slate-800 tabular-nums">
                       ID: {summary.closedBy.employeeId}
                     </span>
                   )}
                   {summary.closedBy.role && (
-                    <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-medium">
                       {summary.closedBy.role}
                     </span>
                   )}
                 </div>
                 {summary.closedBy.email && (
-                  <p className="text-[11px] font-mono text-muted-foreground truncate">{summary.closedBy.email}</p>
+                  <p className="text-[11px] font-mono text-slate-600 truncate">{summary.closedBy.email}</p>
                 )}
-                <p className="text-[11px] text-muted-foreground pt-0.5">
+                <p className="text-[11px] text-slate-500 pt-0.5 tabular-nums">
                   Completed: {summary.closedBy.timestamp ? formatDateTime(summary.closedBy.timestamp) : 'Completed'}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-sm font-bold text-amber-900">Pending Completion</p>
+                <p className="text-sm font-semibold text-amber-900">Pending Completion</p>
                 <p className="text-xs text-amber-800/80">{sanitizeAuditDisplayText(summary.currentStatus)}</p>
               </>
             )}
@@ -695,50 +697,50 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
         {/* All Involved Parties + Notifications & Next Handoff */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div className="p-3.5 rounded-xl border bg-background space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-primary" />
               <span>All People Involved ({summary.allInvolvedParties.length})</span>
             </p>
             <div className="flex flex-wrap gap-1.5">
               {summary.allInvolvedParties.map((p, idx) => (
-                <div key={idx} className="px-2 py-1 rounded-lg border bg-muted/25 text-[11px]">
-                  <span className="font-bold text-primary">{p.roleInActivity}:</span>{' '}
-                  <span className="font-semibold text-foreground">{p.name}</span>
-                  {p.employeeId && <span className="font-mono text-muted-foreground"> [{p.employeeId}]</span>}
-                  {p.email && <span className="font-mono text-muted-foreground"> ({p.email})</span>}
+                <div key={idx} className="px-2 py-1 rounded-md border border-slate-200 bg-slate-50 text-[11px] text-slate-700">
+                  <span className="font-semibold text-primary">{p.roleInActivity}:</span>{' '}
+                  <span className="font-semibold text-slate-900">{p.name}</span>
+                  {p.employeeId && <span className="font-mono text-slate-500"> [{p.employeeId}]</span>}
+                  {p.email && <span className="font-mono text-slate-500"> ({p.email})</span>}
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl border bg-background space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="p-3.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
               <BellRing className="w-3.5 h-3.5 text-amber-600" />
               <span>To Whom Triggered &amp; Again Trigger 2nd Party</span>
             </p>
             {summary.notificationsSummary.length > 0 && (
               <div className="space-y-0.5 text-[11px]">
-                <p className="font-bold text-amber-800">Triggered / Notified Recipients:</p>
+                <p className="font-semibold text-amber-800">Triggered / Notified Recipients:</p>
                 {summary.notificationsSummary.map((n, idx) => (
-                  <p key={idx} className="text-foreground">• {n}</p>
+                  <p key={idx} className="text-slate-700">• {n}</p>
                 ))}
               </div>
             )}
-            <div className="pt-1 border-t border-dashed text-[11px]">
-              <span className="font-bold text-emerald-700">Completion &amp; 2nd Party Follow-Up: </span>
-              <span className="font-semibold text-foreground">{sanitizeAuditDisplayText(summary.nextStepSummary)}</span>
+            <div className="pt-1 border-t border-dashed border-slate-200 text-[11px]">
+              <span className="font-semibold text-emerald-700">Completion &amp; 2nd Party Follow-Up: </span>
+              <span className="font-medium text-slate-800">{sanitizeAuditDisplayText(summary.nextStepSummary)}</span>
             </div>
           </div>
         </div>
 
         {/* Summary Metrics Strip */}
         {summary.metrics && summary.metrics.length > 0 && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-1">
             {summary.metrics.map((m, idx) => (
-              <div key={idx} className="px-3 py-2 rounded-lg bg-muted/30 border">
-                <p className="text-[10px] font-bold uppercase text-muted-foreground">{m.label}</p>
-                <p className="text-xs font-bold text-foreground mt-0.5 truncate" title={m.value}>
+              <div key={idx} className="px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{m.label}</p>
+                <p className="text-xs font-semibold text-slate-900 mt-0.5 truncate tabular-nums" title={m.value}>
                   {m.value}
                 </p>
               </div>
@@ -748,17 +750,17 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
       </div>
 
       {/* Step-by-Step Chronological Timeline */}
-      <div className="bg-card border rounded-2xl shadow-sm p-5">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">
           Chronological Activity Timeline (Initiation &rarr; Involved Parties &rarr; Notifications &rarr; Next Owner &rarr; Closure)
         </h4>
 
         {summary.events.length === 0 ? (
-          <div className="p-6 text-center text-xs text-muted-foreground border rounded-xl bg-muted/20">
+          <div className="p-6 text-center text-xs text-slate-500 border border-slate-200 rounded-lg bg-slate-50">
             No lifecycle events available for this record yet.
           </div>
         ) : (
-          <div className="relative pl-6 space-y-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
+          <div className="relative pl-6 space-y-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
             {summary.events.map((ev: LifecycleTimelineEvent, idx: number) => {
               const detailPairs = formatDetailEntries(ev.details);
               const safeEvChanges = sanitizeAuditChanges(ev.changes);
@@ -767,7 +769,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                   {/* Timeline node */}
                   <div
                     className={cn(
-                      'absolute -left-6 top-1 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-card shadow-xs',
+                      'absolute -left-6 top-1 w-6 h-6 rounded-full flex items-center justify-center ring-4 ring-white shadow-2xs',
                       getStageDotClass(ev.stage)
                     )}
                     title={ev.stage}
@@ -775,23 +777,23 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                     <StageIcon stage={ev.stage} />
                   </div>
 
-                  <div className="border rounded-xl p-3.5 bg-background hover:bg-muted/10 transition-colors space-y-2.5">
+                  <div className="border border-slate-200 rounded-lg p-3.5 bg-white hover:bg-slate-50/70 transition-colors space-y-2.5">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-mono font-bold text-muted-foreground">
+                        <span className="text-[11px] font-mono font-semibold text-slate-500 tabular-nums">
                           #{String(idx + 1).padStart(2, '0')}
                         </span>
                         <span
                           className={cn(
-                            'px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase',
+                            'px-2 py-0.5 rounded-full border text-[11px] font-medium',
                             getStageBadgeClass(ev.stage)
                           )}
                         >
                           {ev.stage}
                         </span>
-                        <span className="text-sm font-bold text-foreground">{sanitizeAuditDisplayText(ev.action)}</span>
+                        <span className="text-sm font-semibold text-slate-900">{sanitizeAuditDisplayText(ev.action)}</span>
                       </div>
-                      <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap">
+                      <span className="text-[11px] font-mono text-slate-500 whitespace-nowrap tabular-nums">
                         {ev.timestamp ? formatDateTime(ev.timestamp) : 'Timestamp unavailable'}
                       </span>
                     </div>
@@ -799,45 +801,45 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                     {/* Actor & Initiator Full Identity */}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-muted-foreground">Performed by:</span>
-                        <span className="font-bold text-foreground">{ev.actor.name}</span>
+                        <span className="text-slate-500">Performed by:</span>
+                        <span className="font-semibold text-slate-900">{ev.actor.name}</span>
                         {ev.actor.employeeId && (
-                          <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono font-bold text-primary">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-primary tabular-nums">
                             EMP: {ev.actor.employeeId}
                           </span>
                         )}
                         {ev.actor.email && (
-                          <span className="text-[11px] font-mono text-muted-foreground">({ev.actor.email})</span>
+                          <span className="text-[11px] font-mono text-slate-500">({ev.actor.email})</span>
                         )}
                         {ev.actor.role && (
-                          <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-medium">
                             {ev.actor.role}
                           </span>
                         )}
                       </div>
                       {ev.initiatedBy && ev.initiatedBy.name !== ev.actor.name && (
-                        <div className="text-[11px] text-muted-foreground">
-                          Who Initiated: <span className="font-semibold text-foreground">{formatActorInline(ev.initiatedBy)}</span>
+                        <div className="text-[11px] text-slate-500">
+                          Who Initiated: <span className="font-semibold text-slate-900">{formatActorInline(ev.initiatedBy)}</span>
                         </div>
                       )}
                     </div>
 
                     {/* Purpose & Timing Context */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg border bg-muted/20 text-[11px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-[11px]">
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">Stage Timing</span>
-                        <span className="font-medium text-foreground">{ev.when || ev.stage}</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">Stage Timing</span>
+                        <span className="font-medium text-slate-800">{ev.when || ev.stage}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">View Details / Purpose</span>
-                        <span className="font-medium text-foreground">{sanitizeAuditDisplayText(ev.why)}</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 block">View Details / Purpose</span>
+                        <span className="font-medium text-slate-800">{sanitizeAuditDisplayText(ev.why)}</span>
                       </div>
                     </div>
 
                     {/* All Involved in This Single Activity */}
                     {ev.involvedParties && ev.involvedParties.length > 0 && (
-                      <div className="p-2.5 rounded-lg border bg-muted/20 space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                      <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 space-y-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                           <Users className="w-3 h-3 text-primary" />
                           <span>Involved ({ev.involvedParties.length})</span>
                         </p>
@@ -845,7 +847,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                           {ev.involvedParties.map((p, pIdx) => (
                             <span
                               key={pIdx}
-                              className="px-2 py-0.5 rounded bg-background border text-[11px]"
+                              className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] text-slate-700"
                             >
                               <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                               {p.employeeId ? ` [${p.employeeId}]` : ''}
@@ -858,12 +860,12 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
                     {/* To Whom Triggered & Completion / Again Trigger 2nd Party */}
                     {(ev.notifiedOnFinish?.length || ev.nextAfterFinish) && (
-                      <div className="p-2.5 rounded-lg border bg-amber-50/40 space-y-1 text-[11px]">
-                        <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
+                      <div className="p-2.5 rounded-lg border border-amber-200 bg-amber-50/50 space-y-1 text-[11px]">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 flex items-center gap-1">
                           <BellRing className="w-3 h-3" />
                           <span>To Whom Triggered &amp; Next Step</span>
                         </p>
-                        <p className="font-medium text-foreground">
+                        <p className="font-medium text-slate-800">
                           {normalizeSyMetricText(formatConciseHandoff(ev.notifiedOnFinish, ev.nextAfterFinish))}
                         </p>
                       </div>
@@ -871,13 +873,13 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
                     {/* Field Changes Diffs */}
                     {Array.isArray(safeEvChanges) && safeEvChanges.length > 0 && (
-                      <div className="bg-muted/40 p-2.5 rounded-lg border space-y-1 text-[11px]">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground">Field Changes</p>
+                      <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1 text-[11px]">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Field Changes</p>
                         {safeEvChanges.map((c, cIdx) => (
                           <div key={cIdx} className="flex flex-wrap items-center gap-1.5 font-mono">
-                            <span className="font-bold text-foreground">{sanitizeAuditDisplayText(c.field)}:</span>
+                            <span className="font-semibold text-slate-900">{sanitizeAuditDisplayText(c.field)}:</span>
                             <span className="text-rose-600 line-through">{String(c.from ?? '—')}</span>
-                            <span className="text-muted-foreground">&rarr;</span>
+                            <span className="text-slate-400">&rarr;</span>
                             <span className="text-emerald-700 font-semibold">{String(c.to ?? '—')}</span>
                           </div>
                         ))}
@@ -886,13 +888,13 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
                     {/* All Metadata Details */}
                     {detailPairs.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 pt-2 border-t border-dashed text-[11px]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-1.5 pt-2 border-t border-dashed border-slate-200 text-[11px]">
                         {detailPairs.map((pair, pIdx) => (
                           <div key={pIdx} className="flex flex-col">
-                            <span className="text-[10px] font-bold uppercase text-muted-foreground">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                               {pair.label}
                             </span>
-                            <span className="text-foreground break-words font-medium">{pair.value}</span>
+                            <span className="text-slate-800 break-words font-medium">{pair.value}</span>
                           </div>
                         ))}
                       </div>

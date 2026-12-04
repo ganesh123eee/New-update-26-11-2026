@@ -30,23 +30,34 @@ import { cn, formatDate, formatDateTime } from '../lib/utils';
 
 const StatCard = ({ title, value, icon: Icon, trend, trendValue, color, onClick }: any) => (
   <div 
+    role="button"
+    tabIndex={0}
     onClick={onClick}
-    className="bg-card p-6 rounded-2xl border shadow-sm hover:shadow-md transition-shadow cursor-pointer group"
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onClick?.();
+      }
+    }}
+    className="bg-card p-5 rounded-xl border border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer group focus-visible:ring-2 focus-visible:ring-primary/30"
   >
     <div className="flex items-start justify-between">
-      <div className={cn("p-3 rounded-xl", color)}>
-        <Icon className="w-6 h-6 text-white" />
+      <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shadow-xs", color)}>
+        <Icon className="w-[18px] h-[18px] text-white" />
       </div>
       {trend && (
-        <div className={cn("flex items-center gap-1 text-xs font-medium", trend === 'up' ? "text-emerald-600" : "text-rose-600")}>
+        <div className={cn(
+          "inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums",
+          trend === 'up' ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"
+        )}>
           {trend === 'up' ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
           {trendValue}%
         </div>
       )}
     </div>
     <div className="mt-4">
-      <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-      <p className="text-2xl font-bold mt-1 group-hover:text-primary transition-colors">{value}</p>
+      <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider">{title}</h3>
+      <p className="text-2xl font-semibold tracking-tight text-slate-900 mt-1 tabular-nums group-hover:text-primary transition-colors">{value}</p>
     </div>
   </div>
 );
@@ -506,31 +517,62 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full py-20">
-        <div className="flex flex-col items-center gap-4">
-          <Clock className="w-10 h-10 text-primary animate-spin" />
-          <p className="text-muted-foreground font-medium">Loading dashboard analytics...</p>
+      <div className="space-y-6 animate-pulse">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="h-7 w-52 bg-slate-200 rounded-md" />
+            <div className="h-4 w-72 bg-slate-200/80 rounded-md" />
+          </div>
+          <div className="flex gap-2">
+            <div className="h-9 w-28 bg-slate-200 rounded-lg" />
+            <div className="h-9 w-28 bg-slate-200 rounded-lg" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          {[...Array(5)].map((_, idx) => (
+            <div key={idx} className="bg-card p-5 rounded-xl border border-slate-200 space-y-4">
+              <div className="w-9 h-9 bg-slate-200 rounded-lg" />
+              <div className="space-y-2">
+                <div className="h-3 w-24 bg-slate-200 rounded" />
+                <div className="h-7 w-14 bg-slate-200 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="bg-card rounded-xl border border-slate-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200">
+            <div className="h-5 w-40 bg-slate-200 rounded" />
+          </div>
+          <div className="p-6 space-y-3">
+            {[...Array(4)].map((_, idx) => (
+              <div key={idx} className="h-11 w-full bg-slate-100 rounded-lg" />
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Executive Overview</h1>
-          <p className="text-muted-foreground mt-1">Real-time performance analytics for your organization.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Executive Overview</h1>
+          <p className="text-sm text-slate-500 mt-1">Real-time performance analytics for your organization.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {isAdmin && (
             <div className="relative group">
-              <button className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-primary transition-colors">
-                <Info className="w-5 h-5" />
+              <button
+                type="button"
+                aria-label="SMTP troubleshooting guide"
+                className="h-9 w-9 inline-flex items-center justify-center border border-slate-200 bg-white hover:bg-slate-50 rounded-lg text-slate-500 hover:text-primary transition-colors"
+              >
+                <Info className="w-4 h-4" />
               </button>
-              <div className="absolute right-0 top-full mt-2 w-80 bg-card border rounded-xl shadow-xl p-4 invisible group-hover:visible z-50">
-                <h4 className="font-bold text-sm mb-2">SMTP Troubleshooting (M365)</h4>
-                <div className="text-xs text-muted-foreground space-y-2">
+              <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl p-4 invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity z-50">
+                <h4 className="font-semibold text-sm text-slate-900 mb-2">SMTP Troubleshooting (M365)</h4>
+                <div className="text-xs text-slate-600 space-y-2">
                   <p>If you see "535 5.7.139 Authentication unsuccessful":</p>
                   <ol className="list-decimal list-inside space-y-1">
                     <li>Enable <strong>Authenticated SMTP</strong> in M365 Admin Center (Users {'>'} Active Users {'>'} Mail {'>'} Manage email apps).</li>
@@ -538,7 +580,7 @@ export default function Dashboard() {
                     <li>Ensure <strong>Security Defaults</strong> are disabled in Azure AD / Entra ID.</li>
                     <li>Use host <strong>smtp.office365.com</strong> and port <strong>587</strong>.</li>
                     <li>The <strong>From Email</strong> must match the <strong>Username</strong> unless you have "Send As" permissions.</li>
-                    <li>For <strong>Shared Mailboxes</strong>, use Username: <code>primary@domain.com/shared@domain.com</code></li>
+                    <li>For <strong>Shared Mailboxes</strong>, use Username: <code className="font-mono bg-slate-100 px-1 rounded">primary@domain.com/shared@domain.com</code></li>
                   </ol>
                 </div>
               </div>
@@ -547,18 +589,20 @@ export default function Dashboard() {
           {isAdmin && (
             <>
               <button 
+                type="button"
                 onClick={handleSendTestEmail}
-                className="flex items-center gap-2 px-4 py-2 border rounded-lg font-medium hover:bg-accent transition-all"
+                className="h-9 inline-flex items-center gap-2 px-3.5 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
               >
-                <Send className="w-4 h-4" />
+                <Send className="w-4 h-4 text-slate-500" />
                 <span>Test Email</span>
               </button>
               <button 
+                type="button"
                 onClick={() => {
                   setResetConfirmInput('');
                   setIsResetModalOpen(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2 border border-rose-500/40 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg font-medium transition-all"
+                className="h-9 inline-flex items-center gap-2 px-3.5 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-sm font-medium transition-colors whitespace-nowrap"
                 title="Reset application transaction data"
               >
                 <RotateCcw className="w-4 h-4" />
@@ -568,8 +612,9 @@ export default function Dashboard() {
           )}
           {canViewReports && (
             <button
+              type="button"
               onClick={handleExportDashboardCsv}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
+              className="h-9 inline-flex items-center px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors whitespace-nowrap shadow-xs"
             >
               Export Data
             </button>
@@ -578,12 +623,12 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <StatCard 
           title="Total Assessments" 
           value={stats.total} 
           icon={FileText} 
-          color="bg-blue-500" 
+          color="bg-blue-600" 
           trend="up" 
           trendValue="12" 
           onClick={() => navigate('/submissions', { state: { filter: 'all' } })}
@@ -592,7 +637,7 @@ export default function Dashboard() {
           title="Completed" 
           value={stats.completed} 
           icon={CheckCircle2} 
-          color="bg-emerald-500" 
+          color="bg-emerald-600" 
           trend="up" 
           trendValue="8" 
           onClick={() => navigate('/submissions', { state: { filter: 'completed' } })}
@@ -608,7 +653,7 @@ export default function Dashboard() {
           title="Re-assessment Required" 
           value={stats.retest} 
           icon={AlertCircle} 
-          color="bg-rose-500" 
+          color="bg-rose-600" 
           trend="down" 
           trendValue="2" 
           onClick={() => navigate('/submissions', { state: { filter: 'retest' } })}
@@ -617,100 +662,104 @@ export default function Dashboard() {
           title="Expired" 
           value={stats.expired} 
           icon={X} 
-          color="bg-slate-500" 
+          color="bg-slate-600" 
           onClick={() => navigate('/submissions', { state: { filter: 'expired' } })}
         />
       </div>
 
       {isAdmin && smtpStatus && (
-        <div className="bg-card border rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
+        <div className="bg-card border border-slate-200 rounded-xl p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Mail className="w-5 h-5 text-primary" />
+              <div className="w-9 h-9 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center shrink-0">
+                <Mail className="w-4 h-4 text-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-bold">SMTP Configuration Status</h2>
-                <p className="text-sm text-muted-foreground">Current email server settings (Firestore overrides Environment Secrets).</p>
+                <h2 className="text-base font-semibold text-slate-900">SMTP Configuration Status</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Current email server settings (Firestore overrides Environment Secrets).</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <div className={cn(
-                  "w-2 h-2 rounded-full",
-                  smtpStatus.configured ? "bg-emerald-500 animate-pulse" : "bg-rose-500"
+              <span className={cn(
+                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border",
+                smtpStatus.configured
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : "bg-rose-50 text-rose-700 border-rose-200"
+              )}>
+                <span className={cn(
+                  "w-1.5 h-1.5 rounded-full",
+                  smtpStatus.configured ? "bg-emerald-600" : "bg-rose-600"
                 )} />
-                <span className="text-xs font-medium uppercase tracking-wider">
-                  {smtpStatus.configured ? "Configured" : "Incomplete"}
-                </span>
-              </div>
+                {smtpStatus.configured ? "Configured" : "Incomplete"}
+              </span>
               <button 
+                type="button"
                 onClick={() => setIsEditingSmtp(true)}
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-bold bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors"
+                className="h-8 inline-flex items-center gap-1.5 px-3 text-xs font-medium bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
               >
-                <Edit2 className="w-3.5 h-3.5" />
-                Edit Settings
+                <Edit2 className="w-3.5 h-3.5 text-slate-500" />
+                <span>Edit Settings</span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 bg-accent/50 rounded-xl border border-border/50">
-              <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Host</p>
-              <p className="text-sm font-mono truncate">{smtpStatus.host}</p>
-              <div className="mt-2 flex items-center gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3.5 bg-slate-50/80 rounded-lg border border-slate-200/80">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Host</p>
+              <p className="text-sm font-mono text-slate-900 truncate">{smtpStatus.host}</p>
+              <div className="mt-2 flex items-center gap-1.5">
                 {smtpStatus.SMTP_HOST ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 ) : (
-                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
                 )}
-                <span className="text-[10px] text-muted-foreground">{smtpStatus.SMTP_HOST ? "Set" : "Missing"}</span>
+                <span className="text-[11px] font-medium text-slate-500">{smtpStatus.SMTP_HOST ? "Set" : "Missing"}</span>
               </div>
             </div>
-            <div className="p-4 bg-accent/50 rounded-xl border border-border/50">
-              <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Port</p>
-              <p className="text-sm font-mono">{smtpStatus.port}</p>
-              <div className="mt-2 flex items-center gap-1">
+            <div className="p-3.5 bg-slate-50/80 rounded-lg border border-slate-200/80">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Port</p>
+              <p className="text-sm font-mono text-slate-900 tabular-nums">{smtpStatus.port}</p>
+              <div className="mt-2 flex items-center gap-1.5">
                 {smtpStatus.SMTP_PORT ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 ) : (
-                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
                 )}
-                <span className="text-[10px] text-muted-foreground">{smtpStatus.SMTP_PORT ? "Set" : "Missing"}</span>
+                <span className="text-[11px] font-medium text-slate-500">{smtpStatus.SMTP_PORT ? "Set" : "Missing"}</span>
               </div>
             </div>
-            <div className="p-4 bg-accent/50 rounded-xl border border-border/50">
-              <p className="text-xs font-medium text-muted-foreground uppercase mb-1">User</p>
-              <p className="text-sm font-mono truncate">{smtpStatus.user}</p>
-              <div className="mt-2 flex items-center gap-1">
+            <div className="p-3.5 bg-slate-50/80 rounded-lg border border-slate-200/80">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">User</p>
+              <p className="text-sm font-mono text-slate-900 truncate">{smtpStatus.user}</p>
+              <div className="mt-2 flex items-center gap-1.5">
                 {smtpStatus.SMTP_USER ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 ) : (
-                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
                 )}
-                <span className="text-[10px] text-muted-foreground">{smtpStatus.SMTP_USER ? "Set" : "Missing"}</span>
+                <span className="text-[11px] font-medium text-slate-500">{smtpStatus.SMTP_USER ? "Set" : "Missing"}</span>
               </div>
             </div>
-            <div className="p-4 bg-accent/50 rounded-xl border border-border/50">
-              <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Password</p>
-              <p className="text-sm font-mono">••••••••••••</p>
-              <div className="mt-2 flex items-center gap-1">
+            <div className="p-3.5 bg-slate-50/80 rounded-lg border border-slate-200/80">
+              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Password</p>
+              <p className="text-sm font-mono text-slate-900">••••••••••••</p>
+              <div className="mt-2 flex items-center gap-1.5">
                 {smtpStatus.SMTP_PASS ? (
-                  <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                 ) : (
-                  <AlertCircle className="w-3 h-3 text-rose-500" />
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
                 )}
-                <span className="text-[10px] text-muted-foreground">{smtpStatus.SMTP_PASS ? "Set" : "Missing"}</span>
+                <span className="text-[11px] font-medium text-slate-500">{smtpStatus.SMTP_PASS ? "Set" : "Missing"}</span>
               </div>
             </div>
           </div>
 
           {!smtpStatus.configured && (
-            <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl flex gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+            <div className="mt-4 p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex gap-3">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-amber-800">SMTP is not fully configured</p>
-                <p className="text-xs text-amber-700 mt-1">
+                <p className="text-sm font-medium text-amber-900">SMTP is not fully configured</p>
+                <p className="text-xs text-amber-800 mt-0.5">
                   Email notifications will not be sent. Please click "Edit Settings" to configure SMTP via Firestore or add variables to the <strong>Secrets</strong> panel.
                 </p>
               </div>
@@ -721,102 +770,114 @@ export default function Dashboard() {
 
       {/* SMTP Edit Modal */}
       {isEditingSmtp && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-          <div className="bg-card w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-            <div className="p-6 border-b flex items-center justify-between bg-accent/50">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="smtp-modal-title"
+          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs flex items-center justify-center z-[100] p-4"
+        >
+          <div className="bg-card w-full max-w-lg rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <SettingsIcon className="w-5 h-5 text-primary" />
+                <div className="w-9 h-9 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center">
+                  <SettingsIcon className="w-4 h-4 text-primary" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg">Edit SMTP Configuration</h3>
-                  <p className="text-xs text-muted-foreground">These settings will be stored securely in Firestore.</p>
+                  <h3 id="smtp-modal-title" className="font-semibold text-base text-slate-900">Edit SMTP Configuration</h3>
+                  <p className="text-xs text-slate-500">These settings will be stored securely in Firestore.</p>
                 </div>
               </div>
               <button 
+                type="button"
                 onClick={() => setIsEditingSmtp(false)}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                aria-label="Close SMTP modal"
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             
             <form onSubmit={handleSaveSmtp} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">SMTP Host</label>
+                <div className="space-y-1.5 col-span-2 md:col-span-1">
+                  <label htmlFor="smtp-host" className="text-xs font-semibold uppercase tracking-wider text-slate-500">SMTP Host</label>
                   <input 
+                    id="smtp-host"
                     type="text"
                     required
                     placeholder="smtp.office365.com"
-                    className="w-full px-4 py-2 bg-accent/50 border rounded-xl outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                    className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                     value={smtpForm.host}
                     onChange={e => setSmtpForm({...smtpForm, host: e.target.value})}
                   />
                 </div>
-                <div className="space-y-2 col-span-2 md:col-span-1">
-                  <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Port</label>
+                <div className="space-y-1.5 col-span-2 md:col-span-1">
+                  <label htmlFor="smtp-port" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Port</label>
                   <input 
+                    id="smtp-port"
                     type="text"
                     required
                     placeholder="587"
-                    className="w-full px-4 py-2 bg-accent/50 border rounded-xl outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                    className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm font-mono tabular-nums outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                     value={smtpForm.port}
                     onChange={e => setSmtpForm({...smtpForm, port: e.target.value})}
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Username / Email</label>
+              <div className="space-y-1.5">
+                <label htmlFor="smtp-user" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Username / Email</label>
                 <input 
+                  id="smtp-user"
                   type="email"
                   required
                   placeholder="info@symetricsystems.com"
-                  className="w-full px-4 py-2 bg-accent/50 border rounded-xl outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={smtpForm.user}
                   onChange={e => setSmtpForm({...smtpForm, user: e.target.value})}
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Password / App Password</label>
+              <div className="space-y-1.5">
+                <label htmlFor="smtp-pass" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Password / App Password</label>
                 <input 
+                  id="smtp-pass"
                   type="password"
                   required
                   placeholder="••••••••••••"
-                  className="w-full px-4 py-2 bg-accent/50 border rounded-xl outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={smtpForm.pass}
                   onChange={e => setSmtpForm({...smtpForm, pass: e.target.value})}
                 />
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[11px] text-slate-500">
                   For Office 365 with MFA, you <strong>must</strong> use an App Password.
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">From Email (Optional)</label>
+              <div className="space-y-1.5">
+                <label htmlFor="smtp-from" className="text-xs font-semibold uppercase tracking-wider text-slate-500">From Email (Optional)</label>
                 <input 
+                  id="smtp-from"
                   type="email"
                   placeholder="info@symetricsystems.com"
-                  className="w-full px-4 py-2 bg-accent/50 border rounded-xl outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                  className="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={smtpForm.from}
                   onChange={e => setSmtpForm({...smtpForm, from: e.target.value})}
                 />
               </div>
 
-              <div className="pt-4 flex gap-3">
+              <div className="pt-3 flex justify-end gap-2.5 border-t border-slate-100">
                 <button 
                   type="button"
                   onClick={() => setIsEditingSmtp(false)}
-                  className="flex-1 px-4 py-2 border rounded-xl font-bold hover:bg-accent transition-all"
+                  className="h-9 px-4 border border-slate-200 bg-white rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
                   disabled={savingSmtp}
-                  className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-xl font-bold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                  className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {savingSmtp ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -832,68 +893,80 @@ export default function Dashboard() {
       )}
 
       {/* Recent Submissions Table */}
-      <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        <div className="p-6 border-b flex items-center justify-between">
-          <h3 className="font-semibold text-lg">Recent Submissions</h3>
+      <div className="bg-card rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <h3 className="font-semibold text-base text-slate-900">Recent Submissions</h3>
           <button 
+            type="button"
             onClick={() => navigate('/submissions')}
             className="text-sm font-medium text-primary hover:underline"
           >
             View All
           </button>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="px-6 py-4 font-semibold">S.No</th>
-                <th className="px-6 py-4 font-semibold">Employee</th>
-                <th className="px-6 py-4 font-semibold">Assessment</th>
-                <th className="px-6 py-4 font-semibold">Date</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-                <th className="px-6 py-4 font-semibold">Score</th>
-                <th className="px-6 py-4 font-semibold">Result</th>
+        <div className="overflow-x-auto max-h-[420px]">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+              <tr className="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">
+                <th className="px-5 py-3">S.No</th>
+                <th className="px-5 py-3">Employee</th>
+                <th className="px-5 py-3">Assessment</th>
+                <th className="px-5 py-3">Date</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">Score</th>
+                <th className="px-5 py-3">Result</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {recentSubmissions.map((sub, index) => (
-                <tr key={sub.id} className="hover:bg-accent/50 transition-colors cursor-pointer group" onClick={() => navigate('/submissions')}>
-                  <td className="px-6 py-4 text-sm font-medium">
-                    {index + 1}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-xs">
-                        {sub.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium group-hover:text-primary transition-colors">{sub.name}</p>
-                        <p className="text-xs text-muted-foreground">{sub.dept}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm">{sub.assessment}</td>
-                  <td className="px-6 py-4 text-sm text-muted-foreground">{sub.date}</td>
-                  <td className="px-6 py-4">
-                    <span className={cn(
-                      "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                      sub.status === 'Completed' ? "bg-emerald-100 text-emerald-700" : 
-                      sub.status === 'Under Review' ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-700"
-                    )}>
-                      {sub.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm font-medium">{sub.score}{typeof sub.score === 'string' && sub.score !== '-' ? '%' : ''}</td>
-                  <td className="px-6 py-4">
-                    <span className={cn(
-                      "text-sm font-bold",
-                      sub.result === 'Pass' ? "text-emerald-600" : sub.result === 'Fail' ? "text-rose-600" : "text-muted-foreground"
-                    )}>
-                      {sub.result}
-                    </span>
+            <tbody className="divide-y divide-slate-100">
+              {recentSubmissions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center">
+                    <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    <p className="text-sm font-medium text-slate-700">No submissions recorded yet</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Recent assessment activity will appear here once submitted.</p>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                recentSubmissions.map((sub, index) => (
+                  <tr key={sub.id} className="hover:bg-slate-50/80 transition-colors cursor-pointer group" onClick={() => navigate('/submissions')}>
+                    <td className="px-5 py-3.5 text-sm font-medium text-slate-500 tabular-nums">
+                      {index + 1}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-primary/10 border border-primary/15 rounded-full flex items-center justify-center text-primary font-semibold text-xs shrink-0">
+                          {sub.name.charAt(0)}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-slate-900 group-hover:text-primary transition-colors truncate">{sub.name}</p>
+                          <p className="text-xs text-slate-500 truncate">{sub.dept}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 text-sm text-slate-700">{sub.assessment}</td>
+                    <td className="px-5 py-3.5 text-sm text-slate-500 tabular-nums whitespace-nowrap">{sub.date}</td>
+                    <td className="px-5 py-3.5">
+                      <span className={cn(
+                        "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap",
+                        sub.status === 'Completed' ? "bg-emerald-50 text-emerald-700 border-emerald-200" : 
+                        sub.status === 'Under Review' ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-700 border-slate-200"
+                      )}>
+                        {sub.status}
+                      </span>
+                    </td>
+                    <td className="px-5 py-3.5 text-sm font-medium text-slate-900 tabular-nums">{sub.score}{typeof sub.score === 'string' && sub.score !== '-' ? '%' : ''}</td>
+                    <td className="px-5 py-3.5">
+                      <span className={cn(
+                        "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold",
+                        sub.result === 'Pass' ? "bg-emerald-50 text-emerald-700 border border-emerald-200" :
+                        sub.result === 'Fail' ? "bg-rose-50 text-rose-700 border border-rose-200" : "text-slate-400"
+                      )}>
+                        {sub.result}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -901,33 +974,40 @@ export default function Dashboard() {
 
       {/* Reset Confirmation Modal */}
       {isResetModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border border-destructive/20 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="p-6 border-b flex items-center justify-between bg-destructive/10">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 backdrop-blur-xs p-4"
+        >
+          <div className="bg-card w-full max-w-md rounded-xl border border-rose-200 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-rose-100 flex items-center justify-between bg-rose-50/70">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-destructive/20 text-destructive rounded-xl">
-                  <Trash2 className="w-5 h-5" />
+                <div className="w-9 h-9 bg-rose-100 text-rose-600 rounded-lg flex items-center justify-center">
+                  <Trash2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg text-foreground">Reset Transaction Data</h3>
-                  <p className="text-xs text-muted-foreground">Permanent deletion of transactions</p>
+                  <h3 id="reset-modal-title" className="font-semibold text-base text-slate-900">Reset Transaction Data</h3>
+                  <p className="text-xs text-slate-500">Permanent deletion of transactions</p>
                 </div>
               </div>
               <button 
+                type="button"
                 onClick={() => setIsResetModalOpen(false)}
                 disabled={isResetting}
-                className="p-1 hover:bg-muted rounded-lg text-muted-foreground transition-colors"
+                aria-label="Close reset dialog"
+                className="p-1.5 hover:bg-rose-100/70 rounded-lg text-slate-500 transition-colors"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 space-y-4">
-              <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-2">
-                <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                  ⚠️ This action will delete:
+              <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg space-y-1.5">
+                <p className="text-xs font-semibold text-amber-800">
+                  This action will permanently delete:
                 </p>
-                <ul className="text-xs text-muted-foreground list-disc list-inside space-y-1">
+                <ul className="text-xs text-amber-800/90 list-disc list-inside space-y-1">
                   <li>All assignments &amp; employee submissions</li>
                   <li>All evaluation results, scores, &amp; feedback</li>
                   <li>All training registers &amp; signatures</li>
@@ -935,39 +1015,42 @@ export default function Dashboard() {
                 </ul>
               </div>
 
-              <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  ✓ <strong>Protected:</strong> Templates, users, roles, departments, and branding settings will NOT be affected.
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+                <p className="text-xs font-medium text-emerald-800">
+                  <strong>Protected:</strong> Templates, users, roles, departments, and branding settings will NOT be affected.
                 </p>
               </div>
 
-              <div className="space-y-1.5 pt-2">
-                <label className="text-xs font-bold uppercase text-muted-foreground">
-                  Type <span className="text-destructive font-mono font-bold">RESET</span> to confirm:
+              <div className="space-y-1.5 pt-1">
+                <label htmlFor="reset-confirm-input" className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  Type <span className="text-rose-600 font-mono font-bold">RESET</span> to confirm:
                 </label>
                 <input 
+                  id="reset-confirm-input"
                   type="text"
                   value={resetConfirmInput}
                   onChange={e => setResetConfirmInput(e.target.value)}
                   placeholder="RESET"
-                  className="w-full px-3 py-2 border rounded-lg bg-background text-sm font-mono tracking-widest outline-none focus:ring-2 focus:ring-destructive/20 border-destructive/40"
+                  className="w-full h-10 px-3 border border-rose-300 rounded-lg bg-white text-sm font-mono tracking-widest outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
                   disabled={isResetting}
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t bg-muted/20 flex justify-end gap-3">
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex justify-end gap-2.5">
               <button 
+                type="button"
                 onClick={() => setIsResetModalOpen(false)}
                 disabled={isResetting}
-                className="px-4 py-2 border rounded-lg text-sm font-medium hover:bg-accent transition-colors"
+                className="h-9 px-4 border border-slate-200 bg-white rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
               <button 
+                type="button"
                 onClick={handleResetData}
                 disabled={isResetting || resetConfirmInput !== 'RESET'}
-                className="px-4 py-2 bg-destructive text-destructive-foreground rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-2"
+                className="h-9 px-4 bg-destructive text-destructive-foreground rounded-lg text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 transition-colors flex items-center gap-2"
               >
                 {isResetting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Confirm Reset</span>

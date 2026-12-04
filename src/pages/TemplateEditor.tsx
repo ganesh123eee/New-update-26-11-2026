@@ -325,21 +325,28 @@ export default function TemplateEditor() {
     });
   };
 
-  if (loading && id) return <div className="flex items-center justify-center h-full">Loading template...</div>;
+  if (loading && id) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[360px] gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+        <p className="text-sm font-medium text-slate-600">Loading template...</p>
+      </div>
+    );
+  }
 
   if (!canManageTemplates) {
     return (
-      <div className="max-w-lg mx-auto my-20 bg-card border rounded-2xl p-8 text-center space-y-4 shadow-sm">
-        <div className="w-14 h-14 bg-rose-100 text-rose-700 rounded-full flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-7 h-7" />
+      <div className="max-w-md mx-auto my-20 bg-white border border-slate-200 rounded-xl p-8 text-center space-y-4 shadow-xs">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 border border-rose-200 rounded-full flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold">Access Restricted</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-slate-900">Access Restricted</h2>
+        <p className="text-sm text-slate-600 leading-relaxed">
           You do not have permission to create or edit questionnaire templates.
         </p>
         <button
           onClick={() => navigate('/templates')}
-          className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-semibold hover:opacity-90"
+          className="px-4 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
         >
           Back to Templates
         </button>
@@ -348,36 +355,40 @@ export default function TemplateEditor() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 pb-20">
-      <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-sm py-4 z-10 border-b">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/templates')} className="p-2 hover:bg-accent rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+    <div className="max-w-5xl mx-auto space-y-6 pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 bg-slate-50/95 backdrop-blur-xs py-4 z-10 border-b border-slate-200">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/templates')}
+            aria-label="Back to templates"
+            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 rounded-lg transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{id ? 'Edit Template' : 'New Assessment Template'}</h1>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{id ? 'Edit Template' : 'New Assessment Template'}</h1>
               {formatQuestionnaireVersion(template.version) && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-primary/10 text-primary">
+                <span className="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-primary/10 text-primary border border-primary/20">
                   {formatQuestionnaireVersion(template.version)}
                 </span>
               )}
             </div>
-            <p className="text-sm text-muted-foreground">Configure your assessment structure, versioning details, and questions.</p>
+            <p className="text-sm text-slate-600 mt-0.5">Configure your assessment structure, versioning details, and questions.</p>
           </div>
         </div>
-        <div className="flex gap-3">
-          <button 
+        <div className="flex items-center gap-2.5 self-end sm:self-auto">
+          <button
             onClick={() => setIsPreviewOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 border rounded-lg font-semibold hover:bg-accent transition-all"
+            className="inline-flex items-center gap-2 px-4 h-10 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors shadow-2xs"
           >
-            <Eye className="w-4 h-4" />
+            <Eye className="w-4 h-4 text-slate-500" />
             <span>Preview</span>
           </button>
-          <button 
+          <button
             onClick={handleSave}
             disabled={loading}
-            className="flex items-center gap-2 px-6 py-2 bg-primary text-primary-foreground rounded-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-2xs"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>Save Template</span>
@@ -385,89 +396,97 @@ export default function TemplateEditor() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Basic Info */}
         <div className="lg:col-span-1 space-y-6">
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-4">
-            <h3 className="font-semibold border-b pb-2">Basic Configuration</h3>
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Basic Configuration</h3>
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Template Name</label>
-                <input 
-                  type="text" 
+                <label htmlFor="tpl-name" className="block text-xs font-semibold text-slate-700">Template Name</label>
+                <input
+                  id="tpl-name"
+                  type="text"
                   value={template.name}
-                  onChange={e => setTemplate({...template, name: e.target.value})}
+                  onChange={e => setTemplate({ ...template, name: e.target.value })}
                   placeholder="e.g. Senior Frontend Engineer Test"
-                  className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Description</label>
-                <textarea 
+                <label htmlFor="tpl-desc" className="block text-xs font-semibold text-slate-700">Description</label>
+                <textarea
+                  id="tpl-desc"
                   value={template.description}
-                  onChange={e => setTemplate({...template, description: e.target.value})}
+                  onChange={e => setTemplate({ ...template, description: e.target.value })}
                   placeholder="Brief description of the assessment..."
-                  className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[80px]"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[84px] transition-all"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Instructions</label>
-                <textarea 
+                <label htmlFor="tpl-inst" className="block text-xs font-semibold text-slate-700">Instructions</label>
+                <textarea
+                  id="tpl-inst"
                   value={template.instructions}
-                  onChange={e => setTemplate({...template, instructions: e.target.value})}
+                  onChange={e => setTemplate({ ...template, instructions: e.target.value })}
                   placeholder="Specific instructions for the candidate..."
-                  className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[80px]"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[84px] transition-all"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Department</label>
+                <label htmlFor="tpl-dept" className="block text-xs font-semibold text-slate-700">Department</label>
                 <div className="flex gap-2">
-                  <select 
+                  <select
+                    id="tpl-dept"
                     value={template.departmentId}
-                    onChange={e => setTemplate({...template, departmentId: e.target.value})}
-                    className="flex-1 px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setTemplate({ ...template, departmentId: e.target.value })}
+                    className="flex-1 h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="">Select Department</option>
                     {departments.map(d => (
                       <option key={d.id} value={d.id}>{d.name}</option>
                     ))}
                   </select>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setIsDeptModalOpen(true)}
-                    className="p-2 border rounded-lg hover:bg-accent transition-colors"
+                    className="w-10 h-10 flex items-center justify-center border border-slate-200 bg-white text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
                     title="Add Department"
+                    aria-label="Add Department"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Category / Skill</label>
-                <input 
-                  type="text" 
+                <label htmlFor="tpl-skill" className="block text-xs font-semibold text-slate-700">Category / Skill</label>
+                <input
+                  id="tpl-skill"
+                  type="text"
                   value={template.skillCategory}
-                  onChange={e => setTemplate({...template, skillCategory: e.target.value})}
+                  onChange={e => setTemplate({ ...template, skillCategory: e.target.value })}
                   placeholder="e.g. React, Management, Sales"
-                  className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Duration (Min)</label>
-                  <input 
-                    type="number" 
+                  <label htmlFor="tpl-duration" className="block text-xs font-semibold text-slate-700">Duration (Min)</label>
+                  <input
+                    id="tpl-duration"
+                    type="number"
                     value={template.duration}
-                    onChange={e => setTemplate({...template, duration: parseInt(e.target.value)})}
-                    className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setTemplate({ ...template, duration: parseInt(e.target.value) })}
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 tabular-nums outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Difficulty</label>
-                  <select 
+                  <label htmlFor="tpl-difficulty" className="block text-xs font-semibold text-slate-700">Difficulty</label>
+                  <select
+                    id="tpl-difficulty"
                     value={template.difficulty}
-                    onChange={e => setTemplate({...template, difficulty: e.target.value as any})}
-                    className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setTemplate({ ...template, difficulty: e.target.value as any })}
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
@@ -475,33 +494,36 @@ export default function TemplateEditor() {
                   </select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Total Weightage</label>
-                  <input 
-                    type="number" 
+                  <label htmlFor="tpl-weight" className="block text-xs font-semibold text-slate-700">Total Weightage</label>
+                  <input
+                    id="tpl-weight"
+                    type="number"
                     value={template.totalMarks}
                     readOnly
-                    className="w-full px-3 py-2 bg-muted border rounded-lg outline-none cursor-not-allowed font-bold text-primary"
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-not-allowed text-sm font-semibold text-primary tabular-nums"
                   />
-                  <p className="text-[10px] text-muted-foreground">Fixed at 100%</p>
+                  <p className="text-[11px] text-slate-500">Fixed at 100%</p>
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Pass Mark (%)</label>
-                  <input 
-                    type="number" 
+                  <label htmlFor="tpl-pass" className="block text-xs font-semibold text-slate-700">Pass Mark (%)</label>
+                  <input
+                    id="tpl-pass"
+                    type="number"
                     value={template.passMark}
                     readOnly
-                    className="w-full px-3 py-2 bg-muted border rounded-lg outline-none cursor-not-allowed font-bold text-emerald-600"
+                    className="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-not-allowed text-sm font-semibold text-emerald-700 tabular-nums"
                   />
-                  <p className="text-[10px] text-muted-foreground">Fixed at 80%</p>
+                  <p className="text-[11px] text-slate-500">Fixed at 80%</p>
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Status</label>
-                  <select 
+                <div className="col-span-2 space-y-1.5">
+                  <label htmlFor="tpl-status" className="block text-xs font-semibold text-slate-700">Status</label>
+                  <select
+                    id="tpl-status"
                     value={template.status}
-                    onChange={e => setTemplate({...template, status: e.target.value as any})}
-                    className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setTemplate({ ...template, status: e.target.value as any })}
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   >
                     <option value="draft">Draft</option>
                     <option value="active">Active</option>
@@ -513,16 +535,16 @@ export default function TemplateEditor() {
           </div>
 
           {/* Questionnaire Version Details */}
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b pb-2">
-              <h3 className="font-semibold flex items-center gap-2">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
                 <Tag className="w-4 h-4 text-primary" />
                 <span>Version Details</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setTemplate(prev => ({ ...prev, version: bumpVersionString(prev.version), effectiveDate: formatDate(new Date()) }))}
-                className="text-xs font-semibold text-primary hover:underline"
+                className="text-xs font-medium text-primary hover:text-primary/80 hover:underline"
               >
                 Bump Minor
               </button>
@@ -530,54 +552,58 @@ export default function TemplateEditor() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Version</label>
+                <label htmlFor="tpl-version" className="block text-xs font-semibold text-slate-700">Version</label>
                 <input
+                  id="tpl-version"
                   type="text"
                   value={formatQuestionnaireVersion(template.version)}
                   onChange={e => setTemplate({ ...template, version: e.target.value })}
                   placeholder="Optional (e.g. V1.1)"
-                  className="w-full px-3 py-2 bg-background border rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Effective Date</label>
+                <label htmlFor="tpl-eff-date" className="block text-xs font-semibold text-slate-700">Effective Date</label>
                 <input
+                  id="tpl-eff-date"
                   type="text"
                   value={template.effectiveDate || ''}
                   onChange={e => setTemplate({ ...template, effectiveDate: e.target.value })}
                   placeholder="DD-MMM-YYYY"
-                  className="w-full px-3 py-2 bg-background border rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Document / SOP Code</label>
+              <label htmlFor="tpl-doc-code" className="block text-xs font-semibold text-slate-700">Document / SOP Code</label>
               <input
+                id="tpl-doc-code"
                 type="text"
                 value={template.documentCode || ''}
                 onChange={e => setTemplate({ ...template, documentCode: e.target.value })}
                 placeholder="e.g. QA-SOP-014"
-                className="w-full px-3 py-2 bg-background border rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg font-mono text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Revision Notes</label>
+              <label htmlFor="tpl-rev-notes" className="block text-xs font-semibold text-slate-700">Revision Notes</label>
               <textarea
+                id="tpl-rev-notes"
                 value={template.versionNotes || ''}
                 onChange={e => setTemplate({ ...template, versionNotes: e.target.value })}
                 placeholder="Describe changes in this version..."
-                className="w-full px-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20 min-h-[64px]"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[72px] transition-all"
               />
             </div>
 
             {template.versionHistory && template.versionHistory.length > 0 && (
-              <div className="pt-2 border-t">
+              <div className="pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowVersionHistory(prev => !prev)}
-                  className="w-full flex items-center justify-between text-xs font-bold uppercase text-muted-foreground hover:text-foreground py-1"
+                  className="w-full flex items-center justify-between text-xs font-semibold text-slate-600 hover:text-slate-900 py-1"
                 >
                   <span className="flex items-center gap-1.5">
                     <History className="w-3.5 h-3.5" />
@@ -586,15 +612,15 @@ export default function TemplateEditor() {
                   {showVersionHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </button>
                 {showVersionHistory && (
-                  <div className="mt-2 space-y-2 max-h-44 overflow-y-auto pr-1">
+                  <div className="mt-2.5 space-y-2 max-h-48 overflow-y-auto pr-1">
                     {template.versionHistory.map((entry, idx) => (
-                      <div key={idx} className="p-2.5 rounded-lg bg-muted/40 border text-xs space-y-0.5">
-                        <div className="flex items-center justify-between font-bold">
+                      <div key={idx} className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1">
+                        <div className="flex items-center justify-between font-semibold">
                           <span className="font-mono text-primary">{entry.version}</span>
-                          <span className="text-[10px] text-muted-foreground">{entry.effectiveDate || formatDate(entry.updatedAt)}</span>
+                          <span className="text-[11px] text-slate-500 tabular-nums">{entry.effectiveDate || formatDate(entry.updatedAt)}</span>
                         </div>
-                        {entry.notes && <p className="text-muted-foreground">{entry.notes}</p>}
-                        {entry.updatedBy && <p className="text-[10px] text-muted-foreground/80">By: {entry.updatedBy}</p>}
+                        {entry.notes && <p className="text-slate-700">{entry.notes}</p>}
+                        {entry.updatedBy && <p className="text-[11px] text-slate-500">By: {entry.updatedBy}</p>}
                       </div>
                     ))}
                   </div>
@@ -605,31 +631,32 @@ export default function TemplateEditor() {
         </div>
 
         {/* Questions List */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex flex-col">
-              <h3 className="text-xl font-bold">Questions ({template.questions?.length || 0})</h3>
-              <p className="text-xs text-muted-foreground">
-                Current Total: <span className={cn(
-                  "font-bold",
-                  (template.questions?.reduce((sum, q) => sum + (q.marks || 0), 0) || 0) === 100 ? "text-emerald-600" : "text-rose-600"
+        <div className="lg:col-span-2 space-y-4">
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">Questions ({template.questions?.length || 0})</h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Current Total:{' '}
+                <span className={cn(
+                  "font-semibold tabular-nums",
+                  (template.questions?.reduce((sum, q) => sum + (q.marks || 0), 0) || 0) === 100 ? "text-emerald-700" : "text-rose-600"
                 )}>
                   {template.questions?.reduce((sum, q) => sum + (q.marks || 0), 0) || 0} / 100
                 </span>
               </p>
             </div>
-            <div className="flex gap-2">
-              <button 
+            <div className="flex items-center gap-2">
+              <button
                 onClick={() => setTemplate(prev => ({ ...prev, questions: distributeMarks(prev.questions || []) }))}
-                className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary rounded-lg text-sm font-medium hover:bg-primary/20 transition-all"
+                className="inline-flex items-center gap-2 px-3.5 h-9 bg-primary/10 text-primary border border-primary/20 rounded-lg text-sm font-medium hover:bg-primary/15 transition-colors"
                 title="Equally distribute 100 marks across all questions"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Auto-Balance</span>
               </button>
-              <button 
+              <button
                 onClick={addQuestion}
-                className="flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:bg-accent/80 transition-all"
+                className="inline-flex items-center gap-2 px-3.5 h-9 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Question</span>
@@ -639,15 +666,16 @@ export default function TemplateEditor() {
 
           <div className="space-y-4">
             {template.questions?.map((q, index) => (
-              <div key={q.id} className="bg-card rounded-2xl border shadow-sm overflow-hidden group">
-                <div className="p-4 bg-muted/30 border-b flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <GripVertical className="w-4 h-4 text-muted-foreground/50 cursor-grab" />
-                    <span className="text-sm font-bold text-muted-foreground">Q{index + 1}</span>
-                    <select 
+              <div key={q.id} className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden group">
+                <div className="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <GripVertical className="w-4 h-4 text-slate-400 cursor-grab" />
+                    <span className="text-xs font-semibold text-slate-700 tabular-nums">Q{index + 1}</span>
+                    <select
                       value={q.type}
+                      aria-label={`Question ${index + 1} type`}
                       onChange={e => updateQuestion(q.id, { type: e.target.value as any })}
-                      className="bg-background border rounded px-2 py-1 text-xs font-medium outline-none"
+                      className="h-8 bg-white border border-slate-200 rounded-md px-2.5 text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="mcq">Multiple Choice</option>
                       <option value="true_false">True / False</option>
@@ -657,36 +685,40 @@ export default function TemplateEditor() {
                       <option value="file_upload">File Upload</option>
                     </select>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium text-muted-foreground">Weightage:</span>
-                      <div className="w-12 bg-muted border rounded px-1 py-0.5 text-xs text-center font-bold">
+                      <span className="text-xs font-medium text-slate-500">Weightage:</span>
+                      <div className="min-w-12 bg-white border border-slate-200 rounded-md px-2 py-1 text-xs text-center font-semibold text-slate-800 tabular-nums">
                         {q.marks}%
                       </div>
                     </div>
-                    <button onClick={() => removeQuestion(q.id)} className="text-muted-foreground hover:text-destructive transition-colors">
+                    <button
+                      onClick={() => removeQuestion(q.id)}
+                      aria-label={`Remove question ${index + 1}`}
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
+                    >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-                <div className="p-6 space-y-4">
-                  <textarea 
+                <div className="p-5 space-y-4">
+                  <textarea
                     value={q.text}
                     onChange={e => updateQuestion(q.id, { text: e.target.value })}
                     placeholder="Enter question text here..."
-                    className="w-full bg-transparent border-none outline-none text-lg font-medium resize-none focus:ring-0 placeholder:text-muted-foreground/30"
+                    className="w-full px-3 py-2 bg-slate-50/50 border border-slate-200 rounded-lg text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 resize-none outline-none focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                     rows={2}
                   />
-                  
+
                   {q.type === 'mcq' && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {q.options?.map((opt, i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <div className="w-6 h-6 rounded-full border flex items-center justify-center text-[10px] font-bold text-muted-foreground">
+                        <div key={i} className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-md bg-slate-50 border border-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600 shrink-0">
                             {String.fromCharCode(65 + i)}
                           </div>
-                          <input 
-                            type="text" 
+                          <input
+                            type="text"
                             value={opt}
                             onChange={e => {
                               const newOpts = [...(q.options || [])];
@@ -694,7 +726,7 @@ export default function TemplateEditor() {
                               updateQuestion(q.id, { options: newOpts });
                             }}
                             placeholder={`Option ${i + 1}`}
-                            className="flex-1 bg-muted/50 border-none rounded-lg px-3 py-2 text-sm outline-none focus:bg-accent transition-all"
+                            className="flex-1 h-9 bg-white border border-slate-200 rounded-lg px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                           />
                         </div>
                       ))}
@@ -702,14 +734,17 @@ export default function TemplateEditor() {
                   )}
 
                   {q.type === 'true_false' && (
-                    <div className="flex gap-4">
+                    <div className="flex gap-3">
                       {['True', 'False'].map(val => (
-                        <button 
+                        <button
                           key={val}
+                          type="button"
                           onClick={() => updateQuestion(q.id, { correctAnswer: val })}
                           className={cn(
-                            "px-6 py-2 rounded-lg border text-sm font-medium transition-all",
-                            q.correctAnswer === val ? "bg-primary text-primary-foreground border-primary" : "hover:bg-accent"
+                            "px-5 h-9 rounded-lg border text-sm font-medium transition-colors",
+                            q.correctAnswer === val
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                           )}
                         >
                           {val}
@@ -719,14 +754,14 @@ export default function TemplateEditor() {
                   )}
 
                   {q.type === 'file_upload' && (
-                    <div className="p-4 bg-accent/20 rounded-xl border border-dashed flex flex-col items-center gap-2">
-                      <FileUp className="w-6 h-6 text-muted-foreground" />
-                      <span className="text-sm font-medium">Candidate will be asked to upload a file (PDF, DOC, DOCX)</span>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="text-xs text-muted-foreground">Allowed formats:</span>
-                        <div className="flex gap-1">
+                    <div className="p-4 bg-slate-50 rounded-lg border border-dashed border-slate-300 flex flex-col items-center gap-2">
+                      <FileUp className="w-5 h-5 text-slate-500" />
+                      <span className="text-sm font-medium text-slate-700">Candidate will be asked to upload a file (PDF, DOC, DOCX)</span>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-slate-500">Allowed formats:</span>
+                        <div className="flex gap-1.5">
                           {['PDF', 'DOC', 'DOCX'].map(ext => (
-                            <span key={ext} className="px-2 py-0.5 bg-background border rounded text-[10px] font-bold uppercase">{ext}</span>
+                            <span key={ext} className="px-2 py-0.5 bg-white border border-slate-200 rounded text-[11px] font-semibold uppercase text-slate-700">{ext}</span>
                           ))}
                         </div>
                       </div>
@@ -737,10 +772,12 @@ export default function TemplateEditor() {
             ))}
 
             {template.questions?.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-20 bg-muted/30 rounded-3xl border-2 border-dashed">
-                <Sparkles className="w-12 h-12 text-primary/30 mb-4" />
-                <h3 className="text-lg font-medium">Add your first question</h3>
-                <p className="text-muted-foreground">Use the AI extractor or add manually.</p>
+              <div className="flex flex-col items-center justify-center py-16 px-6 bg-white rounded-xl border-2 border-dashed border-slate-200 text-center">
+                <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-semibold text-slate-900">Add your first question</h3>
+                <p className="text-sm text-slate-500 mt-1">Click &ldquo;Add Question&rdquo; above to start building your questionnaire.</p>
               </div>
             )}
           </div>
@@ -749,46 +786,57 @@ export default function TemplateEditor() {
 
       {/* Add Department Modal */}
       {isDeptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
-            <div className="p-6 border-b flex items-center justify-between bg-muted/30">
-              <h2 className="text-xl font-bold">Add Department</h2>
-              <button onClick={() => setIsDeptModalOpen(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
-                <X className="w-5 h-5" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-dept-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+              <h2 id="add-dept-title" className="text-base font-semibold text-slate-900">Add Department</h2>
+              <button
+                onClick={() => setIsDeptModalOpen(false)}
+                aria-label="Close add department modal"
+                className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleAddDept} className="p-6 space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Department Name</label>
-                <input 
-                  type="text" 
+              <div className="space-y-1.5">
+                <label htmlFor="new-dept-name" className="block text-xs font-semibold text-slate-700">Department Name</label>
+                <input
+                  id="new-dept-name"
+                  type="text"
                   required
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   value={newDept.name}
-                  onChange={(e) => setNewDept({...newDept, name: e.target.value})}
+                  onChange={(e) => setNewDept({ ...newDept, name: e.target.value })}
                   placeholder="e.g. Engineering"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Description</label>
-                <textarea 
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[100px]"
+              <div className="space-y-1.5">
+                <label htmlFor="new-dept-desc" className="block text-xs font-semibold text-slate-700">Description</label>
+                <textarea
+                  id="new-dept-desc"
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[100px]"
                   value={newDept.description}
-                  onChange={(e) => setNewDept({...newDept, description: e.target.value})}
+                  onChange={(e) => setNewDept({ ...newDept, description: e.target.value })}
                   placeholder="Brief description of the department..."
                 />
               </div>
-              <div className="pt-4 flex gap-3">
-                <button 
+              <div className="pt-2 flex justify-end gap-2.5">
+                <button
                   type="button"
                   onClick={() => setIsDeptModalOpen(false)}
-                  className="flex-1 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                  className="px-4 h-10 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   type="submit"
-                  className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                  className="px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
                 >
                   <span>Create Department</span>
                 </button>
@@ -800,64 +848,73 @@ export default function TemplateEditor() {
 
       {/* Preview Modal */}
       {isPreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-3xl max-h-[90vh] rounded-2xl border shadow-2xl overflow-hidden flex flex-col">
-            <div className="p-6 border-b flex items-center justify-between bg-muted/30">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tpl-preview-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
               <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-bold">{template.name || 'Untitled Template'}</h2>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 id="tpl-preview-title" className="text-lg font-semibold text-slate-900">{template.name || 'Untitled Template'}</h2>
                   {formatQuestionnaireVersion(template.version) && (
-                    <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-mono font-bold">
+                    <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-semibold">
                       {formatQuestionnaireVersion(template.version)}
                     </span>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-slate-600 mt-0.5">
                   {template.skillCategory || 'No Category'} • {template.difficulty} • {template.duration} mins
                   {template.documentCode ? ` • Code: ${template.documentCode}` : ''}
                   {template.effectiveDate ? ` • Effective: ${template.effectiveDate}` : ''}
                 </p>
               </div>
-              <button onClick={() => setIsPreviewOpen(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
-                <X className="w-5 h-5" />
+              <button
+                onClick={() => setIsPreviewOpen(false)}
+                aria-label="Close template preview"
+                className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
-            
-            <div className="p-8 overflow-y-auto space-y-8">
+
+            <div className="p-6 overflow-y-auto space-y-6">
               <div className="space-y-4">
-                <div className="flex items-center gap-6 text-sm">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    <span>Duration: <span className="text-foreground font-medium">{template.duration} Minutes</span></span>
+                <div className="flex flex-wrap items-center gap-5 text-sm">
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Clock className="w-4 h-4 text-slate-400" />
+                    <span>Duration: <span className="text-slate-900 font-semibold tabular-nums">{template.duration} Minutes</span></span>
                   </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Award className="w-4 h-4" />
-                    <span>Total Weightage: <span className="text-foreground font-medium">{template.totalMarks.toFixed(1)}%</span></span>
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <Award className="w-4 h-4 text-slate-400" />
+                    <span>Total Weightage: <span className="text-slate-900 font-semibold tabular-nums">{template.totalMarks.toFixed(1)}%</span></span>
                   </div>
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <FileText className="w-4 h-4" />
-                    <span>Questions: <span className="text-foreground font-medium">{template.questions?.length || 0}</span></span>
+                  <div className="flex items-center gap-2 text-slate-600">
+                    <FileText className="w-4 h-4 text-slate-400" />
+                    <span>Questions: <span className="text-slate-900 font-semibold tabular-nums">{template.questions?.length || 0}</span></span>
                   </div>
                 </div>
-                
-                <div className="p-4 bg-accent/20 rounded-xl border">
-                  <h4 className="text-xs font-bold uppercase text-muted-foreground mb-2">Instructions</h4>
-                  <p className="text-sm whitespace-pre-wrap">{template.instructions || 'No special instructions provided.'}</p>
+
+                <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Instructions</h4>
+                  <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{template.instructions || 'No special instructions provided.'}</p>
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <h3 className="font-bold text-lg border-b pb-2">Assessment Content</h3>
+              <div className="space-y-4">
+                <h3 className="font-semibold text-base text-slate-900 border-b border-slate-200 pb-2">Assessment Content</h3>
                 {template.questions?.map((q, idx) => (
-                  <div key={q.id} className="space-y-3 p-4 rounded-xl border bg-muted/10">
+                  <div key={q.id} className="space-y-3 p-4 rounded-xl border border-slate-200 bg-slate-50/40">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex gap-3">
-                        <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                        <span className="shrink-0 w-6 h-6 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center text-xs font-semibold tabular-nums">
                           {idx + 1}
                         </span>
-                        <p className="font-medium">{q.text || 'Empty question text'}</p>
+                        <p className="font-medium text-slate-900 text-sm">{q.text || 'Empty question text'}</p>
                       </div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 bg-accent rounded whitespace-nowrap">
+                      <span className="text-[11px] font-semibold px-2 py-0.5 bg-white border border-slate-200 text-slate-700 rounded-md whitespace-nowrap tabular-nums">
                         {q.marks.toFixed(1)}% Weightage
                       </span>
                     </div>
@@ -865,11 +922,11 @@ export default function TemplateEditor() {
                     {q.type === 'mcq' && q.options && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 ml-9">
                         {q.options.map((opt, i) => (
-                          <div key={i} className="flex items-center gap-2 p-2 rounded-lg border bg-background text-sm">
-                            <span className="w-5 h-5 rounded-full border flex items-center justify-center text-[10px] font-bold text-muted-foreground">
+                          <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800">
+                            <span className="w-5 h-5 rounded-full border border-slate-200 bg-slate-50 flex items-center justify-center text-[10px] font-semibold text-slate-600 shrink-0">
                               {String.fromCharCode(65 + i)}
                             </span>
-                            {opt || `Option ${i + 1}`}
+                            <span>{opt || `Option ${i + 1}`}</span>
                           </div>
                         ))}
                       </div>
@@ -878,7 +935,7 @@ export default function TemplateEditor() {
                     {q.type === 'true_false' && (
                       <div className="flex gap-3 ml-9">
                         {['True', 'False'].map(val => (
-                          <div key={val} className="px-4 py-1.5 rounded-lg border bg-background text-sm font-medium">
+                          <div key={val} className="px-4 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-800">
                             {val}
                           </div>
                         ))}
@@ -886,19 +943,19 @@ export default function TemplateEditor() {
                     )}
 
                     {q.type === 'short_answer' && (
-                      <div className="ml-9 h-10 w-full max-w-md border-b-2 border-dashed border-muted-foreground/30" />
+                      <div className="ml-9 h-10 w-full max-w-md border-b-2 border-dashed border-slate-300" />
                     )}
 
                     {q.type === 'descriptive' && (
-                      <div className="ml-9 space-y-2">
-                        <div className="h-4 w-full border-b border-dashed border-muted-foreground/20" />
-                        <div className="h-4 w-full border-b border-dashed border-muted-foreground/20" />
-                        <div className="h-4 w-3/4 border-b border-dashed border-muted-foreground/20" />
+                      <div className="ml-9 space-y-2.5">
+                        <div className="h-4 w-full border-b border-dashed border-slate-300" />
+                        <div className="h-4 w-full border-b border-dashed border-slate-300" />
+                        <div className="h-4 w-3/4 border-b border-dashed border-slate-300" />
                       </div>
                     )}
 
                     {q.type === 'file_upload' && (
-                      <div className="ml-9 p-4 border border-dashed rounded-xl flex flex-col items-center gap-2 text-muted-foreground">
+                      <div className="ml-9 p-4 border border-dashed border-slate-300 bg-white rounded-lg flex flex-col items-center gap-2 text-slate-500">
                         <FileUp className="w-5 h-5" />
                         <span className="text-xs">File upload area</span>
                       </div>
@@ -908,10 +965,10 @@ export default function TemplateEditor() {
               </div>
             </div>
 
-            <div className="p-6 border-t bg-muted/30 flex justify-end">
-              <button 
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex justify-end">
+              <button
                 onClick={() => setIsPreviewOpen(false)}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all"
+                className="px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
               >
                 Close Preview
               </button>

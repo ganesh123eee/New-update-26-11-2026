@@ -364,52 +364,54 @@ export default function AuditLogs() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">System Audit Logs</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">System Audit Logs</h1>
+          <p className="text-sm text-slate-500 mt-1">
             Full traceability showing who initiated, all involved people, who was notified on completion, and who gets the workflow next.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Logs', value: stats.total, icon: History, color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'Today\'s Activity', value: stats.today, icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'Active Users', value: stats.users, icon: User, color: 'text-amber-600', bg: 'bg-amber-50' },
-          { label: 'Modules Tracked', value: stats.modules, icon: Shield, color: 'text-purple-600', bg: 'bg-purple-50' },
+          { label: 'Total Logs', value: stats.total, icon: History, color: 'text-blue-600', bg: 'bg-blue-50 border-blue-200' },
+          { label: 'Today\'s Activity', value: stats.today, icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50 border-emerald-200' },
+          { label: 'Active Users', value: stats.users, icon: User, color: 'text-amber-600', bg: 'bg-amber-50 border-amber-200' },
+          { label: 'Modules Tracked', value: stats.modules, icon: Shield, color: 'text-indigo-600', bg: 'bg-indigo-50 border-indigo-200' },
         ].map((stat, i) => (
-          <div key={i} className="bg-card p-4 rounded-xl border shadow-sm flex items-center gap-4">
-            <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", stat.bg)}>
+          <div key={i} className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center gap-3.5">
+            <div className={cn("w-10 h-10 rounded-lg border flex items-center justify-center shrink-0", stat.bg)}>
               <stat.icon className={cn("w-5 h-5", stat.color)} />
             </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{stat.label}</p>
-              <p className="text-2xl font-bold">{stat.value}</p>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-slate-500 uppercase tracking-wider truncate">{stat.label}</p>
+              <p className="text-2xl font-semibold text-slate-900 tabular-nums mt-0.5">{stat.value}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-muted/30 flex flex-col md:flex-row items-center gap-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50/60 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input 
               type="text"
+              aria-label="Search audit logs"
               placeholder="Search by user name, employee ID, notified recipient, next owner, action..."
-              className="w-full pl-10 pr-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select
+              aria-label="Filter by entity type"
               value={entityFilter}
               onChange={(e) => setEntityFilter(e.target.value)}
-              className="px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+              className="h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             >
               <option value="all">All Report / Entity Types ({entityCounts.all})</option>
               <option value="assessment_report">Evaluation Reports ({entityCounts.assessment_report})</option>
@@ -418,37 +420,42 @@ export default function AuditLogs() {
               <option value="assignment">Assignments ({entityCounts.assignment})</option>
               <option value="system">System / Auth ({entityCounts.system})</option>
             </select>
-            <div className="relative flex-1 md:w-40">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <div className="relative flex-1 sm:flex-none sm:w-36">
+              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
               <input 
                 type="date"
-                className="w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                aria-label="Start date"
+                className="w-full h-10 pl-8 pr-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                 value={dateFilter.start}
                 onChange={(e) => setDateFilter({ ...dateFilter, start: e.target.value })}
               />
             </div>
-            <span className="text-muted-foreground text-xs">to</span>
-            <div className="relative flex-1 md:w-40">
-              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <span className="text-slate-400 text-xs font-medium">to</span>
+            <div className="relative flex-1 sm:flex-none sm:w-36">
+              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
               <input 
                 type="date"
-                className="w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                aria-label="End date"
+                className="w-full h-10 pl-8 pr-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                 value={dateFilter.end}
                 onChange={(e) => setDateFilter({ ...dateFilter, end: e.target.value })}
               />
             </div>
             {(dateFilter.start || dateFilter.end || searchQuery || entityFilter !== 'all') && (
               <button 
+                type="button"
                 onClick={handleClearFilters}
-                className="p-2 hover:bg-accent rounded-lg text-muted-foreground transition-colors"
+                className="h-10 w-10 inline-flex items-center justify-center bg-white border border-slate-200 hover:bg-slate-100 rounded-lg text-slate-500 transition-colors"
                 title="Clear all filters"
+                aria-label="Clear all filters"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
             <button 
+              type="button"
               onClick={handleSearch}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 text-xs"
+              className="h-10 flex items-center gap-1.5 px-3.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition-colors whitespace-nowrap shrink-0 text-xs"
             >
               <Search className="w-3.5 h-3.5" />
               <span>Search</span>
@@ -457,14 +464,15 @@ export default function AuditLogs() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={exportingPdf}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 text-white rounded-lg font-semibold hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 text-xs"
+              className="h-10 flex items-center gap-1.5 px-3.5 bg-sky-600 text-white rounded-lg font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 text-xs"
             >
               {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
               <span>Final Audit Report PDF</span>
             </button>
             <button 
+              type="button"
               onClick={handleDownloadCSV}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition-colors whitespace-nowrap shrink-0 text-xs"
+              className="h-10 flex items-center gap-1.5 px-3.5 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition-colors whitespace-nowrap shrink-0 text-xs"
             >
               <Download className="w-3.5 h-3.5" />
               <span>CSV</span>
@@ -472,32 +480,32 @@ export default function AuditLogs() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="px-4 py-4 font-semibold whitespace-nowrap">Step</th>
-                <th className="px-4 py-4 font-semibold whitespace-nowrap">Stage &amp; Timestamp</th>
-                <th className="px-4 py-4 font-semibold whitespace-nowrap">Who Initiated &amp; Performed By</th>
-                <th className="px-4 py-4 font-semibold">Action &amp; View Details</th>
-                <th className="px-4 py-4 font-semibold">To Whom Triggered &amp; Completion / 2nd Party</th>
-                <th className="px-4 py-4 font-semibold">View Details &amp; Field Changes</th>
+        <div className="overflow-x-auto max-h-[68vh]">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+              <tr className="text-slate-500 text-xs uppercase tracking-wider">
+                <th className="px-4 py-3.5 font-semibold whitespace-nowrap">Step</th>
+                <th className="px-4 py-3.5 font-semibold whitespace-nowrap">Stage &amp; Timestamp</th>
+                <th className="px-4 py-3.5 font-semibold whitespace-nowrap">Who Initiated &amp; Performed By</th>
+                <th className="px-4 py-3.5 font-semibold">Action &amp; View Details</th>
+                <th className="px-4 py-3.5 font-semibold">To Whom Triggered &amp; Completion / 2nd Party</th>
+                <th className="px-4 py-3.5 font-semibold">View Details &amp; Field Changes</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-100">
               {filteredLogs.map((log, index) => {
                 const detailPairs = formatDetailEntries(log.details);
                 const safeChanges = sanitizeAuditChanges(log.changes);
                 return (
-                <tr key={log.id} className="hover:bg-accent/50 transition-colors align-top">
-                  <td className="px-4 py-4 text-sm font-mono tabular-nums font-semibold">
+                <tr key={log.id} className="hover:bg-slate-50/80 transition-colors align-top">
+                  <td className="px-4 py-4 text-sm font-mono tabular-nums font-semibold text-slate-700">
                     {String(index + 1).padStart(2, '0')}
                   </td>
-                  <td className="px-4 py-4 text-xs text-muted-foreground whitespace-nowrap">
-                    <p className="font-semibold text-foreground">{log.stage}</p>
-                    <p className="font-mono tabular-nums text-[11px] mt-0.5">{formatAuditTimestamp(log.timestamp)}</p>
+                  <td className="px-4 py-4 text-xs text-slate-500 whitespace-nowrap">
+                    <p className="font-semibold text-slate-900">{log.stage}</p>
+                    <p className="font-mono tabular-nums text-[11px] mt-0.5 text-slate-500">{formatAuditTimestamp(log.timestamp)}</p>
                     {log.when && (
-                      <p className="text-[10px] text-foreground/80 font-medium whitespace-normal max-w-[170px] mt-1">
+                      <p className="text-[11px] text-slate-600 font-medium whitespace-normal max-w-[180px] mt-1">
                         When: {log.when}
                       </p>
                     )}
@@ -505,55 +513,55 @@ export default function AuditLogs() {
                   <td className="px-4 py-4 text-xs">
                     <div className="space-y-1 min-w-[190px]">
                       <div>
-                        <p className="font-bold text-foreground">{normalizeSyMetricText(log.actor.name)}</p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Employee ID: <span className="font-mono tabular-nums font-semibold text-foreground">{log.actor.employeeId || '—'}</span>
+                        <p className="font-semibold text-slate-900">{normalizeSyMetricText(log.actor.name)}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          Employee ID: <span className="font-mono tabular-nums font-semibold text-slate-800">{log.actor.employeeId || '—'}</span>
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          Email ID: <span className="font-mono text-foreground">{log.actor.email || '—'}</span>
+                        <p className="text-[11px] text-slate-500">
+                          Email ID: <span className="font-mono text-slate-800">{log.actor.email || '—'}</span>
                         </p>
                         {log.actor.role && (
-                          <p className="text-[10px] text-primary font-semibold mt-0.5">{log.actor.role}</p>
+                          <p className="text-[11px] text-primary font-medium mt-0.5">{log.actor.role}</p>
                         )}
                       </div>
                       {log.initiatedBy && log.initiatedBy.name !== log.actor.name && (
-                        <div className="pt-1 border-t border-dashed">
-                          <p className="text-[10px] font-bold uppercase text-blue-700">Initiated By</p>
-                          <p className="text-[11px] font-semibold text-foreground">{normalizeSyMetricText(formatActorInline(log.initiatedBy))}</p>
+                        <div className="pt-1.5 border-t border-dashed border-slate-200">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-700">Initiated By</p>
+                          <p className="text-[11px] font-medium text-slate-800">{normalizeSyMetricText(formatActorInline(log.initiatedBy))}</p>
                         </div>
                       )}
                     </div>
                   </td>
                   <td className="px-4 py-4">
-                    <div className="space-y-1 min-w-[150px]">
+                    <div className="space-y-1.5 min-w-[160px]">
                       <div className="flex flex-wrap items-center gap-1">
-                        <span className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[10px] font-semibold uppercase">
                           {log.stage}
                         </span>
-                        <span className="inline-block px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold uppercase">
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-semibold uppercase">
                           {log.resolvedEntityType.replace(/_/g, ' ')}
                         </span>
                       </div>
                       <span className={cn(
-                        "inline-block px-2 py-1 rounded text-[10px] font-bold uppercase",
-                        log.action.toLowerCase().includes('delete') ? "bg-rose-50 text-rose-700" :
-                        log.action.toLowerCase().includes('create') || log.action.toLowerCase().includes('completed') ? "bg-emerald-50 text-emerald-700" :
-                        log.action.toLowerCase().includes('update') ? "bg-blue-50 text-blue-700" : "bg-slate-50 text-slate-700"
+                        "inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-medium uppercase",
+                        log.action.toLowerCase().includes('delete') ? "bg-rose-50 text-rose-700 border-rose-200" :
+                        log.action.toLowerCase().includes('create') || log.action.toLowerCase().includes('completed') ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                        log.action.toLowerCase().includes('update') ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-slate-50 text-slate-700 border-slate-200"
                       )}>
                         {log.action}
                       </span>
                       {log.why && (
-                        <p className="text-[11px] text-muted-foreground leading-snug bg-muted/40 px-2 py-1 rounded border">
-                          <span className="font-bold text-foreground">Details: </span>{sanitizeAuditDisplayText(log.why)}
+                        <p className="text-[11px] text-slate-600 leading-snug bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                          <span className="font-semibold text-slate-900">Details: </span>{sanitizeAuditDisplayText(log.why)}
                         </p>
                       )}
-                      {log.entityTitle && <p className="text-xs font-semibold text-foreground">{log.entityTitle}</p>}
-                      {log.entityId && <p className="text-[10px] font-mono text-muted-foreground">ID: {log.entityId}</p>}
-                      <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                      {log.entityTitle && <p className="text-xs font-semibold text-slate-900">{log.entityTitle}</p>}
+                      {log.entityId && <p className="text-[11px] font-mono tabular-nums text-slate-500">ID: {log.entityId}</p>}
+                      <div className="flex flex-wrap items-center gap-3 pt-0.5">
                         <button
                           type="button"
                           onClick={() => openActivityInspector(log)}
-                          className="text-[11px] font-bold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                          className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                         >
                           <History className="w-3 h-3" />
                           <span>Inspect Full Flow</span>
@@ -562,7 +570,7 @@ export default function AuditLogs() {
                           type="button"
                           onClick={() => handleDownloadRowAuditPdf(log)}
                           disabled={exportingPdf}
-                          className="text-[11px] font-bold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                          className="text-[11px] font-semibold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
                           title="Download Final Audit Report PDF for this entry"
                         >
                           <Download className="w-3 h-3" />
@@ -575,21 +583,21 @@ export default function AuditLogs() {
                     <div className="min-w-[260px] max-w-md space-y-2">
                       {/* All Involved */}
                       <div className="space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                           <Users className="w-3 h-3 text-primary" />
-                          <span>Involved ({log.involvedParties.length})</span>
+                          <span className="tabular-nums">Involved ({log.involvedParties.length})</span>
                         </p>
                         <div className="flex flex-wrap gap-1">
                           {log.involvedParties.slice(0, 4).map((p, pIdx) => (
-                            <span key={pIdx} className="px-1.5 py-0.5 rounded bg-muted/60 border text-[10px]">
-                              <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
+                            <span key={pIdx} className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                              <strong className="text-primary font-semibold">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                             </span>
                           ))}
                           {log.involvedParties.length > 4 && (
                             <button
                               type="button"
                               onClick={() => openActivityInspector(log)}
-                              className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold hover:underline"
+                              className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 transition-colors"
                             >
                               +{log.involvedParties.length - 4} more
                             </button>
@@ -599,27 +607,27 @@ export default function AuditLogs() {
 
                       {/* To Whom Triggered & Next Step */}
                       {(log.notifiedOnFinish.length > 0 || log.nextAfterFinish) && (
-                        <div className="p-2 rounded-lg bg-amber-50/50 border border-amber-200/70 space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
+                        <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 space-y-0.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 flex items-center gap-1">
                             <BellRing className="w-3 h-3" />
                             <span>To Whom Triggered &amp; Next Step</span>
                           </p>
-                          <p className="text-[11px] font-medium text-foreground leading-snug">
+                          <p className="text-[11px] font-medium text-slate-800 leading-snug">
                             {normalizeSyMetricText(formatConciseHandoff(log.notifiedOnFinish, log.nextAfterFinish))}
                           </p>
                         </div>
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-xs text-muted-foreground">
+                  <td className="px-4 py-4 text-xs text-slate-500">
                     <div className="min-w-[220px] max-w-md space-y-1.5">
                       {Array.isArray(safeChanges) && safeChanges.length > 0 && (
-                        <div className="space-y-0.5 bg-muted/40 p-2 rounded border text-[11px]">
+                        <div className="space-y-1 bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[11px]">
                           {safeChanges.map((c: any, idx: number) => (
                             <div key={idx} className="flex flex-wrap gap-1.5">
-                              <span className="font-bold text-foreground">{sanitizeAuditDisplayText(c.field)}:</span>
+                              <span className="font-semibold text-slate-900">{sanitizeAuditDisplayText(c.field)}:</span>
                               <span className="text-rose-600 line-through">{String(c.from ?? '-')}</span>
-                              <span>-&gt;</span>
+                              <span className="text-slate-400">-&gt;</span>
                               <span className="text-emerald-700 font-semibold">{String(c.to ?? '-')}</span>
                             </div>
                           ))}
@@ -629,13 +637,13 @@ export default function AuditLogs() {
                         <div className="grid grid-cols-1 gap-y-1 text-[11px]">
                           {detailPairs.map((pair, idx) => (
                             <div key={idx}>
-                              <span className="font-bold text-muted-foreground">{pair.label}: </span>
-                              <span className="text-foreground break-words">{pair.value}</span>
+                              <span className="font-semibold text-slate-500">{pair.label}: </span>
+                              <span className="text-slate-800 break-words">{pair.value}</span>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        !safeChanges?.length && <span>—</span>
+                        !safeChanges?.length && <span className="text-slate-400">—</span>
                       )}
                     </div>
                   </td>
@@ -644,7 +652,7 @@ export default function AuditLogs() {
 
               {filteredLogs.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-20 text-center text-muted-foreground">
+                  <td colSpan={6} className="px-6 py-16 text-center text-sm text-slate-500">
                     No audit logs found matching your search.
                   </td>
                 </tr>
@@ -656,24 +664,30 @@ export default function AuditLogs() {
 
       {/* Single Activity & Full Lifecycle Inspector Modal */}
       {(selectedActivityLog || selectedLifecycle) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-card w-full max-w-5xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b flex items-center justify-between bg-muted/20">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audit-inspector-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-5xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
               <div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 id="audit-inspector-title" className="text-lg font-semibold text-slate-900">
                   Activity Details &amp; End-to-End Workflow Traceability
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {selectedLifecycle?.entityTitle || selectedActivityLog?.entityTitle || selectedActivityLog?.action}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => {
                   setSelectedActivityLog(null);
                   setSelectedLifecycle(null);
                 }}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -689,14 +703,14 @@ export default function AuditLogs() {
                 />
               )}
             </div>
-            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedActivityLog(null);
                   setSelectedLifecycle(null);
                 }}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 whitespace-nowrap shrink-0 transition-colors"
               >
                 Close
               </button>
@@ -705,7 +719,7 @@ export default function AuditLogs() {
                   type="button"
                   onClick={() => handleDownloadRowAuditPdf(selectedActivityLog, selectedLifecycle)}
                   disabled={exportingPdf}
-                  className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                 >
                   {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   <span>Download Final Audit Report PDF</span>
@@ -728,7 +742,7 @@ export default function AuditLogs() {
                           setExportingPdf(false);
                         }
                       }}
-                      className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download PDF</span>
@@ -747,7 +761,7 @@ export default function AuditLogs() {
                           setExportingPdf(false);
                         }
                       }}
-                      className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <FileCheck2 className="w-3.5 h-3.5" />
                       <span>Download Document with Final Audit Report</span>

@@ -260,25 +260,25 @@ export default function AssignmentList() {
 
   const getStatusColor = (dueDate: string, summary: any) => {
     const isFullyCompleted = summary && summary.notStarted === 0 && summary.inProcess === 0;
-    if (isFullyCompleted) return "bg-emerald-100 text-emerald-700";
+    if (isFullyCompleted) return "bg-emerald-50 text-emerald-700 border-emerald-200";
     
     const now = new Date();
     const due = new Date(dueDate);
-    if (due < now) return "bg-rose-100 text-rose-700";
-    return "bg-emerald-100 text-emerald-700";
+    if (due < now) return "bg-rose-50 text-rose-700 border-rose-200";
+    return "bg-emerald-50 text-emerald-700 border-emerald-200";
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Assessment Assignments</h1>
-          <p className="text-muted-foreground mt-1">Manage and track active assessment assignments.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Assessment Assignments</h1>
+          <p className="text-sm text-slate-600 mt-1">Manage and track active assessment assignments.</p>
         </div>
         {canManageAssignments && (
-          <Link 
+          <Link
             to="/assignments/new"
-            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity"
+            className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>New Assignment</span>
@@ -286,31 +286,34 @@ export default function AssignmentList() {
         )}
       </div>
 
-      <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-muted/30 flex items-center gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input 
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
               type="text"
+              aria-label="Search assignments"
               placeholder="Search assignments..."
-              className="w-full pl-10 pr-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <input 
+            <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+            <input
               type="date"
-              className="px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+              aria-label="Filter by due date"
+              className="h-10 px-3 bg-white border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm text-slate-700"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
             />
           </div>
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-muted-foreground" />
-            <select 
-              className="px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-sm"
+            <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+            <select
+              aria-label="Filter by assignment status"
+              className="h-10 px-3 bg-white border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm text-slate-700"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -318,129 +321,153 @@ export default function AssignmentList() {
               <option value="expired">Expired</option>
             </select>
           </div>
-          <button 
+          <button
             onClick={() => { setSearchQuery(''); setDateFilter(''); setStatusFilter('all'); }}
-            className="p-2 border rounded-lg hover:bg-accent transition-colors text-xs font-medium"
+            className="h-10 px-3 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors text-xs font-medium text-slate-700"
           >
             Clear
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="px-6 py-4 font-semibold">S.No</th>
-                <th className="px-6 py-4 font-semibold">Assessment</th>
-                <th className="px-6 py-4 font-semibold">Target</th>
-                <th className="px-6 py-4 font-semibold">Reviewer</th>
-                <th className="px-6 py-4 font-semibold">Due Date</th>
-                <th className="px-6 py-4 font-semibold text-right">Actions</th>
+        <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+              <tr className="text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                <th className="px-6 py-3.5">S.No</th>
+                <th className="px-6 py-3.5">Assessment</th>
+                <th className="px-6 py-3.5">Target</th>
+                <th className="px-6 py-3.5">Reviewer</th>
+                <th className="px-6 py-3.5">Due Date</th>
+                <th className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {filteredAssignments.map((item, index) => (
-                <tr key={item.id} className="hover:bg-accent/50 transition-colors group">
-                  <td className="px-6 py-4 text-sm font-medium">
-                    {index + 1}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                        <FileText className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold">{item.template?.name || 'Unknown Template'}</p>
-                          {formatQuestionnaireVersion(item.template?.version) && (
-                            <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-mono font-bold">
-                              {formatQuestionnaireVersion(item.template?.version)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs text-muted-foreground">{item.template?.skillCategory}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span className={cn(
-                          "px-2 py-0.5 rounded text-[10px] font-bold uppercase",
-                          item.type === 'department' ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"
-                        )}>
-                          {item.type}
-                        </span>
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {item.summary?.total} Users
-                        </span>
-                      </div>
-                      <p className="text-[10px] text-muted-foreground truncate max-w-[150px]" title={(item as any).targetNames?.join(', ')}>
-                        {(item as any).targetNames?.join(', ')}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 bg-accent rounded-full flex items-center justify-center text-[10px] font-bold">
-                        {item.reviewer?.displayName?.charAt(0)}
-                      </div>
-                      <span className="text-sm">{item.reviewer?.displayName}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Calendar className="w-3 h-3" />
-                        {formatDate(item.dueDate)}
-                      </div>
-                      <span className={cn(
-                        "px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider block w-fit",
-                        getStatusColor(item.dueDate, item.summary)
-                      )}>
-                        {item.summary && item.summary.notStarted === 0 && item.summary.inProcess === 0 
-                          ? 'Completed' 
-                          : new Date(item.dueDate) < new Date() 
-                            ? 'Expired' 
-                            : 'Active'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button 
-                        onClick={() => handleViewProgress(item)}
-                        className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-primary transition-colors"
-                        title="View Progress"
-                      >
-                        <BarChart3 className="w-4 h-4" />
-                      </button>
-                      <button 
-                        onClick={() => {
-                          const url = `${window.location.origin}/portal/${item.id}`;
-                          navigator.clipboard.writeText(url);
-                          toast.success('Assessment link copied to clipboard!');
-                        }}
-                        className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-primary transition-colors"
-                        title="Copy Link"
-                      >
-                        <LinkIcon className="w-4 h-4" />
-                      </button>
-                      {canManageAssignments && (
-                        <button 
-                          onClick={() => setDeleteConfirmId(item.id)}
-                          className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-destructive transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center gap-2.5">
+                      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                      <p className="text-sm text-slate-500">Loading assignments...</p>
                     </div>
                   </td>
                 </tr>
-              ))}
+              ) : filteredAssignments.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center gap-2">
+                      <FileText className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-medium text-slate-700">No assignments found</p>
+                      <p className="text-xs text-slate-500">Try clearing your filters or create a new assignment.</p>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                filteredAssignments.map((item, index) => (
+                  <tr key={item.id} className="hover:bg-slate-50/80 transition-colors group">
+                    <td className="px-6 py-4 text-sm font-medium text-slate-600 tabular-nums">
+                      {index + 1}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center text-primary shrink-0">
+                          <FileText className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-sm font-semibold text-slate-900">{item.template?.name || 'Unknown Template'}</p>
+                            {formatQuestionnaireVersion(item.template?.version) && (
+                              <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 text-[10px] font-mono font-semibold">
+                                {formatQuestionnaireVersion(item.template?.version)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-xs text-slate-500">{item.template?.skillCategory}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                          <span className={cn(
+                            "px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase border",
+                            item.type === 'department' ? "bg-indigo-50 text-indigo-700 border-indigo-200" : "bg-blue-50 text-blue-700 border-blue-200"
+                          )}>
+                            {item.type}
+                          </span>
+                          <span className="text-xs font-medium text-slate-600 tabular-nums">
+                            {item.summary?.total} Users
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 truncate max-w-[180px]" title={(item as any).targetNames?.join(', ')}>
+                          {(item as any).targetNames?.join(', ')}
+                        </p>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 h-7 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center text-xs font-semibold text-slate-700 shrink-0">
+                          {item.reviewer?.displayName?.charAt(0)}
+                        </div>
+                        <span className="text-sm text-slate-700">{item.reviewer?.displayName}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
+                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          {formatDate(item.dueDate)}
+                        </div>
+                        <span className={cn(
+                          "px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border block w-fit",
+                          getStatusColor(item.dueDate, item.summary)
+                        )}>
+                          {item.summary && item.summary.notStarted === 0 && item.summary.inProcess === 0
+                            ? 'Completed'
+                            : new Date(item.dueDate) < new Date()
+                              ? 'Expired'
+                              : 'Active'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => handleViewProgress(item)}
+                          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-primary transition-colors"
+                          title="View Progress"
+                          aria-label={`View progress for ${item.template?.name || 'assignment'}`}
+                        >
+                          <BarChart3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            const url = `${window.location.origin}/portal/${item.id}`;
+                            navigator.clipboard.writeText(url);
+                            toast.success('Assessment link copied to clipboard!');
+                          }}
+                          className="p-2 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-primary transition-colors"
+                          title="Copy Link"
+                          aria-label={`Copy assessment link for ${item.template?.name || 'assignment'}`}
+                        >
+                          <LinkIcon className="w-4 h-4" />
+                        </button>
+                        {canManageAssignments && (
+                          <button
+                            onClick={() => setDeleteConfirmId(item.id)}
+                            className="p-2 hover:bg-rose-50 rounded-lg text-slate-500 hover:text-rose-600 transition-colors"
+                            title="Delete"
+                            aria-label={`Delete assignment ${item.template?.name || ''}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -449,207 +476,219 @@ export default function AssignmentList() {
       {/* Progress Modal */}
       <AnimatePresence>
         {selectedAssignment && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assignment-progress-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-card border rounded-2xl shadow-xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.15 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
             >
-              <div className="p-6 border-b flex items-center justify-between bg-muted/30">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-                    <BarChart3 className="w-6 h-6" />
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center text-primary shrink-0">
+                    <BarChart3 className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-xl font-bold">{selectedAssignment.template?.name}</h3>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 id="assignment-progress-title" className="text-lg font-semibold text-slate-900">{selectedAssignment.template?.name}</h3>
                       {formatQuestionnaireVersion(selectedAssignment.template?.version) && (
-                        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-mono font-bold">
+                        <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20 text-xs font-mono font-semibold">
                           {formatQuestionnaireVersion(selectedAssignment.template?.version)}
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-muted-foreground">Detailed Assignment Progress & Status</p>
+                    <p className="text-xs text-slate-600 mt-0.5">Detailed Assignment Progress &amp; Status</p>
                   </div>
                 </div>
-                <button 
+                <button
                   onClick={() => setSelectedAssignment(null)}
-                  className="p-2 hover:bg-accent rounded-full transition-colors"
+                  aria-label="Close progress modal"
+                  className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto p-6">
                 {loadingProgress ? (
-                  <div className="flex flex-col items-center justify-center py-20 gap-4">
-                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
-                    <p className="text-muted-foreground font-medium">Loading progress data...</p>
+                  <div className="flex flex-col items-center justify-center py-20 gap-3">
+                    <Loader2 className="w-7 h-7 text-primary animate-spin" />
+                    <p className="text-sm text-slate-600 font-medium">Loading progress data...</p>
                   </div>
                 ) : (
-                  <div className="space-y-8">
+                  <div className="space-y-6">
                     {/* Summary Cards */}
-                    <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-                      <div className="bg-muted/30 p-4 rounded-xl border">
-                        <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Total Assigned</p>
-                        <p className="text-2xl font-bold">{progressData.length}</p>
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Total Assigned</p>
+                        <p className="text-2xl font-semibold text-slate-900 tabular-nums">{progressData.length}</p>
                       </div>
-                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
-                        <p className="text-xs font-bold uppercase text-slate-600 mb-1">Not Started</p>
-                        <p className="text-2xl font-bold text-slate-700">
+                      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1">Not Started</p>
+                        <p className="text-2xl font-semibold text-slate-800 tabular-nums">
                           {progressData.filter(p => p.status === 'in-process' && !p.submission).length}
                         </p>
                       </div>
-                      <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                        <p className="text-xs font-bold uppercase text-blue-600 mb-1">In Process</p>
-                        <p className="text-2xl font-bold text-blue-700">
+                      <div className="bg-blue-50/70 p-4 rounded-xl border border-blue-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 mb-1">In Process</p>
+                        <p className="text-2xl font-semibold text-blue-800 tabular-nums">
                           {progressData.filter(p => p.status === 'in-process' && p.submission?.status === 'in_progress').length}
                         </p>
                       </div>
-                      <div className="bg-amber-50 p-4 rounded-xl border border-amber-100">
-                        <p className="text-xs font-bold uppercase text-amber-600 mb-1">Review Required</p>
-                        <p className="text-2xl font-bold text-amber-700">
+                      <div className="bg-amber-50/70 p-4 rounded-xl border border-amber-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700 mb-1">Review Required</p>
+                        <p className="text-2xl font-semibold text-amber-800 tabular-nums">
                           {progressData.filter(p => p.status === 'review-required').length}
                         </p>
                       </div>
-                      <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
-                        <p className="text-xs font-bold uppercase text-emerald-600 mb-1">Completed</p>
-                        <p className="text-2xl font-bold text-emerald-700">
+                      <div className="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 mb-1">Completed</p>
+                        <p className="text-2xl font-semibold text-emerald-800 tabular-nums">
                           {progressData.filter(p => p.status === 'completed').length}
                         </p>
                       </div>
-                      <div className="bg-rose-50 p-4 rounded-xl border border-rose-100">
-                        <p className="text-xs font-bold uppercase text-rose-600 mb-1">Re-assessment Required</p>
-                        <p className="text-2xl font-bold text-rose-700">
+                      <div className="bg-rose-50/70 p-4 rounded-xl border border-rose-200">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 mb-1">Re-assessment</p>
+                        <p className="text-2xl font-semibold text-rose-800 tabular-nums">
                           {progressData.filter(p => p.status === 'retest-required').length}
                         </p>
                       </div>
                     </div>
 
                     {/* Detailed Table */}
-                    <div className="border rounded-xl overflow-hidden">
-                      <table className="w-full text-left">
-                        <thead>
-                          <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                            <th className="px-6 py-4 font-semibold">S.No</th>
-                            <th className="px-6 py-4 font-semibold">Employee</th>
-                            <th className="px-6 py-4 font-semibold">Current Status</th>
-                            <th className="px-6 py-4 font-semibold">Timeline</th>
-                            <th className="px-6 py-4 font-semibold">Result</th>
-                            <th className="px-6 py-4 font-semibold text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                          {progressData.map((item, index) => (
-                            <tr key={item.user.uid} className="hover:bg-accent/50 transition-colors">
-                              <td className="px-6 py-4 text-sm font-medium">
-                                {index + 1}
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center text-[10px] font-bold">
-                                    {item.user.displayName?.charAt(0)}
-                                  </div>
-                                  <div>
-                                    <p className="text-sm font-medium">{item.user.displayName}</p>
-                                    <p className="text-xs text-muted-foreground">{(item.user as any).departmentName}</p>
-                                  </div>
-                                </div>
-                              </td>
-                              <td className="px-6 py-4">
-                                <span className={cn(
-                                  "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 w-fit",
-                                  item.status === 'in-process' ? "bg-blue-100 text-blue-700" :
-                                  item.status === 'review-required' ? "bg-amber-100 text-amber-700" :
-                                  item.status === 'completed' ? "bg-emerald-100 text-emerald-700" :
-                                  "bg-rose-100 text-rose-700"
-                                )}>
-                                  {item.status === 'in-process' && <Clock className="w-3 h-3" />}
-                                  {item.status === 'review-required' && <AlertCircle className="w-3 h-3" />}
-                                  {item.status === 'completed' && <CheckCircle2 className="w-3 h-3" />}
-                                  {item.status === 'retest-required' && <RotateCcw className="w-3 h-3" />}
-                                  {item.status.replace('-', ' ')}
-                                </span>
-                              </td>
-                              <td className="px-6 py-4">
-                                <div className="space-y-2">
-                                  <div className="flex items-center gap-2 text-xs">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                    <span className="text-muted-foreground">Assigned:</span>
-                                    <span className="font-medium">{formatDateTime(selectedAssignment.createdAt)}</span>
-                                  </div>
-                                  {item.submission && (
-                                    <div className="flex items-center gap-2 text-xs">
-                                      <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                      <span className="text-muted-foreground">
-                                        {item.submission.status === 'in_progress' ? 'Started:' : 'Submitted:'}
-                                      </span>
-                                      <span className="font-medium">{formatDateTime(item.submission.submittedAt)}</span>
-                                    </div>
-                                  )}
-                                  {item.evaluation && (
-                                    <div className="flex items-center gap-2 text-xs">
-                                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                      <span className="text-muted-foreground">Reviewed:</span>
-                                      <span className="font-medium">{formatDateTime(item.evaluation.reviewedAt)}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="px-6 py-4">
-                                {item.evaluation ? (
-                                  <div className="flex items-center gap-2">
-                                    <span className={cn(
-                                      "text-sm font-bold",
-                                      item.evaluation.result === 'pass' ? "text-emerald-600" : "text-rose-600"
-                                    )}>
-                                      {item.evaluation.result.toUpperCase()}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      ({item.evaluation.finalScore.toFixed(1)}%)
-                                    </span>
-                                  </div>
-                                ) : item.submission?.status === 'in_progress' ? (
-                                  <div className="flex flex-col gap-1">
-                                    <div className="w-full bg-muted rounded-full h-1.5">
-                                      <div 
-                                        className="bg-blue-500 h-1.5 rounded-full transition-all" 
-                                        style={{ width: `${(Object.keys(item.submission.answers || {}).length / (selectedAssignment.template?.questions?.length || 1)) * 100}%` }}
-                                      />
-                                    </div>
-                                    <span className="text-[10px] text-muted-foreground">
-                                      {Object.keys(item.submission.answers || {}).length} / {selectedAssignment.template?.questions?.length} Answered
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <span className="text-sm text-muted-foreground">-</span>
-                                )}
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                {item.submission?.status === 'in_progress' && (
-                                  <button 
-                                    onClick={() => setViewingInProgress(item.submission || null)}
-                                    className="p-2 hover:bg-accent rounded-lg text-primary transition-colors"
-                                    title="Check Current Progress"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                )}
-                              </td>
+                    <div className="border border-slate-200 rounded-xl overflow-hidden">
+                      <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
+                        <table className="w-full text-left border-collapse">
+                          <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+                            <tr className="text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                              <th className="px-5 py-3.5">S.No</th>
+                              <th className="px-5 py-3.5">Employee</th>
+                              <th className="px-5 py-3.5">Current Status</th>
+                              <th className="px-5 py-3.5">Timeline</th>
+                              <th className="px-5 py-3.5">Result</th>
+                              <th className="px-5 py-3.5 text-right">Action</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {progressData.map((item, index) => (
+                              <tr key={item.user.uid} className="hover:bg-slate-50/80 transition-colors">
+                                <td className="px-5 py-3.5 text-sm font-medium text-slate-600 tabular-nums">
+                                  {index + 1}
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-8 h-8 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center text-xs font-semibold text-slate-700 shrink-0">
+                                      {item.user.displayName?.charAt(0)}
+                                    </div>
+                                    <div>
+                                      <p className="text-sm font-medium text-slate-900">{item.user.displayName}</p>
+                                      <p className="text-xs text-slate-500">{(item.user as any).departmentName}</p>
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <span className={cn(
+                                    "px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider border inline-flex items-center gap-1.5 w-fit",
+                                    item.status === 'in-process' ? "bg-blue-50 text-blue-700 border-blue-200" :
+                                    item.status === 'review-required' ? "bg-amber-50 text-amber-700 border-amber-200" :
+                                    item.status === 'completed' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                                    "bg-rose-50 text-rose-700 border-rose-200"
+                                  )}>
+                                    {item.status === 'in-process' && <Clock className="w-3 h-3" />}
+                                    {item.status === 'review-required' && <AlertCircle className="w-3 h-3" />}
+                                    {item.status === 'completed' && <CheckCircle2 className="w-3 h-3" />}
+                                    {item.status === 'retest-required' && <RotateCcw className="w-3 h-3" />}
+                                    {item.status.replace('-', ' ')}
+                                  </span>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center gap-2 text-xs">
+                                      <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                                      <span className="text-slate-500">Assigned:</span>
+                                      <span className="font-medium text-slate-800 tabular-nums">{formatDateTime(selectedAssignment.createdAt)}</span>
+                                    </div>
+                                    {item.submission && (
+                                      <div className="flex items-center gap-2 text-xs">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                                        <span className="text-slate-500">
+                                          {item.submission.status === 'in_progress' ? 'Started:' : 'Submitted:'}
+                                        </span>
+                                        <span className="font-medium text-slate-800 tabular-nums">{formatDateTime(item.submission.submittedAt)}</span>
+                                      </div>
+                                    )}
+                                    {item.evaluation && (
+                                      <div className="flex items-center gap-2 text-xs">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                        <span className="text-slate-500">Reviewed:</span>
+                                        <span className="font-medium text-slate-800 tabular-nums">{formatDateTime(item.evaluation.reviewedAt)}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="px-5 py-3.5">
+                                  {item.evaluation ? (
+                                    <div className="flex items-center gap-2">
+                                      <span className={cn(
+                                        "text-xs font-semibold px-2 py-0.5 rounded-full border",
+                                        item.evaluation.result === 'pass'
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : "bg-rose-50 text-rose-700 border-rose-200"
+                                      )}>
+                                        {item.evaluation.result.toUpperCase()}
+                                      </span>
+                                      <span className="text-xs text-slate-600 font-medium tabular-nums">
+                                        ({item.evaluation.finalScore.toFixed(1)}%)
+                                      </span>
+                                    </div>
+                                  ) : item.submission?.status === 'in_progress' ? (
+                                    <div className="flex flex-col gap-1 min-w-[120px]">
+                                      <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                        <div
+                                          className="bg-primary h-1.5 rounded-full transition-all"
+                                          style={{ width: `${(Object.keys(item.submission.answers || {}).length / (selectedAssignment.template?.questions?.length || 1)) * 100}%` }}
+                                        />
+                                      </div>
+                                      <span className="text-[11px] text-slate-500 tabular-nums">
+                                        {Object.keys(item.submission.answers || {}).length} / {selectedAssignment.template?.questions?.length} Answered
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-sm text-slate-400">-</span>
+                                  )}
+                                </td>
+                                <td className="px-5 py-3.5 text-right">
+                                  {item.submission?.status === 'in_progress' && (
+                                    <button
+                                      onClick={() => setViewingInProgress(item.submission || null)}
+                                      className="p-2 hover:bg-slate-100 rounded-lg text-primary transition-colors"
+                                      title="Check Current Progress"
+                                      aria-label={`Check current progress for ${item.user.displayName}`}
+                                    >
+                                      <Eye className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 )}
               </div>
 
-              <div className="p-6 border-t bg-muted/30 flex justify-end">
-                <button 
+              <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex justify-end">
+                <button
                   onClick={() => setSelectedAssignment(null)}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-opacity"
+                  className="px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
                 >
                   Close
                 </button>
@@ -662,66 +701,73 @@ export default function AssignmentList() {
       {/* In Progress Details Modal */}
       <AnimatePresence>
         {viewingInProgress && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="in-progress-modal-title"
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-card border rounded-2xl shadow-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.15 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col"
             >
-              <div className="p-6 border-b flex items-center justify-between bg-blue-50/50">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600">
+              <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-center text-blue-600 shrink-0">
                     <Clock className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold">Current Progress Check</h3>
-                    <p className="text-xs text-muted-foreground">Viewing real-time answers for this employee</p>
+                    <h3 id="in-progress-modal-title" className="text-base font-semibold text-slate-900">Current Progress Check</h3>
+                    <p className="text-xs text-slate-600">Viewing real-time answers for this employee</p>
                   </div>
                 </div>
-                <button 
+                <button
                   onClick={() => setViewingInProgress(null)}
-                  className="p-2 hover:bg-accent rounded-full transition-colors"
+                  aria-label="Close current progress modal"
+                  className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-200/60 rounded-lg transition-colors"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="flex-1 overflow-y-auto p-6 space-y-6">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-muted/30 rounded-xl border">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Time Remaining</p>
-                    <p className="text-xl font-bold text-blue-600">
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Time Remaining</p>
+                    <p className="text-xl font-semibold text-blue-700 font-mono tabular-nums">
                       {Math.floor((viewingInProgress.timeLeft || 0) / 60)}:{(viewingInProgress.timeLeft || 0) % 60 < 10 ? '0' : ''}{(viewingInProgress.timeLeft || 0) % 60}
                     </p>
                   </div>
-                  <div className="p-4 bg-muted/30 rounded-xl border">
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground mb-1">Questions Answered</p>
-                    <p className="text-xl font-bold text-emerald-600">
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Questions Answered</p>
+                    <p className="text-xl font-semibold text-emerald-700 tabular-nums">
                       {Object.keys(viewingInProgress.answers || {}).length} / {selectedAssignment.template?.questions?.length}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <h4 className="text-sm font-bold border-b pb-2">Current Answers</h4>
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold text-slate-900 border-b border-slate-200 pb-2">Current Answers</h4>
                   {selectedAssignment.template?.questions.map((q: any, idx: number) => (
-                    <div key={q.id} className="p-4 bg-muted/20 rounded-xl border border-transparent hover:border-accent transition-all">
+                    <div key={q.id} className="p-4 bg-slate-50/70 rounded-xl border border-slate-200">
                       <div className="flex items-start gap-3">
-                        <span className="w-6 h-6 bg-accent rounded flex items-center justify-center text-xs font-bold shrink-0">
+                        <span className="w-6 h-6 bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs font-semibold text-slate-700 shrink-0 tabular-nums">
                           {idx + 1}
                         </span>
                         <div className="space-y-2 flex-1">
-                          <p className="text-sm font-medium">{q.text}</p>
-                          <div className="p-3 bg-background rounded-lg border text-sm">
+                          <p className="text-sm font-medium text-slate-900">{q.text}</p>
+                          <div className="p-3 bg-white rounded-lg border border-slate-200 text-sm">
                             {viewingInProgress.answers?.[q.id] ? (
-                              <span className="text-foreground">
-                                {Array.isArray(viewingInProgress.answers[q.id]) 
-                                  ? viewingInProgress.answers[q.id].join(', ') 
+                              <span className="text-slate-800">
+                                {Array.isArray(viewingInProgress.answers[q.id])
+                                  ? viewingInProgress.answers[q.id].join(', ')
                                   : String(viewingInProgress.answers[q.id])}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground italic">Not answered yet</span>
+                              <span className="text-slate-400 italic">Not answered yet</span>
                             )}
                           </div>
                         </div>
@@ -731,10 +777,10 @@ export default function AssignmentList() {
                 </div>
               </div>
 
-              <div className="p-6 border-t bg-muted/30 flex justify-end">
-                <button 
+              <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/80 flex justify-end">
+                <button
                   onClick={() => setViewingInProgress(null)}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-opacity"
+                  className="px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
                 >
                   Close
                 </button>
@@ -747,38 +793,44 @@ export default function AssignmentList() {
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
         {deleteConfirmId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-assign-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-card border rounded-2xl shadow-xl max-w-md w-full overflow-hidden"
+              exit={{ opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.15 }}
+              className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-md w-full overflow-hidden"
             >
               <div className="p-6">
-                <div className="flex items-center gap-4 text-destructive mb-4">
-                  <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
-                    <AlertCircle className="w-6 h-6" />
+                <div className="flex items-center gap-3.5 text-rose-600 mb-4">
+                  <div className="w-11 h-11 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+                    <AlertCircle className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold">Delete Assignment</h3>
-                    <p className="text-sm text-muted-foreground">This action cannot be undone.</p>
+                    <h3 id="delete-assign-title" className="text-base font-semibold text-slate-900">Delete Assignment</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">This action cannot be undone.</p>
                   </div>
                 </div>
-                <p className="text-sm text-muted-foreground mb-6">
-                  Are you sure you want to delete the assignment for <span className="font-bold text-foreground">"{assignments.find(a => a.id === deleteConfirmId)?.template?.name}"</span>? 
+                <p className="text-sm text-slate-600 mb-6 leading-relaxed">
+                  Are you sure you want to delete the assignment for <span className="font-semibold text-slate-900">&ldquo;{assignments.find(a => a.id === deleteConfirmId)?.template?.name}&rdquo;</span>?{' '}
                   This will remove access for all assigned users.
                 </p>
-                <div className="flex gap-3">
-                  <button 
+                <div className="flex justify-end gap-2.5">
+                  <button
                     onClick={() => setDeleteConfirmId(null)}
-                    className="flex-1 px-4 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                    className="px-4 h-10 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                     disabled={deleting}
                   >
                     Cancel
                   </button>
-                  <button 
+                  <button
                     onClick={() => handleDelete(deleteConfirmId)}
-                    className="flex-1 px-4 py-2 bg-destructive text-destructive-foreground rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                    className="px-4 h-10 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                     disabled={deleting}
                   >
                     {deleting ? (

@@ -256,12 +256,12 @@ export default function BrandingSettings() {
 
   if (!canManageBranding) {
     return (
-      <div className="max-w-lg mx-auto py-16 text-center space-y-4">
-        <div className="w-16 h-16 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mx-auto">
-          <ShieldCheck className="w-8 h-8" />
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs max-w-lg mx-auto my-12 p-8 text-center space-y-3">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+          <ShieldCheck className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold">Access Restricted</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-slate-900">Access Restricted</h2>
+        <p className="text-sm text-slate-500">
           You do not have permission to view or modify application branding settings.
         </p>
       </div>
@@ -269,38 +269,40 @@ export default function BrandingSettings() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Application Branding</h1>
-        <p className="text-muted-foreground mt-1">Customize the application name, logo, and visual identity.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Application Branding</h1>
+        <p className="text-sm text-slate-500 mt-1">Customize the application name, logo, and visual identity.</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-6">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
             <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Type className="w-4 h-4" />
+              <div className="space-y-1.5">
+                <label htmlFor="branding-app-name" className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                  <Type className="w-4 h-4 text-slate-400" />
                   Application Name
                 </label>
                 <input 
+                  id="branding-app-name"
                   type="text"
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={settings.appName}
                   onChange={(e) => setSettings({ ...settings, appName: e.target.value })}
                   placeholder="e.g. AssessPro Enterprise"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Layout className="w-4 h-4" />
+              <div className="space-y-1.5">
+                <label htmlFor="branding-company-name" className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                  <Layout className="w-4 h-4 text-slate-400" />
                   Company Name
                 </label>
                 <input 
+                  id="branding-company-name"
                   type="text"
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                   value={settings.companyName}
                   onChange={(e) => setSettings({ ...settings, companyName: e.target.value })}
                   placeholder="e.g. Acme Corporation"
@@ -308,15 +310,16 @@ export default function BrandingSettings() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <ImageIcon className="w-4 h-4" />
+                <label htmlFor="branding-logo-url" className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-slate-400" />
                   Logo
                 </label>
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                   <div className="flex flex-col sm:flex-row gap-2">
                     <input 
+                      id="branding-logo-url"
                       type="text"
-                      className="flex-1 px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 text-xs sm:text-sm font-mono"
+                      className="flex-1 h-10 px-3 bg-white border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-xs sm:text-sm font-mono text-slate-800 placeholder:text-slate-400"
                       value={settings.logoUrl}
                       onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
                       placeholder="https://example.com/logo.png or upload below"
@@ -326,7 +329,7 @@ export default function BrandingSettings() {
                         type="button"
                         onClick={handleSaveLogoUrl}
                         disabled={savingLogo || uploading}
-                        className="px-3 py-2 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 shrink-0 flex items-center gap-1.5"
+                        className="h-10 px-3 bg-primary text-primary-foreground text-xs font-medium rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0 flex items-center gap-1.5"
                         title="Apply and save this logo URL"
                       >
                         {savingLogo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
@@ -339,7 +342,7 @@ export default function BrandingSettings() {
                           await updateBranding({ logoUrl: '/logo.svg' });
                           toast.success('Logo reset to default logo');
                         }}
-                        className="px-3 py-2 bg-muted hover:bg-accent text-xs font-semibold rounded-lg border transition-colors shrink-0"
+                        className="h-10 px-3 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 rounded-lg border border-slate-200 transition-colors shrink-0"
                         title="Reset to the default AssessPro SVG logo"
                       >
                         Default
@@ -352,7 +355,7 @@ export default function BrandingSettings() {
                             await updateBranding({ logoUrl: '' });
                             toast.success('Logo removed');
                           }}
-                          className="px-3 py-2 text-destructive hover:bg-destructive/10 text-xs font-semibold rounded-lg border border-destructive/20 transition-colors shrink-0"
+                          className="h-10 px-3 text-rose-600 hover:bg-rose-50 text-xs font-medium rounded-lg border border-rose-200 transition-colors shrink-0"
                           title="Remove logo and use default shield icon"
                         >
                           Remove
@@ -361,13 +364,13 @@ export default function BrandingSettings() {
                     </div>
                   </div>
                   <div className="relative">
-                    <label className={`flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed rounded-xl cursor-pointer hover:bg-accent transition-all group ${uploading ? 'opacity-70 pointer-events-none' : ''}`}>
+                    <label className={`flex items-center justify-center gap-2 px-4 py-3.5 border-2 border-dashed border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors group ${uploading ? 'opacity-70 pointer-events-none' : ''}`}>
                       {uploading ? (
                         <Loader2 className="w-5 h-5 animate-spin text-primary" />
                       ) : (
-                        <ImageIcon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                        <ImageIcon className="w-5 h-5 text-slate-400 group-hover:text-primary transition-colors" />
                       )}
-                      <span className="text-sm font-medium">
+                      <span className="text-sm font-medium text-slate-700">
                         {uploading ? 'Processing & saving logo...' : 'Click to upload logo image (saves automatically)'}
                       </span>
                       <input 
@@ -380,23 +383,24 @@ export default function BrandingSettings() {
                     </label>
                   </div>
                 </div>
-                <p className="text-[10px] text-muted-foreground">Provide an image URL or upload an image file (PNG, JPG, SVG, WebP). Uploaded logos are automatically optimized and cached locally for this environment.</p>
+                <p className="text-xs text-slate-500">Provide an image URL or upload an image file (PNG, JPG, SVG, WebP). Uploaded logos are automatically optimized and cached locally for this environment.</p>
 
                 {/* Logo Restrictions Card */}
-                <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/20 space-y-3">
+                <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <SlidersHorizontal className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                        <span className="text-sm font-semibold text-foreground">Restrict Logo — Do Not Update Across Entire App</span>
+                        <SlidersHorizontal className="w-4 h-4 text-amber-600" />
+                        <span className="text-sm font-semibold text-slate-900">Restrict Logo — Do Not Update Across Entire App</span>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
+                      <p className="text-xs text-slate-600 leading-relaxed">
                         When enabled, the custom uploaded logo will NOT overwrite native icons and headers across the rest of the application.
                       </p>
                     </div>
                     <label className="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
                       <input
                         type="checkbox"
+                        aria-label="Restrict logo across entire app"
                         checked={settings.restrictAcrossApp}
                         onChange={async (e) => {
                           const val = e.target.checked;
@@ -410,22 +414,22 @@ export default function BrandingSettings() {
                         }}
                         className="sr-only peer"
                       />
-                      <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
+                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600"></div>
                     </label>
                   </div>
 
                   {settings.restrictAcrossApp ? (
-                    <div className="pt-3 border-t border-amber-500/20 space-y-2">
+                    <div className="pt-3 border-t border-amber-200 space-y-2">
                       <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                        <p className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
                           Selectively Allow Logo in Designated Areas:
                         </p>
-                        <span className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold px-2 py-0.5 rounded-md">
+                        <span className="text-[11px] bg-amber-100 border border-amber-200 text-amber-800 font-semibold px-2 py-0.5 rounded-full">
                           App-Wide Sync Restricted
                         </span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs pt-1">
-                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-background border cursor-pointer hover:bg-muted/30 transition-colors">
+                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors">
                           <input
                             type="checkbox"
                             checked={settings.logoPlacement.applyToNav}
@@ -433,15 +437,15 @@ export default function BrandingSettings() {
                               ...settings,
                               logoPlacement: { ...settings.logoPlacement, applyToNav: e.target.checked }
                             })}
-                            className="rounded border-gray-300 text-primary focus:ring-primary/20"
+                            className="rounded border-slate-300 text-primary focus:ring-primary/20"
                           />
                           <div>
-                            <span className="font-semibold block">Sidebar & Navigation</span>
-                            <span className="text-[10px] text-muted-foreground">Keep unchecked for clean native logo</span>
+                            <span className="font-semibold text-slate-900 block">Sidebar & Navigation</span>
+                            <span className="text-[11px] text-slate-500">Keep unchecked for clean native logo</span>
                           </div>
                         </label>
 
-                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-background border cursor-pointer hover:bg-muted/30 transition-colors">
+                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors">
                           <input
                             type="checkbox"
                             checked={settings.logoPlacement.applyToLogin}
@@ -449,15 +453,15 @@ export default function BrandingSettings() {
                               ...settings,
                               logoPlacement: { ...settings.logoPlacement, applyToLogin: e.target.checked }
                             })}
-                            className="rounded border-gray-300 text-primary focus:ring-primary/20"
+                            className="rounded border-slate-300 text-primary focus:ring-primary/20"
                           />
                           <div>
-                            <span className="font-semibold block">Login Portal</span>
-                            <span className="text-[10px] text-muted-foreground">Sign-in page branding</span>
+                            <span className="font-semibold text-slate-900 block">Login Portal</span>
+                            <span className="text-[11px] text-slate-500">Sign-in page branding</span>
                           </div>
                         </label>
 
-                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-background border cursor-pointer hover:bg-muted/30 transition-colors">
+                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors">
                           <input
                             type="checkbox"
                             checked={settings.logoPlacement.applyToPortal}
@@ -465,15 +469,15 @@ export default function BrandingSettings() {
                               ...settings,
                               logoPlacement: { ...settings.logoPlacement, applyToPortal: e.target.checked }
                             })}
-                            className="rounded border-gray-300 text-primary focus:ring-primary/20"
+                            className="rounded border-slate-300 text-primary focus:ring-primary/20"
                           />
                           <div>
-                            <span className="font-semibold block">Candidate Portal</span>
-                            <span className="text-[10px] text-muted-foreground">Assessment test runner</span>
+                            <span className="font-semibold text-slate-900 block">Candidate Portal</span>
+                            <span className="text-[11px] text-slate-500">Assessment test runner</span>
                           </div>
                         </label>
 
-                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-background border cursor-pointer hover:bg-muted/30 transition-colors">
+                        <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-slate-50 transition-colors">
                           <input
                             type="checkbox"
                             checked={settings.logoPlacement.applyToReports}
@@ -481,17 +485,17 @@ export default function BrandingSettings() {
                               ...settings,
                               logoPlacement: { ...settings.logoPlacement, applyToReports: e.target.checked }
                             })}
-                            className="rounded border-gray-300 text-primary focus:ring-primary/20"
+                            className="rounded border-slate-300 text-primary focus:ring-primary/20"
                           />
                           <div>
-                            <span className="font-semibold block">PDF Reports & Registers</span>
-                            <span className="text-[10px] text-muted-foreground">Official document exports</span>
+                            <span className="font-semibold text-slate-900 block">PDF Reports & Registers</span>
+                            <span className="text-[11px] text-slate-500">Official document exports</span>
                           </div>
                         </label>
                       </div>
                     </div>
                   ) : (
-                    <div className="text-xs text-muted-foreground pt-1 flex items-center gap-1.5">
+                    <div className="text-xs text-slate-600 pt-1 flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
                       <span>Restrictions off: Custom logo is applied globally across all screens and portals.</span>
                     </div>
@@ -499,21 +503,23 @@ export default function BrandingSettings() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium flex items-center gap-2">
-                  <Layout className="w-4 h-4" />
+              <div className="space-y-1.5">
+                <label htmlFor="branding-primary-color" className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                  <Layout className="w-4 h-4 text-slate-400" />
                   Primary Theme Color
                 </label>
                 <div className="flex gap-3">
                   <input 
                     type="color"
-                    className="w-12 h-10 p-1 bg-background border rounded-lg cursor-pointer"
+                    aria-label="Primary theme color picker"
+                    className="w-12 h-10 p-1 bg-white border border-slate-200 rounded-lg cursor-pointer"
                     value={settings.primaryColor}
                     onChange={(e) => setSettings({ ...settings, primaryColor: e.target.value })}
                   />
                   <input 
+                    id="branding-primary-color"
                     type="text"
-                    className="flex-1 px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    className="flex-1 h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm font-mono text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
                     value={settings.primaryColor}
                     onChange={(e) => setSettings({ ...settings, primaryColor: e.target.value })}
                   />
@@ -521,11 +527,12 @@ export default function BrandingSettings() {
               </div>
             </div>
 
-            <div className="pt-4 border-t">
+            <div className="pt-4 border-t border-slate-200">
               <button 
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="flex items-center gap-2 px-6 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="h-10 flex items-center gap-2 px-5 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>Save Branding Settings</span>
@@ -534,16 +541,18 @@ export default function BrandingSettings() {
           </div>
 
           {/* Server & Environment Isolation Card */}
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-6 mt-8">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3 text-foreground">
-                <Server className="w-5 h-5 text-primary" />
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 text-slate-900">
+                <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0 mt-0.5">
+                  <Server className="w-4 h-4 text-primary" />
+                </div>
                 <div>
-                  <h2 className="text-xl font-bold">Server & Environment Isolation</h2>
-                  <p className="text-xs text-muted-foreground">Keep data, transactions, branding, and reports isolated to this hosting environment</p>
+                  <h2 className="text-lg font-semibold text-slate-900">Server &amp; Environment Isolation</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Keep data, transactions, branding, and reports isolated to this hosting environment</p>
                 </div>
               </div>
-              <span className={`px-2.5 py-1 text-xs font-semibold rounded-full border ${
+              <span className={`px-2.5 py-0.5 text-[11px] font-medium rounded-full border shrink-0 ${
                 envInfo.isProduction
                   ? 'bg-blue-50 text-blue-700 border-blue-200' 
                   : 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -552,89 +561,93 @@ export default function BrandingSettings() {
               </span>
             </div>
 
-            <div className="p-4 rounded-xl bg-muted/30 border space-y-2">
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Detected Host:</span>
-                <span className="font-mono font-medium">{envInfo.hostname}</span>
+                <span className="text-slate-500">Detected Host:</span>
+                <span className="font-mono font-medium text-slate-800">{envInfo.hostname}</span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Isolation Scope ID:</span>
-                <span className="font-mono font-bold text-primary">{envInfo.id}</span>
+                <span className="text-slate-500">Isolation Scope ID:</span>
+                <span className="font-mono font-semibold text-primary">{envInfo.id}</span>
               </div>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Data Separation:</span>
-                <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                <span className="text-slate-500">Data Separation:</span>
+                <span className="text-emerald-700 font-semibold flex items-center gap-1">
                   <Database className="w-3.5 h-3.5" /> Strictly Isolated
                 </span>
               </div>
             </div>
 
-            <p className="text-xs text-muted-foreground leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               When hosting this application across multiple separate servers or local laptops, updates to 
               branding, templates, transactions, and reports on this device will only sync within this specific environment. 
               They will never alter or overwrite data on your other server deployments.
             </p>
 
             {isAdmin && (
-              <div className="pt-3 border-t space-y-3">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
+              <div className="pt-4 border-t border-slate-200 space-y-2.5">
+                <label htmlFor="custom-env-scope-id" className="text-xs font-semibold text-slate-500 uppercase tracking-wider block">
                   Custom Environment / Client Scope ID
                 </label>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap sm:flex-nowrap gap-2">
                   <input
+                    id="custom-env-scope-id"
                     type="text"
                     value={customEnvId}
                     onChange={(e) => setCustomEnvId(e.target.value)}
                     placeholder="e.g. client_branch_a, local, production"
-                    className="flex-1 px-3 py-2 text-sm bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 font-mono"
+                    className="flex-1 h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono"
                   />
                   <button
+                    type="button"
                     onClick={handleUpdateEnv}
                     disabled={savingEnv || customEnvId === envInfo.id}
-                    className="px-4 py-2 bg-secondary text-secondary-foreground text-xs font-semibold rounded-lg hover:bg-secondary/80 disabled:opacity-50 transition-colors"
+                    className="h-10 px-4 bg-slate-100 text-slate-800 border border-slate-200 text-xs font-medium rounded-lg hover:bg-slate-200/70 disabled:opacity-50 transition-colors shrink-0"
                   >
                     {savingEnv ? 'Switching...' : 'Switch Scope'}
                   </button>
                   {customEnvId !== 'auto' && (
                     <button
+                      type="button"
                       onClick={() => {
                         environmentService.setEnvironmentId(null);
                         window.location.reload();
                       }}
-                      className="px-3 py-2 text-xs text-muted-foreground hover:text-foreground border rounded-lg transition-colors"
+                      className="h-10 px-3 text-xs text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors shrink-0"
                       title="Reset to automatic detection"
                     >
                       Reset to Auto
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  By default, the environment is automatically detected from the hostname (e.g. "local" for laptop localhost, or domain name for separate servers).
+                <p className="text-xs text-slate-500">
+                  By default, the environment is automatically detected from the hostname (e.g. &quot;local&quot; for laptop localhost, or domain name for separate servers).
                 </p>
               </div>
             )}
           </div>
 
           {isAdmin && (
-            <div className="bg-destructive/5 p-6 rounded-2xl border border-destructive/20 shadow-sm space-y-6 mt-8">
-              <div className="flex items-center gap-3 text-destructive">
-                <AlertTriangle className="w-6 h-6" />
-                <h2 className="text-xl font-bold">System Maintenance</h2>
+            <div className="bg-rose-50/70 p-6 rounded-xl border border-rose-200 shadow-xs space-y-5">
+              <div className="flex items-center gap-3 text-rose-700">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h2 className="text-lg font-semibold">System Maintenance</h2>
               </div>
               
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Reset Application Data</p>
-                <p className="text-xs text-muted-foreground">
+              <div className="space-y-1.5">
+                <p className="text-sm font-semibold text-slate-900">Reset Application Data</p>
+                <p className="text-xs text-slate-600 leading-relaxed">
                   Deleting all transactional data will reset all counters to zero. This includes all submissions, appraisals, evaluations, assignments, audit logs, and notifications. 
-                  <span className="font-bold block mt-1">Templates, Users, Departments, and Roles will not be affected.</span>
+                  <span className="font-semibold text-slate-900 block mt-1">Templates, Users, Departments, and Roles will not be affected.</span>
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-destructive/10">
+              <div className="pt-4 border-t border-rose-200">
                 <button 
+                  type="button"
                   onClick={() => setShowResetModal(true)}
                   disabled={resetting}
-                  className="flex items-center gap-2 px-6 py-2 bg-destructive text-destructive-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="h-10 flex items-center gap-2 px-5 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors disabled:opacity-50"
                 >
                   {resetting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                   <span>Reset All Transactional Data</span>
@@ -645,44 +658,44 @@ export default function BrandingSettings() {
         </div>
 
         <div className="space-y-6">
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm uppercase tracking-wider text-muted-foreground">Preview</h3>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-xs uppercase tracking-wider text-slate-500">Preview</h3>
+              <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
                 settings.restrictAcrossApp 
-                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                  : 'bg-blue-100 text-blue-800 border border-blue-200'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-blue-50 text-blue-700 border-blue-200'
               }`}>
                 {settings.restrictAcrossApp ? 'Restricted (Not Across Entire App)' : 'App-Wide'}
               </span>
             </div>
             
-            <div className="space-y-6">
-              <div className="p-4 border rounded-xl bg-background flex items-center justify-between gap-3">
+            <div className="space-y-4">
+              <div className="p-4 border border-slate-200 rounded-xl bg-slate-50/50 flex items-center justify-between gap-3">
                 <BrandLogo 
                   size="md" 
                   showAppName 
                   customLogoUrl={settings.logoUrl} 
                   customAppName={settings.appName}
-                  appNameClassName="text-base font-bold"
+                  appNameClassName="text-base font-semibold text-slate-900"
                   area="preview"
                 />
               </div>
 
-              <div className="p-4 border rounded-xl bg-background space-y-3">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Header / Banner View</p>
-                <div className="p-4 rounded-xl border flex items-center gap-4 bg-muted/20">
+              <div className="p-4 border border-slate-200 rounded-xl bg-white space-y-3">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Header / Banner View</p>
+                <div className="p-3.5 rounded-lg border border-slate-200 flex items-center gap-3.5 bg-slate-50/60">
                   <BrandLogo 
                     size="lg" 
                     customLogoUrl={settings.logoUrl} 
                     customAppName={settings.appName}
                     area="preview"
                   />
-                  <div>
-                    <h4 className="text-base font-bold text-foreground leading-tight">
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-semibold text-slate-900 leading-tight truncate">
                       {settings.appName || 'AssessPro'}
                     </h4>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-slate-500 truncate mt-0.5">
                       {settings.companyName || 'Enterprise Performance & Compliance'}
                     </p>
                   </div>
@@ -690,24 +703,24 @@ export default function BrandingSettings() {
               </div>
 
               {settings.restrictAcrossApp && (
-                <div className="p-3 bg-muted/40 rounded-xl border text-xs space-y-2">
-                  <p className="font-semibold text-muted-foreground">Active Placement Rule:</p>
-                  <ul className="space-y-1 text-[11px]">
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
+                  <p className="font-semibold text-slate-600">Active Placement Rule:</p>
+                  <ul className="space-y-1.5 text-[11px] text-slate-700">
                     <li className="flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToNav ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
+                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToNav ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                       <span>Sidebar Navigation: {settings.logoPlacement.applyToNav ? 'Custom Logo' : 'Native Default (Shield)'}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToLogin ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
+                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToLogin ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                       <span>Login Portal: {settings.logoPlacement.applyToLogin ? 'Custom Logo' : 'Native Default (Shield)'}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToPortal ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
+                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToPortal ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                       <span>Assessment Portal: {settings.logoPlacement.applyToPortal ? 'Custom Logo' : 'Native Default (Shield)'}</span>
                     </li>
                     <li className="flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToReports ? 'bg-emerald-500' : 'bg-muted-foreground/40'}`} />
-                      <span>PDF Reports & Registers: {settings.logoPlacement.applyToReports ? 'Custom Logo' : 'Native Default'}</span>
+                      <span className={`w-2 h-2 rounded-full ${settings.logoPlacement.applyToReports ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                      <span>PDF Reports &amp; Registers: {settings.logoPlacement.applyToReports ? 'Custom Logo' : 'Native Default'}</span>
                     </li>
                   </ul>
                 </div>
@@ -715,34 +728,39 @@ export default function BrandingSettings() {
             </div>
           </div>
 
-          <div className="p-4 bg-muted/60 border rounded-xl text-xs space-y-2">
-            <p className="font-bold text-foreground flex items-center gap-1.5">
+          <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-2">
+            <p className="font-semibold text-slate-900 flex items-center gap-1.5">
               <Server className="w-3.5 h-3.5 text-primary" />
-              Environment & App Scope:
+              Environment &amp; App Scope:
             </p>
-            <p className="text-muted-foreground">
-              Branding changes are isolated to this environment (<strong>{envInfo.name}</strong>). With app-wide restriction enabled, your uploaded logo will not replace interface elements across the whole platform.
+            <p className="text-slate-600 leading-relaxed">
+              Branding changes are isolated to this environment (<strong className="text-slate-900">{envInfo.name}</strong>). With app-wide restriction enabled, your uploaded logo will not replace interface elements across the whole platform.
             </p>
           </div>
         </div>
       </div>
       {/* Reset Data Confirmation Modal */}
       {showResetModal && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border border-destructive/20 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center gap-3 text-destructive">
-              <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="text-lg font-bold">Confirm Transactional Data Reset</h3>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-data-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-rose-200 shadow-xl p-6 space-y-4">
+            <div className="flex items-center gap-3 text-rose-600">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <h3 id="reset-data-modal-title" className="text-lg font-semibold text-slate-900">Confirm Transactional Data Reset</h3>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-slate-600 leading-relaxed">
               Are you absolutely sure? This will delete all submissions, appraisals, evaluations, assignments, training registers, and logs. This action cannot be undone.
             </p>
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={resetting}
                 onClick={() => setShowResetModal(false)}
-                className="px-4 py-2 border rounded-lg text-sm font-medium hover:bg-accent"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
@@ -750,7 +768,7 @@ export default function BrandingSettings() {
                 type="button"
                 disabled={resetting}
                 onClick={handleResetData}
-                className="px-4 py-2 bg-destructive text-destructive-foreground rounded-lg text-sm font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-2"
+                className="h-9 px-4 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors disabled:opacity-50 flex items-center gap-2"
               >
                 {resetting && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>Confirm Reset</span>

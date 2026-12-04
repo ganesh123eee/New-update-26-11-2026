@@ -508,12 +508,12 @@ export default function UserManagement() {
 
   if (!canManageUsers) {
     return (
-      <div className="max-w-lg mx-auto py-16 text-center space-y-4">
-        <div className="w-16 h-16 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mx-auto">
-          <Shield className="w-8 h-8" />
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs max-w-lg mx-auto my-12 p-8 text-center space-y-3">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+          <Shield className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold">Access Restricted</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-slate-900">Access Restricted</h2>
+        <p className="text-sm text-slate-500">
           You do not have permission to view or manage user accounts. Contact your administrator for access.
         </p>
       </div>
@@ -522,16 +522,17 @@ export default function UserManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">User Management</h1>
-          <p className="text-muted-foreground mt-1">Manage employee roles, departments, and access levels.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">User Management</h1>
+          <p className="text-sm text-slate-500 mt-1">Manage employee roles, departments, and access levels.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {(canManageUsers || canManageDepts) && (
             <button 
+              type="button"
               onClick={() => setIsDeptModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border rounded-lg font-medium hover:bg-accent transition-all"
+              className="h-10 flex items-center gap-2 px-4 bg-white border border-slate-200 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Add Department</span>
@@ -539,6 +540,7 @@ export default function UserManagement() {
           )}
           {canManageUsers && (
             <button 
+              type="button"
               onClick={() => {
                 setEditingUser(null);
                 setNewUser({
@@ -553,7 +555,7 @@ export default function UserManagement() {
                 });
                 setIsModalOpen(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-all"
+              className="h-10 flex items-center gap-2 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
             >
               <UserPlus className="w-4 h-4" />
               <span>Add User</span>
@@ -564,58 +566,71 @@ export default function UserManagement() {
 
       {/* Add/Edit User Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-xl font-bold">{editingUser ? 'Edit User' : 'Add New User'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between shrink-0">
+              <h2 id="user-modal-title" className="text-lg font-semibold text-slate-900">{editingUser ? 'Edit User' : 'Add New User'}</h2>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setIsModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleAddUser} className="p-6 space-y-4">
+            <form onSubmit={handleAddUser} className="p-6 space-y-4 overflow-y-auto">
               {error && (
-                <div className="p-3 bg-rose-100 text-rose-700 text-sm rounded-lg flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
+                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Full Name <span className="text-destructive">*</span></label>
+                <div className="space-y-1.5">
+                  <label htmlFor="user-display-name" className="text-sm font-medium text-slate-700">Full Name <span className="text-rose-600">*</span></label>
                   <input 
+                    id="user-display-name"
                     type="text" 
                     required
-                    className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     value={newUser.displayName}
                     onChange={(e) => setNewUser({...newUser, displayName: e.target.value})}
                     placeholder="e.g. John Doe"
                   />
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Employee ID</label>
+                <div className="space-y-1.5">
+                  <label htmlFor="user-employee-id" className="text-sm font-medium text-slate-700">Employee ID</label>
                   <input 
+                    id="user-employee-id"
                     type="text" 
-                    className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 font-mono text-sm"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono"
                     value={newUser.employeeId}
                     onChange={(e) => setNewUser({...newUser, employeeId: e.target.value})}
                     placeholder="e.g. EMP-001 or SYM-102"
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Email Address</label>
+              <div className="space-y-1.5">
+                <label htmlFor="user-email" className="text-sm font-medium text-slate-700">Email Address</label>
                 <input 
+                  id="user-email"
                   type="email" 
                   required
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   value={newUser.email}
                   onChange={(e) => setNewUser({...newUser, email: e.target.value})}
                   placeholder="e.g. john@company.com"
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-sm font-medium">Login Password</label>
+                  <label htmlFor="user-password" className="text-sm font-medium text-slate-700">Login Password</label>
                   <button 
                     type="button"
                     onClick={() => {
@@ -626,35 +641,37 @@ export default function UserManagement() {
                       }
                       setNewUser({...newUser, password: pass});
                     }}
-                    className="text-[10px] font-bold text-primary hover:underline"
+                    className="text-xs font-semibold text-primary hover:underline"
                   >
                     Generate Random
                   </button>
                 </div>
                 <input 
+                  id="user-password"
                   type="text" 
                   required={!editingUser}
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 font-mono"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono"
                   value={newUser.password || ''}
                   onChange={(e) => setNewUser({...newUser, password: e.target.value})}
                   placeholder="Set a password for the user"
                 />
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-xs text-slate-500">
                   This password will be sent to the user via email.
                 </p>
               </div>
-              <div className="space-y-3">
-                <label className="text-sm font-medium">Roles</label>
-                <div className="flex flex-wrap gap-2 mb-2">
+              <div className="space-y-2">
+                <label htmlFor="user-role-select" className="text-sm font-medium text-slate-700">Roles</label>
+                <div className="flex flex-wrap gap-1.5">
                   {(newUser.roles || []).map(roleId => {
                     const roleLabel = availableRoles.find(r => r.id === roleId)?.name || roleId;
                     return (
-                      <div key={roleId} className="flex items-center gap-1 bg-primary/10 text-primary px-2 py-1 rounded-md text-xs font-medium border border-primary/20">
+                      <div key={roleId} className="flex items-center gap-1 bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-medium border border-blue-200">
                         <span>{roleLabel}</span>
                         <button 
                           type="button"
+                          aria-label={`Remove role ${roleLabel}`}
                           onClick={() => setNewUser({ ...newUser, roles: (newUser.roles || []).filter(r => r !== roleId) })}
-                          className="hover:text-destructive transition-colors"
+                          className="hover:text-rose-600 transition-colors"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -663,7 +680,8 @@ export default function UserManagement() {
                   })}
                 </div>
                 <select 
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  id="user-role-select"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   value=""
                   onChange={(e) => {
                     const roleId = e.target.value as UserRole;
@@ -680,11 +698,12 @@ export default function UserManagement() {
                     ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Department</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="user-dept-select" className="text-sm font-medium text-slate-700">Department</label>
                   <select 
-                    className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    id="user-dept-select"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     value={newUser.departmentId}
                     onChange={(e) => setNewUser({...newUser, departmentId: e.target.value})}
                   >
@@ -694,29 +713,30 @@ export default function UserManagement() {
                     ))}
                   </select>
                 </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="user-designation" className="text-sm font-medium text-slate-700">Designation</label>
+                  <input 
+                    id="user-designation"
+                    type="text" 
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    value={newUser.designation}
+                    onChange={(e) => setNewUser({...newUser, designation: e.target.value})}
+                    placeholder="e.g. Senior Engineer"
+                  />
+                </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Designation</label>
-                <input 
-                  type="text" 
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
-                  value={newUser.designation}
-                  onChange={(e) => setNewUser({...newUser, designation: e.target.value})}
-                  placeholder="e.g. Senior Software Engineer"
-                />
-              </div>
-              <div className="pt-4 flex gap-3">
+              <div className="pt-3 border-t border-slate-200 flex gap-2.5">
                 <button 
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                  className="flex-1 h-10 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -735,47 +755,59 @@ export default function UserManagement() {
 
       {/* Add Department Modal */}
       {isDeptModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
-            <div className="p-6 border-b flex items-center justify-between">
-              <h2 className="text-xl font-bold">Add Department</h2>
-              <button onClick={() => setIsDeptModalOpen(false)} className="p-2 hover:bg-accent rounded-lg transition-colors">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-dept-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+              <h2 id="add-dept-modal-title" className="text-lg font-semibold text-slate-900">Add Department</h2>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setIsDeptModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleAddDept} className="p-6 space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Department Name</label>
+              <div className="space-y-1.5">
+                <label htmlFor="quick-dept-name" className="text-sm font-medium text-slate-700">Department Name</label>
                 <input 
+                  id="quick-dept-name"
                   type="text" 
                   required
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   value={newDept.name}
                   onChange={(e) => setNewDept({...newDept, name: e.target.value})}
                   placeholder="e.g. Engineering"
                 />
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Description</label>
+              <div className="space-y-1.5">
+                <label htmlFor="quick-dept-desc" className="text-sm font-medium text-slate-700">Description</label>
                 <textarea 
-                  className="w-full px-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[100px]"
+                  id="quick-dept-desc"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[100px]"
                   value={newDept.description}
                   onChange={(e) => setNewDept({...newDept, description: e.target.value})}
                   placeholder="Brief description of the department..."
                 />
               </div>
-              <div className="pt-4 flex gap-3">
+              <div className="pt-3 border-t border-slate-200 flex gap-2.5">
                 <button 
                   type="button"
                   onClick={() => setIsDeptModalOpen(false)}
-                  className="flex-1 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                  className="flex-1 h-10 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex-1 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {isSubmitting ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -789,56 +821,61 @@ export default function UserManagement() {
         </div>
       )}
 
-      <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-muted/30 flex items-center gap-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50/60 flex items-center gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input 
               type="text"
+              aria-label="Search users"
               placeholder="Search by name, email or employee ID..."
-              className="w-full pl-10 pr-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              className="w-full h-10 pl-9 pr-4 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="p-2 border rounded-lg hover:bg-accent transition-colors">
+          <button
+            type="button"
+            aria-label="Filter users"
+            className="h-10 w-10 inline-flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 transition-colors shrink-0"
+          >
             <Filter className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="px-6 py-4 font-semibold">S.No</th>
-                <th className="px-6 py-4 font-semibold">Employee</th>
-                <th className="px-6 py-4 font-semibold">Role</th>
-                <th className="px-6 py-4 font-semibold">Department</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-                <th className="px-6 py-4 font-semibold">Actions</th>
+        <div className="overflow-x-auto max-h-[68vh]">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+              <tr className="text-slate-500 text-xs uppercase tracking-wider">
+                <th className="px-6 py-3.5 font-semibold text-center w-16">S.No</th>
+                <th className="px-6 py-3.5 font-semibold">Employee</th>
+                <th className="px-6 py-3.5 font-semibold">Role</th>
+                <th className="px-6 py-3.5 font-semibold">Department</th>
+                <th className="px-6 py-3.5 font-semibold">Status</th>
+                <th className="px-6 py-3.5 font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-100">
               {filteredUsers.map((user, index) => (
-                <tr key={user.uid} className="hover:bg-accent/50 transition-colors group">
-                  <td className="px-6 py-4 text-sm font-medium text-center">
+                <tr key={user.uid} className="hover:bg-slate-50/80 transition-colors group">
+                  <td className="px-6 py-4 text-sm font-medium text-slate-500 text-center tabular-nums">
                     {index + 1}
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
+                      <div className="w-9 h-9 bg-blue-50 border border-blue-200 rounded-full flex items-center justify-center text-primary font-semibold text-sm shrink-0">
                         {user.displayName.charAt(0)}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-bold">{user.displayName}</p>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-sm font-semibold text-slate-900">{user.displayName}</p>
                           {user.employeeId && (
-                            <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold border border-primary/20">
+                            <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium border border-blue-200">
                               {user.employeeId}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{user.email}</p>
                       </div>
                     </div>
                   </td>
@@ -847,26 +884,28 @@ export default function UserManagement() {
                       {(user.roles || (user.role ? [user.role] : [])).map((roleId) => {
                         const roleDef = availableRoles.find(r => r.id === roleId);
                         return (
-                          <div key={roleId} className="flex items-center gap-1 bg-accent/50 px-2 py-0.5 rounded-md border">
+                          <div key={roleId} className="flex items-center gap-1 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
                             <Shield className={cn(
                               "w-3 h-3",
                               roleId === 'super_admin' ? "text-rose-500" : 
                               roleId === 'hr_admin' ? "text-blue-500" : 
                               roleId === 'quality_management' ? "text-emerald-500" : "text-slate-400"
                             )} />
-                            <span className="text-[10px] font-medium">{roleDef?.name || roleId.replace('_', ' ')}</span>
+                            <span className="text-[11px] font-medium text-slate-700">{roleDef?.name || roleId.replace('_', ' ')}</span>
                           </div>
                         );
                       })}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-sm">
+                  <td className="px-6 py-4 text-sm text-slate-600">
                     {departments.find(d => d.id === user.departmentId)?.name || 'Unassigned'}
                   </td>
                   <td className="px-6 py-4">
                     <span className={cn(
-                      "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                      user.status === 'active' ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+                      "inline-flex items-center px-2.5 py-0.5 rounded-full border text-[11px] font-medium uppercase tracking-wider",
+                      user.status === 'active'
+                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                        : "bg-slate-50 text-slate-700 border-slate-200"
                     )}>
                       {user.status}
                     </span>
@@ -877,29 +916,34 @@ export default function UserManagement() {
                       const canModifyTarget = canManageUsers && (!targetIsSuperAdmin || isAdmin);
                       const canDeleteTarget = canModifyTarget && user.uid !== currentUser?.uid;
                       return (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
                           <button 
+                            type="button"
                             onClick={() => handleSendTestEmail(user.email)}
-                            className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-blue-500 transition-colors"
+                            className="p-2 hover:bg-blue-50 rounded-lg text-slate-500 hover:text-blue-600 transition-colors"
                             title="Send Test Email"
+                            aria-label={`Send test email to ${user.displayName}`}
                           >
                             <Send className="w-4 h-4" />
                           </button>
                           {canModifyTarget && (
                             <button 
+                              type="button"
                               onClick={() => {
                                 setResetPasswordUser(user);
                                 setResetPasswordMode('auto');
                                 setManualPassword('');
                               }}
-                              className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-amber-500 transition-colors"
+                              className="p-2 hover:bg-amber-50 rounded-lg text-slate-500 hover:text-amber-600 transition-colors"
                               title="Reset Password"
+                              aria-label={`Reset password for ${user.displayName}`}
                             >
                               <Key className="w-4 h-4" />
                             </button>
                           )}
                           {canModifyTarget && (
                             <button 
+                              type="button"
                               onClick={() => {
                                 setEditingUser(user);
                                 setNewUser({
@@ -914,17 +958,20 @@ export default function UserManagement() {
                                 });
                                 setIsModalOpen(true);
                               }}
-                              className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-primary transition-colors"
+                              className="p-2 hover:bg-blue-50 rounded-lg text-slate-500 hover:text-primary transition-colors"
                               title="Edit User"
+                              aria-label={`Edit ${user.displayName}`}
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                           )}
                           {canDeleteTarget && (
                             <button 
+                              type="button"
                               onClick={() => initiateDeleteUser(user.uid)}
-                              className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-destructive transition-colors"
+                              className="p-2 hover:bg-rose-50 rounded-lg text-slate-500 hover:text-rose-600 transition-colors"
                               title="Delete User"
+                              aria-label={`Delete ${user.displayName}`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -942,15 +989,20 @@ export default function UserManagement() {
 
       {/* Delete User Confirmation Modal */}
       {deleteConfirmUid && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-user-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden">
             <div className="p-6 text-center space-y-4">
-              <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto">
-                <Trash2 className="w-8 h-8 text-destructive" />
+              <div className="w-12 h-12 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+                <Trash2 className="w-6 h-6 text-rose-600" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">Delete User</h2>
-                <p className="text-muted-foreground mt-1">
+                <h2 id="delete-user-modal-title" className="text-lg font-semibold text-slate-900">Delete User</h2>
+                <p className="text-sm text-slate-500 mt-1 leading-relaxed">
                   {isVerifyingDelete 
                     ? "A verification code has been sent to the super admin email. Please enter it below to authorize this deletion."
                     : "Are you sure you want to delete this user? This action cannot be undone."}
@@ -959,40 +1011,44 @@ export default function UserManagement() {
 
               {isVerifyingDelete && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-left block">Verification Code</label>
+                  <label htmlFor="delete-user-code" className="text-sm font-medium text-slate-700 text-left block">Verification Code</label>
                   <input
+                    id="delete-user-code"
                     type="text"
                     value={enteredCode}
                     onChange={(e) => setEnteredCode(e.target.value)}
                     placeholder="Enter 6-digit code"
-                    className="w-full px-4 py-2 border rounded-lg text-center text-2xl font-mono tracking-[0.5em] focus:ring-2 focus:ring-primary outline-none"
+                    className="w-full h-11 px-4 border border-slate-200 rounded-lg text-center text-xl font-mono tracking-[0.5em] text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none"
                     maxLength={6}
                   />
                   <button 
+                    type="button"
                     onClick={() => initiateDeleteUser(deleteConfirmUid)}
-                    className="text-xs text-primary hover:underline"
+                    className="text-xs font-medium text-primary hover:underline"
                   >
                     Resend Code
                   </button>
                 </div>
               )}
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-2.5 pt-2">
                 <button 
+                  type="button"
                   onClick={() => {
                     setDeleteConfirmUid(null);
                     setIsVerifyingDelete(false);
                     setVerificationCode(null);
                     setEnteredCode('');
                   }}
-                  className="flex-1 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                  className="flex-1 h-10 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
+                  type="button"
                   onClick={() => handleDeleteUser(deleteConfirmUid)}
                   disabled={isVerifyingDelete && enteredCode.length !== 6 || isSubmitting}
-                  className="flex-1 py-2 bg-destructive text-destructive-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="flex-1 h-10 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors disabled:opacity-50"
                 >
                   {isSubmitting ? "Deleting..." : "Delete User"}
                 </button>
@@ -1004,43 +1060,54 @@ export default function UserManagement() {
 
       {/* Reset Password Modal */}
       {resetPasswordUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden">
-            <div className="p-6 space-y-6">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-password-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-md rounded-xl border border-slate-200 shadow-xl overflow-hidden">
+            <div className="p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-amber-100 rounded-xl flex items-center justify-center">
+                  <div className="w-10 h-10 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-center shrink-0">
                     <Key className="w-5 h-5 text-amber-600" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">Reset Password</h2>
-                    <p className="text-xs text-muted-foreground">{resetPasswordUser.displayName}</p>
+                    <h2 id="reset-password-modal-title" className="text-lg font-semibold text-slate-900">Reset Password</h2>
+                    <p className="text-xs text-slate-500">{resetPasswordUser.displayName}</p>
                   </div>
                 </div>
                 <button 
+                  type="button"
+                  aria-label="Close modal"
                   onClick={() => setResetPasswordUser(null)}
-                  className="p-2 hover:bg-accent rounded-lg transition-colors"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-4">
-                <div className="flex p-1 bg-muted rounded-lg">
+                <div className="flex p-1 bg-slate-100 border border-slate-200 rounded-lg">
                   <button
+                    type="button"
+                    aria-pressed={resetPasswordMode === 'auto'}
                     onClick={() => setResetPasswordMode('auto')}
                     className={cn(
-                      "flex-1 py-2 text-sm font-medium rounded-md transition-all",
-                      resetPasswordMode === 'auto' ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      "flex-1 py-1.5 text-xs font-medium rounded-md transition-colors",
+                      resetPasswordMode === 'auto' ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
                     )}
                   >
                     Auto-Generate
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={resetPasswordMode === 'manual'}
                     onClick={() => setResetPasswordMode('manual')}
                     className={cn(
-                      "flex-1 py-2 text-sm font-medium rounded-md transition-all",
-                      resetPasswordMode === 'manual' ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+                      "flex-1 py-1.5 text-xs font-medium rounded-md transition-colors",
+                      resetPasswordMode === 'manual' ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
                     )}
                   >
                     Manual Entry
@@ -1048,34 +1115,37 @@ export default function UserManagement() {
                 </div>
 
                 {resetPasswordMode === 'manual' ? (
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">New Password</label>
+                  <div className="space-y-1.5">
+                    <label htmlFor="manual-reset-password" className="text-sm font-medium text-slate-700">New Password</label>
                     <input
+                      id="manual-reset-password"
                       type="text"
                       value={manualPassword}
                       onChange={(e) => setManualPassword(e.target.value)}
                       placeholder="Enter new password"
-                      className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                      className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none font-mono"
                     />
                   </div>
                 ) : (
-                  <div className="p-4 bg-amber-50 border border-amber-100 rounded-xl text-amber-800 text-sm">
-                    <p>A secure random password will be generated and sent to the user's email address automatically.</p>
+                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs leading-relaxed">
+                    <p>A secure random password will be generated and sent to the user&apos;s email address automatically.</p>
                   </div>
                 )}
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex gap-2.5 pt-2">
                 <button 
+                  type="button"
                   onClick={() => setResetPasswordUser(null)}
-                  className="flex-1 py-2 border rounded-lg font-medium hover:bg-accent transition-colors"
+                  className="flex-1 h-10 border border-slate-200 bg-white text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button 
+                  type="button"
                   onClick={() => handleResetPassword(resetPasswordUser, resetPasswordMode === 'manual' ? manualPassword : undefined)}
                   disabled={resetPasswordMode === 'manual' && !manualPassword}
-                  className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  className="flex-1 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
                 >
                   Update Password
                 </button>

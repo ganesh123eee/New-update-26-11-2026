@@ -681,21 +681,28 @@ export default function EvaluationForm() {
     }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-screen">Loading evaluation...</div>;
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[360px] gap-3">
+        <Loader2 className="w-7 h-7 animate-spin text-primary" />
+        <p className="text-sm font-medium text-slate-600">Loading evaluation...</p>
+      </div>
+    );
+  }
 
   if (accessDenied) {
     return (
-      <div className="max-w-lg mx-auto mt-16 p-8 bg-card border rounded-2xl shadow-sm text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
+      <div className="max-w-md mx-auto mt-16 p-8 bg-white border border-slate-200 rounded-xl shadow-xs text-center space-y-4">
+        <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
           <ShieldAlert className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold">Unauthorized Access</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-slate-900">Unauthorized Access</h2>
+        <p className="text-sm text-slate-600 leading-relaxed">
           You do not have permission to view or evaluate this submission.
         </p>
         <button
           onClick={() => navigate('/submissions')}
-          className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:opacity-90"
+          className="px-5 h-10 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
         >
           Back to Submissions
         </button>
@@ -704,38 +711,42 @@ export default function EvaluationForm() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 pb-20">
-      <div className="flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-sm py-4 z-10 border-b">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/submissions')} className="p-2 hover:bg-accent rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+    <div className="max-w-6xl mx-auto space-y-6 pb-20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 bg-slate-50/95 backdrop-blur-xs py-4 z-10 border-b border-slate-200">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/submissions')}
+            aria-label="Back to submissions"
+            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 rounded-lg transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold">Evaluation: {employee?.displayName}</h1>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span className="font-medium text-foreground">{template?.name}</span>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Evaluation: {employee?.displayName}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 mt-0.5">
+              <span className="font-medium text-slate-900">{template?.name}</span>
               <span>•</span>
-              <span>Submitted {formatDateTime(submission?.submittedAt || '')}</span>
+              <span className="tabular-nums">Submitted {formatDateTime(submission?.submittedAt || '')}</span>
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="text-right">
-            <p className="text-xs font-bold uppercase text-muted-foreground">Current Score</p>
-            <p className="text-2xl font-black text-primary">{calculatePercentage().toFixed(1)}%</p>
-            <p className="text-[10px] text-muted-foreground">({calculateCorrectCount()} / {template?.questions.length} Questions Correct)</p>
+        <div className="flex items-center justify-between sm:justify-end gap-5">
+          <div className="text-left sm:text-right">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Current Score</p>
+            <p className="text-2xl font-semibold text-primary tabular-nums">{calculatePercentage().toFixed(1)}%</p>
+            <p className="text-[11px] text-slate-500 tabular-nums">({calculateCorrectCount()} / {template?.questions.length} Questions Correct)</p>
           </div>
-          <button 
+          <button
             onClick={handleSubmit}
             disabled={submitting || isReadOnly || !canEvaluate}
-            className="flex items-center gap-2 px-8 py-3 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-6 h-11 bg-primary text-primary-foreground rounded-xl text-sm font-semibold shadow-xs hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
-            {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             <span>
               {(submission?.status === 'completed' || Boolean(evaluation.id))
                 ? 'View Only'
-                : !canEvaluate 
-                  ? 'Evaluation Restricted' 
+                : !canEvaluate
+                  ? 'Evaluation Restricted'
                   : 'Submit Review'}
             </span>
           </button>
@@ -743,97 +754,101 @@ export default function EvaluationForm() {
       </div>
 
       {(submission?.status === 'completed' || Boolean(evaluation.id)) ? (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start sm:items-center gap-3 text-emerald-900 shadow-sm">
+        <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-xl flex items-start sm:items-center gap-3 text-emerald-900">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
           <div className="text-sm">
-            <p className="font-bold">Evaluation Submitted — View Only</p>
-            <p className="text-xs text-emerald-800">
+            <p className="font-semibold">Evaluation Submitted — View Only</p>
+            <p className="text-xs text-emerald-800 mt-0.5">
               This evaluation has been submitted and finalized by <strong>{assignedReviewerName}</strong>. All scoring and comment fields are locked in View Only mode.
             </p>
           </div>
         </div>
       ) : !canEvaluate && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start sm:items-center gap-3 text-amber-900 shadow-sm">
+        <div className="p-4 bg-amber-50/80 border border-amber-200 rounded-xl flex items-start sm:items-center gap-3 text-amber-900">
           <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
           <div className="text-sm">
-            <p className="font-bold">Evaluation Restricted — Assigned Assessor Only</p>
-            <p className="text-xs text-amber-800">
+            <p className="font-semibold">Evaluation Restricted — Assigned Assessor Only</p>
+            <p className="text-xs text-amber-800 mt-0.5">
               This assessment is assigned to Assessor <strong>{assignedReviewerName}</strong>. Only the assigned Assessor is permitted to score and submit this evaluation. You are currently in read-only view mode.
             </p>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Questions & Answers */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-5">
           {template?.questions.map((q, i) => (
-            <div key={q.id} className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-              <div className="p-4 bg-muted/30 border-b flex items-center justify-between">
-                <span className="text-sm font-bold text-muted-foreground">Question {i + 1}</span>
-                <span className="text-xs font-medium bg-accent px-2 py-0.5 rounded-full capitalize">{q.type.replace('_', ' ')}</span>
+            <div key={q.id} className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="px-5 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700 tabular-nums">Question {i + 1}</span>
+                <span className="text-[11px] font-medium bg-white border border-slate-200 text-slate-600 px-2.5 py-0.5 rounded-full capitalize">{q.type.replace('_', ' ')}</span>
               </div>
-              <div className="p-6 space-y-6">
-                <div className="space-y-2">
-                  <h4 className="text-lg font-semibold leading-tight">{q.text}</h4>
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="text-xs font-bold uppercase text-muted-foreground mb-2">Employee Answer:</p>
+              <div className="p-5 space-y-5">
+                <div className="space-y-3">
+                  <h4 className="text-base font-semibold text-slate-900 leading-snug">{q.text}</h4>
+                  <div className="p-4 bg-slate-50 rounded-lg border border-slate-200">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Employee Answer</p>
                     {q.type === 'file_upload' ? (
                       submission?.answers[q.id] ? (
-                        <div className="flex items-center justify-between p-3 bg-white border rounded-xl">
+                        <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center text-primary">
-                              <FileText className="w-5 h-5" />
+                            <div className="w-9 h-9 bg-primary/10 border border-primary/15 rounded-lg flex items-center justify-center text-primary shrink-0">
+                              <FileText className="w-4 h-4" />
                             </div>
                             <div>
-                              <p className="text-sm font-bold truncate max-w-[200px]">{submission.answers[q.id].name}</p>
-                              <p className="text-[10px] text-muted-foreground uppercase font-bold">Uploaded File</p>
+                              <p className="text-sm font-medium text-slate-900 truncate max-w-[220px]">{submission.answers[q.id].name}</p>
+                              <p className="text-[11px] text-slate-500 uppercase font-medium">Uploaded File</p>
                             </div>
                           </div>
-                          <a 
-                            href={submission.answers[q.id].data} 
+                          <a
+                            href={submission.answers[q.id].data}
                             download={submission.answers[q.id].name}
-                            className="flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-xs font-bold hover:bg-accent/80 transition-all"
+                            className="inline-flex items-center gap-1.5 px-3.5 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold transition-colors"
                           >
-                            <Download className="w-4 h-4" />
+                            <Download className="w-3.5 h-3.5" />
                             Download
                           </a>
                         </div>
                       ) : (
-                        <span className="text-rose-400 italic">No file uploaded</span>
+                        <span className="text-sm text-rose-500 italic">No file uploaded</span>
                       )
                     ) : (
-                      <p className="text-sm font-medium">{submission?.answers[q.id] || <span className="text-rose-400 italic">No answer provided</span>}</p>
+                      <p className="text-sm font-medium text-slate-800">{submission?.answers[q.id] || <span className="text-rose-500 italic">No answer provided</span>}</p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-6 pt-4 border-t">
-                  <div className="flex-1 space-y-2">
-                    <label className="text-[10px] font-bold uppercase text-muted-foreground">Evaluation</label>
+                <div className="flex flex-col sm:flex-row sm:items-end gap-4 pt-4 border-t border-slate-100">
+                  <div className="flex-1 space-y-1.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Evaluation</span>
                     <div className="flex gap-2">
-                      <button 
+                      <button
+                        type="button"
                         onClick={() => !isReadOnly && handleScoreChange(q.id, true)}
                         disabled={isReadOnly}
+                        aria-pressed={evaluation.questionScores?.[q.id] === 1}
                         className={cn(
-                          "flex-1 py-2 rounded-xl border-2 font-bold transition-all flex items-center justify-center gap-2 text-sm",
-                          evaluation.questionScores?.[q.id] === 1 
-                            ? "border-emerald-500 bg-emerald-50 text-emerald-700" 
-                            : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted",
+                          "flex-1 h-10 rounded-lg border font-semibold transition-colors flex items-center justify-center gap-2 text-sm",
+                          evaluation.questionScores?.[q.id] === 1
+                            ? "border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-500/20"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
                           isReadOnly && "cursor-not-allowed"
                         )}
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         Right
                       </button>
-                      <button 
+                      <button
+                        type="button"
                         onClick={() => !isReadOnly && handleScoreChange(q.id, false)}
                         disabled={isReadOnly}
+                        aria-pressed={evaluation.questionScores?.[q.id] === 0 && evaluation.questionScores?.hasOwnProperty(q.id)}
                         className={cn(
-                          "flex-1 py-2 rounded-xl border-2 font-bold transition-all flex items-center justify-center gap-2 text-sm",
+                          "flex-1 h-10 rounded-lg border font-semibold transition-colors flex items-center justify-center gap-2 text-sm",
                           evaluation.questionScores?.[q.id] === 0 && evaluation.questionScores?.hasOwnProperty(q.id)
-                            ? "border-rose-500 bg-rose-50 text-rose-700" 
-                            : "border-transparent bg-muted/50 text-muted-foreground hover:bg-muted",
+                            ? "border-rose-500 bg-rose-50 text-rose-700 ring-1 ring-rose-500/20"
+                            : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100",
                           isReadOnly && "cursor-not-allowed"
                         )}
                       >
@@ -843,9 +858,10 @@ export default function EvaluationForm() {
                     </div>
                   </div>
                   <div className="flex-[2] space-y-1.5">
-                    <label className="text-[10px] font-bold uppercase text-muted-foreground">Question Comments</label>
-                    <input 
-                      type="text" 
+                    <label htmlFor={`q-comment-${q.id}`} className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500">Question Comments</label>
+                    <input
+                      id={`q-comment-${q.id}`}
+                      type="text"
                       value={evaluation.questionComments?.[q.id] || ''}
                       readOnly={isReadOnly}
                       onChange={(e) => setEvaluation(prev => ({
@@ -854,8 +870,8 @@ export default function EvaluationForm() {
                       }))}
                       placeholder={isReadOnly ? "No comments" : "Add specific feedback..."}
                       className={cn(
-                        "w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20",
-                        isReadOnly && "bg-muted cursor-not-allowed"
+                        "w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all",
+                        isReadOnly && "bg-slate-50 text-slate-600 cursor-not-allowed"
                       )}
                     />
                   </div>
@@ -867,32 +883,36 @@ export default function EvaluationForm() {
 
         {/* Summary & Result */}
         <div className="space-y-6">
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-6 sticky top-24">
-            <h3 className="font-bold border-b pb-2 flex items-center gap-2">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5 sticky top-24">
+            <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3 flex items-center gap-2">
               <Award className="w-4 h-4 text-primary" />
               Final Evaluation
             </h3>
 
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground flex justify-between">
+                <label className="text-xs font-semibold text-slate-700 flex justify-between items-center">
                   <span>Overall Result</span>
-                  <span className="text-[10px] font-normal text-primary lowercase italic">(Auto-calculated)</span>
+                  <span className="text-[11px] font-normal text-primary">(Auto-calculated)</span>
                 </label>
                 <div className="flex gap-2">
-                  <div 
+                  <div
                     className={cn(
-                      "flex-1 py-3 rounded-xl border-2 font-bold transition-all flex items-center justify-center gap-2",
-                      evaluation.result === 'pass' ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-transparent bg-muted/20 text-muted-foreground opacity-30"
+                      "flex-1 h-11 rounded-lg border font-semibold transition-all flex items-center justify-center gap-2 text-sm",
+                      evaluation.result === 'pass'
+                        ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 bg-slate-50 text-slate-400 opacity-50"
                     )}
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     Pass
                   </div>
-                  <div 
+                  <div
                     className={cn(
-                      "flex-1 py-3 rounded-xl border-2 font-bold transition-all flex items-center justify-center gap-2",
-                      evaluation.result === 'fail' ? "border-rose-500 bg-rose-50 text-rose-700" : "border-transparent bg-muted/20 text-muted-foreground opacity-30"
+                      "flex-1 h-11 rounded-lg border font-semibold transition-all flex items-center justify-center gap-2 text-sm",
+                      evaluation.result === 'fail'
+                        ? "border-rose-500 bg-rose-50 text-rose-700"
+                        : "border-slate-200 bg-slate-50 text-slate-400 opacity-50"
                     )}
                   >
                     <XCircle className="w-4 h-4" />
@@ -902,24 +922,24 @@ export default function EvaluationForm() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground flex justify-between">
+                <label className="text-xs font-semibold text-slate-700 flex justify-between items-center">
                   <span>Re-assessment Required?</span>
-                  <span className="text-[10px] font-normal text-primary lowercase italic">(Auto-calculated)</span>
+                  <span className="text-[11px] font-normal text-primary">(Auto-calculated)</span>
                 </label>
-                <div 
+                <div
                   className={cn(
-                    "w-full py-3 rounded-xl border-2 font-bold flex items-center justify-center gap-2 transition-all",
-                    evaluation.retestRequired 
-                      ? "border-amber-500 bg-amber-50 text-amber-700" 
-                      : "border-emerald-500 bg-emerald-50 text-emerald-700"
+                    "w-full h-11 rounded-lg border font-semibold flex items-center justify-center gap-2 text-sm transition-all",
+                    evaluation.retestRequired
+                      ? "border-amber-300 bg-amber-50 text-amber-800"
+                      : "border-emerald-300 bg-emerald-50 text-emerald-800"
                   )}
                 >
                   {evaluation.retestRequired ? <RotateCcw className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
                   {evaluation.retestRequired ? 'Re-assessment Required' : 'No Re-assessment Needed'}
                 </div>
-                <div className="p-3 bg-muted/30 rounded-lg border border-dashed text-[10px] text-muted-foreground font-medium leading-relaxed">
-                  <p className="flex items-center gap-1.5 mb-1 text-primary">
-                    <Info className="w-3 h-3" />
+                <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-[11px] text-slate-600 leading-relaxed">
+                  <p className="flex items-center gap-1.5 mb-1 font-semibold text-primary">
+                    <Info className="w-3.5 h-3.5" />
                     <span>Evaluation Rule:</span>
                   </p>
                   <p>• Pass (≥80.0%): Re-assessment is automatically disabled.</p>
@@ -928,14 +948,15 @@ export default function EvaluationForm() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Overall Comments</label>
-                <textarea 
+                <label htmlFor="eval-overall-comments" className="block text-xs font-semibold text-slate-700">Overall Comments</label>
+                <textarea
+                  id="eval-overall-comments"
                   value={evaluation.overallComments}
                   readOnly={isReadOnly}
-                  onChange={e => setEvaluation({...evaluation, overallComments: e.target.value})}
+                  onChange={e => setEvaluation({ ...evaluation, overallComments: e.target.value })}
                   className={cn(
-                    "w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[100px] text-sm",
-                    isReadOnly && "bg-muted cursor-not-allowed"
+                    "w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[104px] text-sm text-slate-900 placeholder:text-slate-400 transition-all",
+                    isReadOnly && "bg-slate-50 text-slate-600 cursor-not-allowed"
                   )}
                   placeholder={isReadOnly ? "" : "Final feedback for the employee..."}
                 />

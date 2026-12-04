@@ -190,232 +190,256 @@ export default function SubmissionList() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Assessment Performance Tracking</h1>
-          <p className="text-muted-foreground mt-1">Real-time status tracking and evaluation for all assigned assessments.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Assessment Performance Tracking</h1>
+          <p className="text-sm text-slate-600 mt-1">Real-time status tracking and evaluation for all assigned assessments.</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <button 
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <button
           onClick={() => setStatusFilter('all')}
+          aria-pressed={statusFilter === 'all'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'all' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'all' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-blue-100 rounded-lg text-blue-600">
-            <Filter className="w-5 h-5" />
+          <div className="p-2 bg-blue-50 border border-blue-200 rounded-lg text-blue-600 shrink-0">
+            <Filter className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total</p>
-            <p className="text-xl font-black">{tasks.length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.length}</p>
           </div>
         </button>
-        <button 
+        <button
           onClick={() => setStatusFilter('completed')}
+          aria-pressed={statusFilter === 'completed'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'completed' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'completed' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-emerald-100 rounded-lg text-emerald-600">
-            <CheckCircle2 className="w-5 h-5" />
+          <div className="p-2 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-600 shrink-0">
+            <CheckCircle2 className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Completed</p>
-            <p className="text-xl font-black">{tasks.filter(t => t.status === 'completed').length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Completed</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.filter(t => t.status === 'completed').length}</p>
           </div>
         </button>
-        <button 
+        <button
           onClick={() => setStatusFilter('under_review')}
+          aria-pressed={statusFilter === 'under_review'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'under_review' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'under_review' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-amber-100 rounded-lg text-amber-600">
-            <Clock className="w-5 h-5" />
+          <div className="p-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-600 shrink-0">
+            <Clock className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Review</p>
-            <p className="text-xl font-black">{tasks.filter(t => t.status === 'under_review').length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Review</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.filter(t => t.status === 'under_review').length}</p>
           </div>
         </button>
-        <button 
+        <button
           onClick={() => setStatusFilter('retest')}
+          aria-pressed={statusFilter === 'retest'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'retest' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'retest' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-rose-100 rounded-lg text-rose-600">
-            <RotateCcw className="w-5 h-5" />
+          <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-600 shrink-0">
+            <RotateCcw className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Retest</p>
-            <p className="text-xl font-black">{tasks.filter(t => t.status === 'retest').length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Retest</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.filter(t => t.status === 'retest').length}</p>
           </div>
         </button>
-        <button 
+        <button
           onClick={() => setStatusFilter('expired')}
+          aria-pressed={statusFilter === 'expired'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'expired' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'expired' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-slate-100 rounded-lg text-slate-600">
-            <X className="w-5 h-5" />
+          <div className="p-2 bg-slate-100 border border-slate-200 rounded-lg text-slate-600 shrink-0">
+            <X className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Expired</p>
-            <p className="text-xl font-black">{tasks.filter(t => t.status === 'expired').length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Expired</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.filter(t => t.status === 'expired').length}</p>
           </div>
         </button>
-        <button 
+        <button
           onClick={() => setStatusFilter('pending')}
+          aria-pressed={statusFilter === 'pending'}
           className={cn(
-            "bg-card p-4 rounded-xl border shadow-sm flex items-center gap-3 transition-all",
-            statusFilter === 'pending' ? "ring-2 ring-primary border-transparent" : "hover:border-primary/50"
+            "bg-white p-4 rounded-xl border shadow-xs flex items-center gap-3 transition-all text-left",
+            statusFilter === 'pending' ? "border-primary ring-2 ring-primary/20" : "border-slate-200 hover:border-slate-300"
           )}
         >
-          <div className="p-2 bg-blue-50 rounded-lg text-blue-400">
-            <Clock className="w-5 h-5" />
+          <div className="p-2 bg-sky-50 border border-sky-200 rounded-lg text-sky-600 shrink-0">
+            <Clock className="w-4 h-4" />
           </div>
-          <div className="text-left">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Pending</p>
-            <p className="text-xl font-black">{tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length}</p>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Pending</p>
+            <p className="text-xl font-semibold text-slate-900 tabular-nums">{tasks.filter(t => t.status === 'pending' || t.status === 'in_progress').length}</p>
           </div>
         </button>
       </div>
 
-      <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-        <div className="p-4 border-b bg-muted/30 flex items-center gap-4">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input 
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
               type="text"
+              aria-label="Search by employee name or assessment"
               placeholder="Search by employee name or assessment..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+              className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
-                <th className="px-6 py-4 font-semibold">S.No</th>
-                <th className="px-6 py-4 font-semibold">Employee</th>
-                <th className="px-6 py-4 font-semibold">Assessment</th>
-                <th className="px-6 py-4 font-semibold">Assigned Reviewer</th>
-                <th className="px-6 py-4 font-semibold">Submission/Due</th>
-                <th className="px-6 py-4 font-semibold">Status</th>
-                <th className="px-6 py-4 font-semibold">Action</th>
+        <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+          <table className="w-full text-left border-collapse">
+            <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200">
+              <tr className="text-slate-600 text-xs font-semibold uppercase tracking-wider">
+                <th className="px-6 py-3.5">S.No</th>
+                <th className="px-6 py-3.5">Employee</th>
+                <th className="px-6 py-3.5">Assessment</th>
+                <th className="px-6 py-3.5">Assigned Reviewer</th>
+                <th className="px-6 py-3.5">Submission/Due</th>
+                <th className="px-6 py-3.5">Status</th>
+                <th className="px-6 py-3.5">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
-              {filteredTasks.map((task, index) => (
-                <tr key={task.id} className="hover:bg-accent/50 transition-colors group">
-                  <td className="px-6 py-4 text-sm font-medium">
-                    {index + 1}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center text-[10px] font-bold">
-                        {task.employeeName.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">{task.employeeName}</p>
-                        <p className="text-xs text-muted-foreground">{task.departmentName}</p>
-                      </div>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-6 py-12 text-center">
+                    <div className="flex flex-col items-center gap-2.5">
+                      <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                      <p className="text-sm text-slate-500">Loading performance tracking records...</p>
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium">{task.templateName}</p>
-                      {task.assignment?.isReassessment && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
-                          Re-Assessment
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">{task.template?.skillCategory}</p>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 bg-primary/10 rounded-full flex items-center justify-center text-[9px] font-bold text-primary">
-                        {task.reviewerName.charAt(0).toUpperCase()}
-                      </div>
-                      <span className="text-xs font-medium text-foreground">{task.reviewerName}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-muted-foreground">
-                    {task.submittedAt ? (
-                      <div className="flex flex-col">
-                        <span>{formatDateTime(task.submittedAt)}</span>
-                        <span className="text-[10px] text-emerald-600 font-bold uppercase">Submitted</span>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col">
-                        <span>{formatDate(task.assignment.dueDate)}</span>
-                        <span className="text-[10px] text-amber-600 font-bold uppercase">Due Date</span>
-                      </div>
-                    )}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex flex-col gap-1">
-                      <span className={cn(
-                        "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider w-fit",
-                        task.status === 'completed' ? "bg-emerald-100 text-emerald-700" :
-                        task.status === 'under_review' ? "bg-amber-100 text-amber-700" :
-                        task.status === 'retest' ? "bg-rose-100 text-rose-700" :
-                        task.status === 'expired' ? "bg-slate-100 text-slate-700" :
-                        "bg-blue-100 text-blue-700"
-                      )}>
-                        {task.status.replace('_', ' ')}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    {task.submission ? (
-                      <Link 
-                        to={`/evaluate/${task.submission.id}`}
-                        className={cn(
-                          "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all w-fit",
-                          task.isEvaluated
-                            ? "bg-muted hover:bg-accent text-foreground border"
-                            : task.canEvaluate
-                              ? "bg-primary text-primary-foreground hover:opacity-90 shadow-sm"
-                              : "bg-muted text-muted-foreground hover:bg-accent border cursor-pointer"
-                        )}
-                        title={
-                          task.isEvaluated
-                            ? 'Evaluation submitted — View Only'
-                            : !task.canEvaluate
-                              ? `Only the assigned Assessor (${task.reviewerName}) can evaluate`
-                              : undefined
-                        }
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>{task.isEvaluated ? 'View Only' : (task.canEvaluate ? 'Evaluate' : 'View (Read Only)')}</span>
-                      </Link>
-                    ) : (
-                      <span className="text-xs text-muted-foreground italic">No submission</span>
-                    )}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredTasks.map((task, index) => (
+                  <tr key={task.id} className="hover:bg-slate-50/80 transition-colors group">
+                    <td className="px-6 py-4 text-sm font-medium text-slate-600 tabular-nums">
+                      {index + 1}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-slate-100 border border-slate-200 rounded-full flex items-center justify-center text-xs font-semibold text-slate-700 shrink-0">
+                          {task.employeeName.charAt(0)}
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-slate-900">{task.employeeName}</p>
+                          <p className="text-xs text-slate-500">{task.departmentName}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-sm font-medium text-slate-900">{task.templateName}</p>
+                        {task.assignment?.isReassessment && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200">
+                            Re-Assessment
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-500">{task.template?.skillCategory}</p>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-6 h-6 bg-primary/10 border border-primary/15 rounded-full flex items-center justify-center text-[10px] font-semibold text-primary shrink-0">
+                          {task.reviewerName.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="text-xs font-medium text-slate-700">{task.reviewerName}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-slate-600">
+                      {task.submittedAt ? (
+                        <div className="flex flex-col">
+                          <span className="tabular-nums text-xs font-medium text-slate-800">{formatDateTime(task.submittedAt)}</span>
+                          <span className="text-[10px] text-emerald-700 font-semibold uppercase tracking-wider mt-0.5">Submitted</span>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col">
+                          <span className="tabular-nums text-xs font-medium text-slate-800">{formatDate(task.assignment.dueDate)}</span>
+                          <span className="text-[10px] text-amber-700 font-semibold uppercase tracking-wider mt-0.5">Due Date</span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col gap-1">
+                        <span className={cn(
+                          "px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider border w-fit",
+                          task.status === 'completed' ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
+                          task.status === 'under_review' ? "bg-amber-50 text-amber-700 border-amber-200" :
+                          task.status === 'retest' ? "bg-rose-50 text-rose-700 border-rose-200" :
+                          task.status === 'expired' ? "bg-slate-100 text-slate-600 border-slate-200" :
+                          "bg-blue-50 text-blue-700 border-blue-200"
+                        )}>
+                          {task.status.replace('_', ' ')}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      {task.submission ? (
+                        <Link
+                          to={`/evaluate/${task.submission.id}`}
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-semibold transition-colors w-fit",
+                            task.isEvaluated
+                              ? "bg-white hover:bg-slate-50 text-slate-700 border border-slate-200"
+                              : task.canEvaluate
+                                ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-2xs"
+                                : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+                          )}
+                          title={
+                            task.isEvaluated
+                              ? 'Evaluation submitted — View Only'
+                              : !task.canEvaluate
+                                ? `Only the assigned Assessor (${task.reviewerName}) can evaluate`
+                                : undefined
+                          }
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>{task.isEvaluated ? 'View Only' : (task.canEvaluate ? 'Evaluate' : 'View (Read Only)')}</span>
+                        </Link>
+                      ) : (
+                        <span className="text-xs text-slate-400 italic">No submission</span>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
 
               {filteredTasks.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={7} className="px-6 py-20 text-center text-muted-foreground">
-                    {isReviewerRole && !hasAdminOrQualityRole 
-                      ? 'No assessments currently assigned to you for review.' 
-                      : 'No matching records found.'}
+                  <td colSpan={7} className="px-6 py-16 text-center">
+                    <div className="flex flex-col items-center gap-2">
+                      <FileText className="w-8 h-8 text-slate-300" />
+                      <p className="text-sm font-medium text-slate-700">
+                        {isReviewerRole && !hasAdminOrQualityRole
+                          ? 'No assessments currently assigned to you for review.'
+                          : 'No matching records found.'}
+                      </p>
+                      <p className="text-xs text-slate-500">Adjust your status filter or search query to view records.</p>
+                    </div>
                   </td>
                 </tr>
               )}

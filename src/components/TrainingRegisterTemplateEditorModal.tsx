@@ -121,24 +121,30 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="bg-card w-full max-w-2xl rounded-2xl shadow-2xl border flex flex-col max-h-[90vh] overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trg-template-cfg-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    >
+      <div className="bg-white w-full max-w-2xl rounded-xl shadow-xl border border-slate-200 flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b bg-muted/30">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/80">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <FileCheck className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/15 text-primary flex items-center justify-center shrink-0">
+              <FileCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-bold text-base">Configure Training Register Template</h3>
-              <p className="text-xs text-muted-foreground">Standardized header, footer, metadata &amp; recipient workflows</p>
+              <h3 id="trg-template-cfg-title" className="font-semibold text-base text-slate-900">Configure Training Register Template</h3>
+              <p className="text-xs text-slate-600">Standardized header, footer, metadata &amp; recipient workflows</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-accent rounded-lg text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close template settings modal"
+            className="p-1.5 hover:bg-slate-200/60 rounded-lg text-slate-500 hover:text-slate-900 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -146,50 +152,53 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Template Identification */}
           <div className="space-y-4">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
               <Shield className="w-4 h-4 text-primary" /> SOP Template Metadata &amp; Footer Specifications
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  Document Code <span className="text-destructive">*</span>
+                <label htmlFor="cfg-doc-code" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Document Code <span className="text-rose-600">*</span>
                 </label>
                 <input
+                  id="cfg-doc-code"
                   type="text"
                   value={formData.documentCode}
                   onChange={(e) => setFormData({ ...formData, documentCode: e.target.value })}
                   placeholder="e.g. OPS-TRG-REG"
-                  className="w-full px-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm font-mono text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  Template Version <span className="text-destructive">*</span>
+                <label htmlFor="cfg-doc-ver" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Template Version <span className="text-rose-600">*</span>
                 </label>
                 <input
+                  id="cfg-doc-ver"
                   type="text"
                   value={formData.version}
                   onChange={(e) => setFormData({ ...formData, version: e.target.value })}
                   placeholder="e.g. V1.1.3"
-                  className="w-full px-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm font-mono text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">
-                  Effective Date (DD-MMM-YYYY) <span className="text-destructive">*</span>
+                <label htmlFor="cfg-eff-date" className="text-xs font-semibold text-slate-700 block mb-1.5">
+                  Effective Date (DD-MMM-YYYY) <span className="text-rose-600">*</span>
                 </label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Calendar className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
+                    id="cfg-eff-date"
                     type="text"
                     value={formData.effectiveDate}
                     onChange={(e) => setFormData({ ...formData, effectiveDate: e.target.value })}
                     placeholder="e.g. 27-Jul-2026"
-                    className="w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm font-mono text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     required
                   />
                 </div>
@@ -197,34 +206,36 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
             </div>
 
             <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">
+              <label htmlFor="cfg-conf-text" className="text-xs font-semibold text-slate-700 block mb-1.5">
                 Footer Confidentiality Text
               </label>
               <input
+                id="cfg-conf-text"
                 type="text"
                 value={formData.confidentialText}
                 onChange={(e) => setFormData({ ...formData, confidentialText: e.target.value })}
                 placeholder="e.g. Confidential"
-                className="w-full px-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
             </div>
 
             {/* Live Footer Preview */}
-            <div className="bg-muted/40 p-3 rounded-xl border border-dashed text-xs text-muted-foreground flex items-center justify-between font-mono">
+            <div className="bg-slate-50 p-3 rounded-lg border border-dashed border-slate-300 text-xs text-slate-600 flex items-center justify-between font-mono">
               <span>{formData.documentCode || 'OPS-TRG-REG'} {formData.version || 'V1.1.3'} | Date: {formData.effectiveDate || '27-Jul-2026'}</span>
-              <span>{formData.confidentialText || 'Confidential'}</span>
+              <span className="font-semibold text-slate-900">{formData.confidentialText || 'Confidential'}</span>
               <span>Page 1 of 1</span>
             </div>
           </div>
 
           {/* Available Training Modes */}
-          <div className="space-y-3 pt-3 border-t">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-3 pt-4 border-t border-slate-200">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Dropdown Modes of Training
             </h4>
             <div className="flex gap-2">
               <input
                 type="text"
+                aria-label="New training mode"
                 value={newMode}
                 onChange={(e) => setNewMode(e.target.value)}
                 onKeyDown={(e) => {
@@ -234,12 +245,12 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
                   }
                 }}
                 placeholder="Add new mode (e.g. Workshop Training)..."
-                className="flex-1 px-3 py-2 bg-background border rounded-lg text-sm outline-none focus:ring-2 focus:ring-primary/20"
+                className="flex-1 h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
               <button
                 type="button"
                 onClick={handleAddMode}
-                className="flex items-center gap-1 px-3.5 py-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 h-10 bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15 rounded-lg text-xs font-semibold transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Mode
               </button>
@@ -249,13 +260,14 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
               {formData.availableModes.map((mode) => (
                 <div
                   key={mode}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-accent rounded-lg text-xs font-medium border"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg text-xs font-medium text-slate-800 border border-slate-200"
                 >
                   <span>{mode}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveMode(mode)}
-                    className="text-muted-foreground hover:text-destructive transition-colors"
+                    aria-label={`Remove mode ${mode}`}
+                    className="text-slate-400 hover:text-rose-600 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -265,29 +277,30 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
           </div>
 
           {/* Workflow Notification Recipients */}
-          <div className="space-y-4 pt-3 border-t">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+          <div className="space-y-4 pt-4 border-t border-slate-200">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-2">
               <Mail className="w-4 h-4 text-primary" /> Post-Completion Notification Distribution
             </h4>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-slate-600 leading-relaxed">
               When all attendee signatures and the trainer signature are fully captured, completion notifications and registers are automatically dispatched to these teams:
             </p>
 
             {/* Quality Team Emails */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold block text-foreground">Quality Team Email List:</label>
+              <label htmlFor="cfg-qa-email" className="text-xs font-semibold block text-slate-800">Quality Team Email List</label>
               <div className="flex gap-2">
                 <input
+                  id="cfg-qa-email"
                   type="email"
                   value={newQaEmail}
                   onChange={(e) => setNewQaEmail(e.target.value)}
                   placeholder="quality@company.com"
-                  className="flex-1 px-3 py-1.5 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                  className="flex-1 h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   type="button"
                   onClick={handleAddQaEmail}
-                  className="px-3 py-1.5 bg-accent hover:bg-accent/80 text-xs font-medium rounded-lg"
+                  className="px-3.5 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg transition-colors"
                 >
                   Add Email
                 </button>
@@ -296,8 +309,8 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
                 {formData.qualityTeamEmails.map((email) => (
                   <span key={email} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-700 text-xs rounded-md border border-emerald-200">
                     {email}
-                    <button type="button" onClick={() => handleRemoveQaEmail(email)}>
-                      <X className="w-3 h-3 hover:text-destructive" />
+                    <button type="button" onClick={() => handleRemoveQaEmail(email)} aria-label={`Remove QA email ${email}`}>
+                      <X className="w-3 h-3 hover:text-rose-600" />
                     </button>
                   </span>
                 ))}
@@ -306,19 +319,20 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
 
             {/* IT Team Emails */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold block text-foreground">IT Team Email List:</label>
+              <label htmlFor="cfg-it-email" className="text-xs font-semibold block text-slate-800">IT Team Email List</label>
               <div className="flex gap-2">
                 <input
+                  id="cfg-it-email"
                   type="email"
                   value={newItEmail}
                   onChange={(e) => setNewItEmail(e.target.value)}
                   placeholder="it@company.com"
-                  className="flex-1 px-3 py-1.5 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                  className="flex-1 h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 <button
                   type="button"
                   onClick={handleAddItEmail}
-                  className="px-3 py-1.5 bg-accent hover:bg-accent/80 text-xs font-medium rounded-lg"
+                  className="px-3.5 h-9 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg transition-colors"
                 >
                   Add Email
                 </button>
@@ -327,8 +341,8 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
                 {formData.itTeamEmails.map((email) => (
                   <span key={email} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-50 text-blue-700 text-xs rounded-md border border-blue-200">
                     {email}
-                    <button type="button" onClick={() => handleRemoveItEmail(email)}>
-                      <X className="w-3 h-3 hover:text-destructive" />
+                    <button type="button" onClick={() => handleRemoveItEmail(email)} aria-label={`Remove IT email ${email}`}>
+                      <X className="w-3 h-3 hover:text-rose-600" />
                     </button>
                   </span>
                 ))}
@@ -338,11 +352,11 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t bg-muted/30">
+        <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-200 bg-slate-50/80">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-accent transition-colors"
+            className="px-4 h-10 text-sm font-medium bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
           >
             Cancel
           </button>
@@ -350,7 +364,7 @@ export const TrainingRegisterTemplateEditorModal: React.FC<TrainingRegisterTempl
             type="button"
             disabled={isSaving}
             onClick={handleSubmit}
-            className="flex items-center gap-2 px-5 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 h-10 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Save className="w-4 h-4" />
             {isSaving ? 'Saving...' : 'Save Template Settings'}

@@ -322,27 +322,31 @@ export default function AssignmentForm() {
   const employees = users;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-20">
+    <div className="max-w-5xl mx-auto space-y-6 pb-20">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate('/assignments')} className="p-2 hover:bg-accent rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate('/assignments')}
+            aria-label="Back to assignments"
+            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent hover:border-slate-200 rounded-lg transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold">New Assessment Assignment</h1>
-            <p className="text-sm text-muted-foreground">Assign assessments to individuals or departments.</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">New Assessment Assignment</h1>
+            <p className="text-sm text-slate-600 mt-0.5">Assign assessments to individuals or departments.</p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="md:col-span-2 space-y-6">
           {/* Main Config */}
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-6">
-            <div className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Select Assessment Templates & Questions</label>
-                <div className="space-y-2 max-h-[400px] overflow-y-auto p-4 bg-muted/30 rounded-xl border">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-6">
+            <div className="space-y-5">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Select Assessment Templates &amp; Questions</label>
+                <div className="space-y-2 max-h-[420px] overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200">
                   {departments.map(dept => {
                     const deptTemplates = templates.filter(t => t.departmentId === dept.id);
                     if (deptTemplates.length === 0) return null;
@@ -350,35 +354,37 @@ export default function AssignmentForm() {
                     const isExpanded = expandedDepts.includes(dept.id);
 
                     return (
-                      <div key={dept.id} className="border rounded-lg bg-background overflow-hidden">
+                      <div key={dept.id} className="border border-slate-200 rounded-lg bg-white overflow-hidden">
                         <button
                           type="button"
                           onClick={() => toggleDept(dept.id)}
-                          className="w-full flex items-center justify-between p-3 hover:bg-accent/50 transition-colors"
+                          aria-expanded={isExpanded}
+                          className="w-full flex items-center justify-between p-3 hover:bg-slate-50 transition-colors"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2.5">
                             <Building2 className="w-4 h-4 text-primary" />
-                            <span className="font-semibold text-sm">{dept.name}</span>
-                            <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                            <span className="font-semibold text-sm text-slate-900">{dept.name}</span>
+                            <span className="text-[11px] font-medium bg-primary/10 text-primary border border-primary/15 px-2 py-0.5 rounded-full tabular-nums">
                               {deptTemplates.length} Templates
                             </span>
                           </div>
-                          {isExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                          {isExpanded ? <ChevronDown className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
                         </button>
 
                         {isExpanded && (
-                          <div className="p-2 space-y-2 bg-muted/10 border-t">
+                          <div className="p-2.5 space-y-2 bg-slate-50/70 border-t border-slate-200">
                             {deptTemplates.map(t => {
                               const isSelected = !!formData.templateSelections[t.id];
                               const isTemplateExpanded = expandedTemplates.includes(t.id);
                               const selectedQuestions = formData.templateSelections[t.id] || [];
 
                               return (
-                                <div key={t.id} className="border rounded-lg bg-background">
-                                  <div className="flex items-center gap-2 p-2">
-                                    <input 
-                                      type="checkbox" 
+                                <div key={t.id} className="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                                  <div className="flex items-center gap-3 p-2.5">
+                                    <input
+                                      type="checkbox"
                                       checked={isSelected}
+                                      aria-label={`Select template ${t.name}`}
                                       onChange={e => {
                                         const newSelections = { ...formData.templateSelections };
                                         if (e.target.checked) {
@@ -386,43 +392,43 @@ export default function AssignmentForm() {
                                         } else {
                                           delete newSelections[t.id];
                                         }
-                                        
+
                                         const selectedIds = Object.keys(newSelections);
                                         const updates: any = { templateSelections: newSelections };
                                         if (selectedIds.length === 1) {
                                           const selected = templates.find(item => item.id === selectedIds[0]);
                                           updates.duration = selected?.duration || 30;
                                         } else {
-                                          updates.duration = 0; 
+                                          updates.duration = 0;
                                         }
-                                        setFormData({...formData, ...updates});
+                                        setFormData({ ...formData, ...updates });
                                       }}
-                                      className="rounded border-muted text-primary focus:ring-primary"
+                                      className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                                     />
-                                    <div className="flex-1 flex items-center justify-between">
+                                    <div className="flex-1 flex items-center justify-between gap-2">
                                       <div className="flex flex-col">
                                         <div className="flex items-center gap-2 flex-wrap">
-                                          <span className="text-sm font-medium">{t.name}</span>
+                                          <span className="text-sm font-medium text-slate-900">{t.name}</span>
                                           {formatQuestionnaireVersion(t.version) && (
-                                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-mono font-bold">
+                                            <span className="px-1.5 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-mono font-semibold">
                                               {formatQuestionnaireVersion(t.version)}
                                             </span>
                                           )}
                                           {t.documentCode && (
-                                            <span className="text-[10px] font-mono text-muted-foreground">({t.documentCode})</span>
+                                            <span className="text-[11px] font-mono text-slate-500">({t.documentCode})</span>
                                           )}
                                         </div>
-                                        <span className="text-[10px] text-muted-foreground">{t.skillCategory} • {t.duration}m</span>
+                                        <span className="text-xs text-slate-500 tabular-nums">{t.skillCategory} • {t.duration}m</span>
                                       </div>
                                       {isSelected && (
                                         <button
                                           type="button"
                                           onClick={() => toggleTemplateQuestions(t.id)}
-                                          className="text-[10px] flex items-center gap-1 text-primary hover:underline"
+                                          className="text-xs font-medium flex items-center gap-1 text-primary hover:underline shrink-0"
                                         >
-                                          <ListFilter className="w-3 h-3" />
-                                          {selectedQuestions.length > 0 
-                                            ? `${selectedQuestions.length}/${t.questions.length} Questions` 
+                                          <ListFilter className="w-3.5 h-3.5" />
+                                          {selectedQuestions.length > 0
+                                            ? `${selectedQuestions.length}/${t.questions.length} Questions`
                                             : "All Questions Selected"}
                                         </button>
                                       )}
@@ -430,10 +436,10 @@ export default function AssignmentForm() {
                                   </div>
 
                                   {isSelected && isTemplateExpanded && (
-                                    <div className="p-3 border-t bg-muted/5 space-y-2">
+                                    <div className="p-3 border-t border-slate-200 bg-slate-50/50 space-y-2">
                                       <div className="flex items-center justify-between mb-2">
-                                        <span className="text-[10px] font-bold uppercase text-muted-foreground">Select Specific Questions</span>
-                                        <div className="flex gap-2">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Select Specific Questions</span>
+                                        <div className="flex gap-3">
                                           <button
                                             type="button"
                                             onClick={() => {
@@ -441,7 +447,7 @@ export default function AssignmentForm() {
                                               newSelections[t.id] = [];
                                               setFormData({ ...formData, templateSelections: newSelections });
                                             }}
-                                            className="text-[10px] text-primary hover:underline"
+                                            className="text-xs font-medium text-primary hover:underline"
                                           >
                                             Select All
                                           </button>
@@ -452,24 +458,24 @@ export default function AssignmentForm() {
                                               newSelections[t.id] = t.questions.map(q => q.id);
                                               setFormData({ ...formData, templateSelections: newSelections });
                                             }}
-                                            className="text-[10px] text-primary hover:underline"
+                                            className="text-xs font-medium text-primary hover:underline"
                                           >
                                             Clear All
                                           </button>
                                         </div>
                                       </div>
-                                      <div className="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto pr-2">
+                                      <div className="grid grid-cols-1 gap-1.5 max-h-44 overflow-y-auto pr-2">
                                         {t.questions.map((q, idx) => {
                                           const isQSelected = selectedQuestions.length === 0 || selectedQuestions.includes(q.id);
                                           return (
-                                            <label key={q.id} className="flex items-start gap-2 p-1.5 hover:bg-background rounded transition-colors cursor-pointer group">
+                                            <label key={q.id} className="flex items-start gap-2.5 p-2 hover:bg-white rounded-md border border-transparent hover:border-slate-200 transition-colors cursor-pointer group">
                                               <input
                                                 type="checkbox"
                                                 checked={isQSelected}
                                                 onChange={e => {
                                                   const newSelections = { ...formData.templateSelections };
                                                   let currentSelected = [...selectedQuestions];
-                                                  
+
                                                   // If it was "all selected" (empty array), populate it first
                                                   if (currentSelected.length === 0) {
                                                     currentSelected = t.questions.map(item => item.id);
@@ -487,20 +493,20 @@ export default function AssignmentForm() {
                                                   } else {
                                                     newSelections[t.id] = currentSelected;
                                                   }
-                                                  
+
                                                   setFormData({ ...formData, templateSelections: newSelections });
                                                 }}
-                                                className="mt-1 rounded border-muted text-primary focus:ring-primary"
+                                                className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                                               />
                                               <div className="flex-1">
-                                                <p className="text-xs font-medium group-hover:text-primary transition-colors">
+                                                <p className="text-xs font-medium text-slate-800 group-hover:text-primary transition-colors">
                                                   Q{idx + 1}: {q.text}
                                                 </p>
-                                                <div className="flex items-center gap-2 mt-0.5">
-                                                  <span className="text-[9px] px-1.5 py-0.5 bg-muted rounded uppercase font-bold text-muted-foreground">
+                                                <div className="flex items-center gap-2 mt-1">
+                                                  <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded uppercase font-semibold text-slate-600">
                                                     {q.type.replace('_', ' ')}
                                                   </span>
-                                                  <span className="text-[9px] text-muted-foreground">{q.marks}% Weightage</span>
+                                                  <span className="text-[11px] text-slate-500 tabular-nums">{q.marks}% Weightage</span>
                                                 </div>
                                               </div>
                                             </label>
@@ -520,31 +526,33 @@ export default function AssignmentForm() {
 
                   {/* Uncategorized Templates */}
                   {templates.filter(t => !t.departmentId).length > 0 && (
-                    <div className="border rounded-lg bg-background overflow-hidden">
+                    <div className="border border-slate-200 rounded-lg bg-white overflow-hidden">
                       <button
                         type="button"
                         onClick={() => toggleDept('uncategorized')}
-                        className="w-full flex items-center justify-between p-3 hover:bg-accent/50 transition-colors"
+                        aria-expanded={expandedDepts.includes('uncategorized')}
+                        className="w-full flex items-center justify-between p-3 hover:bg-slate-50 transition-colors"
                       >
                         <div className="flex items-center gap-2">
-                          <Info className="w-4 h-4 text-muted-foreground" />
-                          <span className="font-semibold text-sm">Uncategorized</span>
+                          <Info className="w-4 h-4 text-slate-400" />
+                          <span className="font-semibold text-sm text-slate-900">Uncategorized</span>
                         </div>
-                        {expandedDepts.includes('uncategorized') ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                        {expandedDepts.includes('uncategorized') ? <ChevronDown className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
                       </button>
                       {expandedDepts.includes('uncategorized') && (
-                        <div className="p-2 space-y-2 bg-muted/10 border-t">
+                        <div className="p-2.5 space-y-2 bg-slate-50/70 border-t border-slate-200">
                           {templates.filter(t => !t.departmentId).map(t => {
                             const isSelected = !!formData.templateSelections[t.id];
                             const isTemplateExpanded = expandedTemplates.includes(t.id);
                             const selectedQuestions = formData.templateSelections[t.id] || [];
 
                             return (
-                              <div key={t.id} className="border rounded-lg bg-background">
-                                <div className="flex items-center gap-2 p-2">
-                                  <input 
-                                    type="checkbox" 
+                              <div key={t.id} className="border border-slate-200 rounded-lg bg-white overflow-hidden">
+                                <div className="flex items-center gap-3 p-2.5">
+                                  <input
+                                    type="checkbox"
                                     checked={isSelected}
+                                    aria-label={`Select template ${t.name}`}
                                     onChange={e => {
                                       const newSelections = { ...formData.templateSelections };
                                       if (e.target.checked) {
@@ -552,7 +560,7 @@ export default function AssignmentForm() {
                                       } else {
                                         delete newSelections[t.id];
                                       }
-                                      
+
                                       const selectedIds = Object.keys(newSelections);
                                       const updates: any = { templateSelections: newSelections };
                                       if (selectedIds.length === 1) {
@@ -561,40 +569,39 @@ export default function AssignmentForm() {
                                       } else {
                                         updates.duration = 0;
                                       }
-                                      setFormData({...formData, ...updates});
+                                      setFormData({ ...formData, ...updates });
                                     }}
-                                    className="rounded border-muted text-primary focus:ring-primary"
+                                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                                   />
-                                  <div className="flex-1 flex items-center justify-between">
+                                  <div className="flex-1 flex items-center justify-between gap-2">
                                     <div className="flex flex-col">
                                       <div className="flex items-center gap-2">
-                                        <span className="text-sm font-medium">{t.name}</span>
+                                        <span className="text-sm font-medium text-slate-900">{t.name}</span>
                                         {formatQuestionnaireVersion(t.version) && (
-                                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                                          <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                                             {formatQuestionnaireVersion(t.version)}
                                           </span>
                                         )}
                                       </div>
-                                      <span className="text-[10px] text-muted-foreground">{t.skillCategory}</span>
+                                      <span className="text-xs text-slate-500">{t.skillCategory}</span>
                                     </div>
                                     {isSelected && (
                                       <button
                                         type="button"
                                         onClick={() => toggleTemplateQuestions(t.id)}
-                                        className="text-[10px] flex items-center gap-1 text-primary hover:underline"
+                                        className="text-xs font-medium flex items-center gap-1 text-primary hover:underline"
                                       >
-                                        <ListFilter className="w-3 h-3" />
+                                        <ListFilter className="w-3.5 h-3.5" />
                                         {selectedQuestions.length > 0 ? `${selectedQuestions.length} Qs` : "All Qs"}
                                       </button>
                                     )}
                                   </div>
                                 </div>
                                 {isSelected && isTemplateExpanded && (
-                                  <div className="p-3 border-t bg-muted/5 space-y-2">
-                                    {/* Question selection logic same as above */}
+                                  <div className="p-3 border-t border-slate-200 bg-slate-50/50 space-y-2">
                                     <div className="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto pr-2">
                                       {t.questions.map((q, idx) => (
-                                        <label key={q.id} className="flex items-start gap-2 p-1.5 hover:bg-background rounded transition-colors cursor-pointer">
+                                        <label key={q.id} className="flex items-start gap-2.5 p-1.5 hover:bg-white rounded transition-colors cursor-pointer">
                                           <input
                                             type="checkbox"
                                             checked={selectedQuestions.length === 0 || selectedQuestions.includes(q.id)}
@@ -607,9 +614,9 @@ export default function AssignmentForm() {
                                               newSelections[t.id] = currentSelected.length === t.questions.length ? [] : currentSelected;
                                               setFormData({ ...formData, templateSelections: newSelections });
                                             }}
-                                            className="mt-1 rounded border-muted text-primary focus:ring-primary"
+                                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                                           />
-                                          <span className="text-xs">Q{idx + 1}: {q.text}</span>
+                                          <span className="text-xs text-slate-800">Q{idx + 1}: {q.text}</span>
                                         </label>
                                       ))}
                                     </div>
@@ -624,78 +631,84 @@ export default function AssignmentForm() {
                   )}
                 </div>
                 {templates.length === 0 && (
-                  <p className="text-xs text-destructive mt-1 flex items-center gap-1">
-                    <Info className="w-3 h-3" />
+                  <p className="text-xs text-rose-600 mt-1.5 flex items-center gap-1.5">
+                    <Info className="w-3.5 h-3.5" />
                     No active or draft templates found. Please create a template first.
                   </p>
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Assignment Type</label>
-                <div className="flex gap-4">
-                  <button 
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Assignment Type</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
                     type="button"
-                    onClick={() => setFormData({...formData, type: 'individual', targetIds: []})}
+                    onClick={() => setFormData({ ...formData, type: 'individual', targetIds: [] })}
+                    aria-pressed={formData.type === 'individual'}
                     className={cn(
-                      "flex-1 flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all",
-                      formData.type === 'individual' ? "border-primary bg-primary/5 text-primary" : "border-transparent bg-muted/50 text-muted-foreground"
+                      "flex items-center justify-center gap-2 p-3.5 rounded-xl border transition-colors",
+                      formData.type === 'individual'
+                        ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                     )}
                   >
-                    <Users className="w-5 h-5" />
-                    <span className="font-semibold">Individual</span>
+                    <Users className="w-4 h-4" />
+                    <span className="text-sm font-semibold">Individual</span>
                   </button>
-                  <button 
+                  <button
                     type="button"
-                    onClick={() => setFormData({...formData, type: 'department', targetIds: []})}
+                    onClick={() => setFormData({ ...formData, type: 'department', targetIds: [] })}
+                    aria-pressed={formData.type === 'department'}
                     className={cn(
-                      "flex-1 flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all",
-                      formData.type === 'department' ? "border-primary bg-primary/5 text-primary" : "border-transparent bg-muted/50 text-muted-foreground"
+                      "flex items-center justify-center gap-2 p-3.5 rounded-xl border transition-colors",
+                      formData.type === 'department'
+                        ? "border-primary bg-primary/5 text-primary ring-1 ring-primary/20"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                     )}
                   >
-                    <Building2 className="w-5 h-5" />
-                    <span className="font-semibold">Department</span>
+                    <Building2 className="w-4 h-4" />
+                    <span className="text-sm font-semibold">Department</span>
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {formData.type === 'individual' ? 'Select Employees' : 'Select Departments'}
                 </label>
-                <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-4 bg-muted/30 rounded-xl border">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto p-3 bg-slate-50 rounded-xl border border-slate-200">
                   {formData.type === 'individual' ? (
                     employees.map(emp => (
-                      <label key={emp.uid} className="flex items-center gap-2 p-2 hover:bg-background rounded-lg cursor-pointer transition-colors">
-                        <input 
-                          type="checkbox" 
+                      <label key={emp.uid} className="flex items-center gap-2.5 p-2 hover:bg-white rounded-lg border border-transparent hover:border-slate-200 cursor-pointer transition-colors">
+                        <input
+                          type="checkbox"
                           checked={formData.targetIds?.includes(emp.uid)}
                           onChange={e => {
-                            const ids = e.target.checked 
+                            const ids = e.target.checked
                               ? [...(formData.targetIds || []), emp.uid]
-                              : formData.targetIds?.filter(id => id !== emp.uid);
-                            setFormData({...formData, targetIds: ids});
+                              : formData.targetIds?.filter((id: string) => id !== emp.uid);
+                            setFormData({ ...formData, targetIds: ids });
                           }}
-                          className="rounded border-muted text-primary focus:ring-primary"
+                          className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                         />
-                        <span className="text-sm">{emp.displayName}</span>
+                        <span className="text-sm text-slate-800 truncate">{emp.displayName}</span>
                       </label>
                     ))
                   ) : (
                     departments.map(dept => (
-                      <label key={dept.id} className="flex items-center gap-2 p-2 hover:bg-background rounded-lg cursor-pointer transition-colors">
-                        <input 
-                          type="checkbox" 
+                      <label key={dept.id} className="flex items-center gap-2.5 p-2 hover:bg-white rounded-lg border border-transparent hover:border-slate-200 cursor-pointer transition-colors">
+                        <input
+                          type="checkbox"
                           checked={formData.targetIds?.includes(dept.id)}
                           onChange={e => {
-                            const ids = e.target.checked 
+                            const ids = e.target.checked
                               ? [...(formData.targetIds || []), dept.id]
-                              : formData.targetIds?.filter(id => id !== dept.id);
-                            setFormData({...formData, targetIds: ids});
+                              : formData.targetIds?.filter((id: string) => id !== dept.id);
+                            setFormData({ ...formData, targetIds: ids });
                           }}
-                          className="rounded border-muted text-primary focus:ring-primary"
+                          className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                         />
-                        <span className="text-sm">{dept.name}</span>
+                        <span className="text-sm text-slate-800 truncate">{dept.name}</span>
                       </label>
                     ))
                   )}
@@ -704,29 +717,33 @@ export default function AssignmentForm() {
             </div>
           </div>
 
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-4">
-            <h3 className="font-semibold border-b pb-2">Instructions for Employees</h3>
-            <textarea 
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <label htmlFor="assign-instructions" className="block text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2.5">
+              Instructions for Employees
+            </label>
+            <textarea
+              id="assign-instructions"
               value={formData.instructions}
-              onChange={e => setFormData({...formData, instructions: e.target.value})}
+              onChange={e => setFormData({ ...formData, instructions: e.target.value })}
               placeholder="Enter special instructions or guidelines..."
-              className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20 min-h-[120px]"
+              className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[110px] transition-all"
             />
           </div>
         </div>
 
         <div className="space-y-6">
-          <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-6">
-            <h3 className="font-semibold border-b pb-2">Reviewer & Rules</h3>
-            
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs space-y-5">
+            <h3 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Reviewer &amp; Rules</h3>
+
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Assigned Reviewer</label>
-                <select 
+                <label htmlFor="assign-reviewer" className="block text-xs font-semibold text-slate-700">Assigned Reviewer</label>
+                <select
+                  id="assign-reviewer"
                   required
                   value={formData.reviewerId}
-                  onChange={e => setFormData({...formData, reviewerId: e.target.value})}
-                  className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                  onChange={e => setFormData({ ...formData, reviewerId: e.target.value })}
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 >
                   <option value="">Select Reviewer...</option>
                   {reviewers.map(rev => (
@@ -736,87 +753,90 @@ export default function AssignmentForm() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Due Date</label>
+                <label htmlFor="assign-due-date" className="block text-xs font-semibold text-slate-700">Due Date</label>
                 <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input 
-                    type="date" 
+                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input
+                    id="assign-due-date"
+                    type="date"
                     min={new Date().toISOString().split('T')[0]}
                     value={formData.dueDate}
-                    onChange={e => setFormData({...formData, dueDate: e.target.value})}
-                    className="w-full pl-10 pr-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setFormData({ ...formData, dueDate: e.target.value })}
+                    className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Time Limit (Min)</label>
+                <label htmlFor="assign-time-limit" className="block text-xs font-semibold text-slate-700">Time Limit (Min)</label>
                 <div className="relative">
-                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input 
-                    type="text" 
+                  <Clock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input
+                    id="assign-time-limit"
+                    type="text"
                     readOnly
                     value={Object.keys(formData.templateSelections).length > 1 ? "Varies by template" : `${formData.duration} Minutes`}
-                    className="w-full pl-10 pr-3 py-2 bg-muted border rounded-lg outline-none cursor-not-allowed text-muted-foreground"
+                    className="w-full h-10 pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-lg text-sm outline-none cursor-not-allowed text-slate-600 tabular-nums"
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground">Time limit is fixed based on the selected assessment template.</p>
+                <p className="text-[11px] text-slate-500">Time limit is fixed based on the selected assessment template.</p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Attempt Limit</label>
+                <label htmlFor="assign-attempt-limit" className="block text-xs font-semibold text-slate-700">Attempt Limit</label>
                 <div className="relative">
-                  <RotateCcw className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <input 
-                    type="number" 
+                  <RotateCcw className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                  <input
+                    id="assign-attempt-limit"
+                    type="number"
                     min="1"
                     max="10"
                     value={formData.attemptLimit}
-                    onChange={e => setFormData({...formData, attemptLimit: parseInt(e.target.value)})}
-                    className="w-full pl-10 pr-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    onChange={e => setFormData({ ...formData, attemptLimit: parseInt(e.target.value) })}
+                    className="w-full h-10 pl-9 pr-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 tabular-nums outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground">Number of times the employee can attempt this test.</p>
+                <p className="text-[11px] text-slate-500">Number of times the employee can attempt this test.</p>
               </div>
 
-              <div className="pt-4 space-y-3">
-                <label className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
+              <div className="pt-3 border-t border-slate-100 space-y-3">
+                <label className="flex items-center gap-2.5 cursor-pointer group">
+                  <input
+                    type="checkbox"
                     checked={formData.allowRetest}
-                    onChange={e => setFormData({...formData, allowRetest: e.target.checked})}
-                    className="rounded border-muted text-primary focus:ring-primary"
+                    onChange={e => setFormData({ ...formData, allowRetest: e.target.checked })}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                   />
-                  <span className="text-sm font-medium group-hover:text-primary transition-colors">Allow Re-assessment</span>
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Allow Re-assessment</span>
                 </label>
-                <label className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
+                <label className="flex items-center gap-2.5 cursor-pointer group">
+                  <input
+                    type="checkbox"
                     checked={formData.randomizeQuestions}
-                    onChange={e => setFormData({...formData, randomizeQuestions: e.target.checked})}
-                    className="rounded border-muted text-primary focus:ring-primary"
+                    onChange={e => setFormData({ ...formData, randomizeQuestions: e.target.checked })}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                   />
-                  <span className="text-sm font-medium group-hover:text-primary transition-colors">Shuffle questions</span>
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Shuffle questions</span>
                 </label>
-                <label className="flex items-center gap-3 cursor-pointer group">
-                  <input 
-                    type="checkbox" 
+                <label className="flex items-center gap-2.5 cursor-pointer group">
+                  <input
+                    type="checkbox"
                     checked={formData.notificationEnabled}
-                    onChange={e => setFormData({...formData, notificationEnabled: e.target.checked})}
-                    className="rounded border-muted text-primary focus:ring-primary"
+                    onChange={e => setFormData({ ...formData, notificationEnabled: e.target.checked })}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary accent-primary"
                   />
-                  <span className="text-sm font-medium group-hover:text-primary transition-colors">Email Notifications</span>
+                  <span className="text-sm font-medium text-slate-700 group-hover:text-slate-900 transition-colors">Email Notifications</span>
                 </label>
               </div>
             </div>
           </div>
 
-          <button 
+          <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-primary text-primary-foreground rounded-2xl font-bold shadow-lg shadow-primary/20 hover:opacity-90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 bg-primary text-primary-foreground rounded-xl text-sm font-semibold shadow-xs hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ShieldCheck className="w-5 h-5" />}
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
             <span>Confirm Assignment</span>
           </button>
         </div>

@@ -1408,8 +1408,8 @@ export default function TrainingRegisterDetail() {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground">Loading Training Register...</p>
+          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm font-medium text-slate-500">Loading Training Register...</p>
         </div>
       </div>
     );
@@ -1417,17 +1417,17 @@ export default function TrainingRegisterDetail() {
 
   if (accessDenied) {
     return (
-      <div className="max-w-lg mx-auto py-16 text-center space-y-4">
-        <div className="w-16 h-16 bg-destructive/10 text-destructive rounded-full flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-8 h-8" />
+      <div className="max-w-lg mx-auto py-16 text-center space-y-4 bg-white border border-slate-200 rounded-xl p-8 shadow-xs mt-8">
+        <div className="w-12 h-12 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl flex items-center justify-center mx-auto">
+          <ShieldAlert className="w-6 h-6" />
         </div>
-        <h2 className="text-xl font-bold">Access Restricted</h2>
-        <p className="text-sm text-muted-foreground">
+        <h2 className="text-lg font-semibold text-slate-900">Access Restricted</h2>
+        <p className="text-sm text-slate-500 leading-relaxed">
           You are not authorized to view or manage this Training Register. Only listed trainees, the designated trainer, and authorized training administrators may access it.
         </p>
         <Link
           to="/training-registers"
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:opacity-90"
+          className="inline-flex items-center gap-2 h-10 px-4 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Training Registers
@@ -1443,46 +1443,47 @@ export default function TrainingRegisterDetail() {
         <div className="flex items-center gap-3">
           <Link
             to="/training-registers"
-            className="p-2 border rounded-xl hover:bg-accent transition-colors text-muted-foreground hover:text-foreground"
+            className="h-9 w-9 flex items-center justify-center border border-slate-200 bg-white rounded-lg hover:bg-slate-50 transition-colors text-slate-500 hover:text-slate-900 shadow-2xs"
             title="Back to Registers List"
+            aria-label="Back to Registers List"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
                 {isNew ? 'New Training Register' : formData.trainingTitle || 'Training Register'}
               </h1>
               <span
                 className={cn(
-                  'px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider',
+                  'px-2.5 py-0.5 rounded-full text-xs font-medium capitalize border',
                   formData.workflowStatus === 'completed'
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : formData.workflowStatus === 'in_progress'
-                    ? 'bg-blue-100 text-blue-800 border border-blue-300'
+                    ? 'bg-blue-50 text-blue-700 border-blue-200'
                     : formData.workflowStatus === 'awaiting_trainer'
-                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                    : 'bg-muted text-muted-foreground border'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
                 )}
               >
                 {formData.workflowStatus.replace('_', ' ')}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
               Ref: {formData.templateDocCode} {formData.templateVersion} | Effective: {formData.templateEffectiveDate}
             </p>
           </div>
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {formData.workflowStatus === 'draft' && canEditRegister && (
             <>
               <button
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave(false)}
-                className="flex items-center gap-2 px-4 py-2 border rounded-xl hover:bg-accent text-sm font-medium transition-colors"
+                className="flex items-center gap-2 h-9 px-3.5 border border-slate-200 bg-white rounded-lg hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors shadow-2xs disabled:opacity-60"
               >
                 <Save className="w-4 h-4" /> Save Draft
               </button>
@@ -1490,7 +1491,7 @@ export default function TrainingRegisterDetail() {
                 type="button"
                 disabled={saving}
                 onClick={() => handleSave(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl hover:opacity-90 text-sm font-semibold transition-opacity shadow-xs"
+                className="flex items-center gap-2 h-9 px-4 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 text-sm font-medium transition-colors shadow-xs disabled:opacity-60"
               >
                 <Send className="w-4 h-4" /> Start Signing Workflow
               </button>
@@ -1502,7 +1503,7 @@ export default function TrainingRegisterDetail() {
               type="button"
               disabled={saving}
               onClick={() => handleSave(false)}
-              className="flex items-center gap-2 px-3.5 py-2 border rounded-xl hover:bg-accent text-xs font-medium transition-colors"
+              className="flex items-center gap-1.5 h-9 px-3.5 border border-slate-200 bg-white rounded-lg hover:bg-slate-50 text-slate-700 text-xs font-medium transition-colors shadow-2xs disabled:opacity-60"
             >
               <Save className="w-3.5 h-3.5" /> Save Changes
             </button>
@@ -1514,10 +1515,10 @@ export default function TrainingRegisterDetail() {
               type="button"
               disabled={exportingAuditPdf}
               onClick={handleDownloadAuditPdf}
-              className="flex items-center gap-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-bold transition-all shadow-xs disabled:opacity-60 whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 h-9 px-3.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs disabled:opacity-60 whitespace-nowrap shrink-0"
               title="Download Final Audit Report PDF"
             >
-              {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+              {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
               <span>Final Audit Report PDF</span>
             </button>
           )}
@@ -1529,14 +1530,14 @@ export default function TrainingRegisterDetail() {
                 disabled={downloading}
                 onClick={handleDownloadPDF}
                 className={cn(
-                  'flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all shadow-xs whitespace-nowrap shrink-0',
+                  'flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors shadow-2xs whitespace-nowrap shrink-0 disabled:opacity-60',
                   formData.workflowStatus === 'completed'
-                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-500/30'
-                    : 'border hover:bg-accent text-foreground'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
                 )}
                 title={formData.workflowStatus === 'completed' ? 'Official Completed PDF Ready' : 'Download Current State'}
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" />
                 <span>{downloading ? 'Generating PDF...' : 'Download Register PDF'}</span>
               </button>
               {!isNew && formData.id && (
@@ -1544,10 +1545,10 @@ export default function TrainingRegisterDetail() {
                   type="button"
                   disabled={downloadingCombined}
                   onClick={handleDownloadDocumentWithAuditPDF}
-                  className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition-all shadow-xs disabled:opacity-60 whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1.5 h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs disabled:opacity-60 whitespace-nowrap shrink-0"
                   title="Download Training Register PDF merged with Final Audit Report"
                 >
-                  {downloadingCombined ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                  {downloadingCombined ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileCheck2 className="w-3.5 h-3.5" />}
                   <span>Download Document with Final Audit Report</span>
                 </button>
               )}
@@ -1560,10 +1561,10 @@ export default function TrainingRegisterDetail() {
               type="button"
               disabled={saving || downloading || isDeleting}
               onClick={() => setShowDeleteModal(true)}
-              className="flex items-center gap-1.5 px-3 py-2 border border-destructive/30 rounded-xl hover:bg-destructive/10 text-destructive text-sm font-semibold transition-colors"
+              className="flex items-center gap-1.5 h-9 px-3 border border-rose-200 bg-white rounded-lg hover:bg-rose-50 text-rose-600 text-xs font-semibold transition-colors disabled:opacity-60"
               title="Delete Register"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
               <span>Delete</span>
             </button>
           )}
@@ -1572,7 +1573,7 @@ export default function TrainingRegisterDetail() {
 
       {/* Register Opened Review Banner */}
       {registerOpenedBanner && (
-        <div className="bg-indigo-50 border border-indigo-200 text-indigo-900 px-4 py-3 rounded-2xl flex items-center justify-between gap-3 text-xs">
+        <div className="bg-indigo-50 border border-indigo-200 text-indigo-900 px-4 py-3 rounded-xl flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
             <FileCheck2 className="w-4 h-4 text-indigo-600 shrink-0" />
             <span className="font-medium">{registerOpenedBanner}</span>
@@ -1580,8 +1581,9 @@ export default function TrainingRegisterDetail() {
           <button
             type="button"
             onClick={() => setRegisterOpenedBanner(null)}
-            className="text-indigo-700 hover:text-indigo-950 p-1"
+            className="text-indigo-700 hover:text-indigo-950 p-1 rounded-md hover:bg-indigo-100/60"
             title="Dismiss"
+            aria-label="Dismiss banner"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1590,14 +1592,14 @@ export default function TrainingRegisterDetail() {
 
       {/* Workflow Status Banner */}
       {formData.workflowStatus === 'in_progress' && (
-        <div className="bg-blue-50 border border-blue-200 text-blue-900 p-4 rounded-2xl flex items-center justify-between gap-4">
+        <div className="bg-blue-50 border border-blue-200 text-blue-900 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Clock className="w-5 h-5 text-blue-600 shrink-0" />
             <div className="text-xs">
-              <p className="font-bold text-sm text-blue-950">
+              <p className="font-semibold text-sm text-blue-950">
                 Sequential Signing In Progress: Currently Awaiting Attendee #{formData.currentSignerIndex + 1}
               </p>
-              <p className="text-blue-800">
+              <p className="text-blue-800 mt-0.5">
                 Only{' '}
                 <strong>
                   {formData.attendees[formData.currentSignerIndex]?.traineeName || `Attendee #${formData.currentSignerIndex + 1}`}
@@ -1616,7 +1618,7 @@ export default function TrainingRegisterDetail() {
                   formData.attendees[formData.currentSignerIndex]?.traineeName || currentUser?.displayName || ''
                 )
               }
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition-colors"
+              className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
             >
               Sign Now (Your Turn)
             </button>
@@ -1625,14 +1627,14 @@ export default function TrainingRegisterDetail() {
       )}
 
       {formData.workflowStatus === 'awaiting_trainer' && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl flex items-center justify-between gap-4">
+        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <UserCheck className="w-5 h-5 text-amber-600 shrink-0" />
             <div className="text-xs">
-              <p className="font-bold text-sm text-amber-950">
+              <p className="font-semibold text-sm text-amber-950">
                 All Attendees Signed! Awaiting Trainer Signature.
               </p>
-              <p className="text-amber-800">
+              <p className="text-amber-800 mt-0.5">
                 Trainer <strong>{formData.trainerName}</strong> must provide the final sign-off in the header table to verify and complete the register.
               </p>
             </div>
@@ -1641,7 +1643,7 @@ export default function TrainingRegisterDetail() {
             <button
               type="button"
               onClick={() => openSignatureModal('trainer', undefined, formData.trainerName)}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition-colors"
+              className="h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
             >
               Sign as Trainer
             </button>
@@ -1650,14 +1652,14 @@ export default function TrainingRegisterDetail() {
       )}
 
       {formData.workflowStatus === 'completed' && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-2xl flex items-center justify-between gap-4">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div className="text-xs">
-              <p className="font-bold text-sm text-emerald-950">
+              <p className="font-semibold text-sm text-emerald-950">
                 Training Register Fully Completed &amp; Verified
               </p>
-              <p className="text-emerald-800">
+              <p className="text-emerald-800 mt-0.5">
                 All {formData.attendees.length} attendee signatures and the trainer signature have been verified.
                 Notifications dispatched to Quality and IT departments.
               </p>
@@ -1670,7 +1672,7 @@ export default function TrainingRegisterDetail() {
                   type="button"
                   disabled={exportingAuditPdf}
                   onClick={handleDownloadAuditPdf}
-                  className="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
+                  className="h-9 px-3.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
                 >
                   {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
                   <span>Final Audit Report PDF</span>
@@ -1680,7 +1682,7 @@ export default function TrainingRegisterDetail() {
                 type="button"
                 disabled={downloading}
                 onClick={handleDownloadPDF}
-                className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
+                className="h-9 px-3.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download Verified PDF</span>
@@ -1690,7 +1692,7 @@ export default function TrainingRegisterDetail() {
                   type="button"
                   disabled={downloadingCombined}
                   onClick={handleDownloadDocumentWithAuditPDF}
-                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl whitespace-nowrap shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
+                  className="h-9 px-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors flex items-center gap-1.5 disabled:opacity-60 shrink-0"
                 >
                   {downloadingCombined ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileCheck2 className="w-3.5 h-3.5" />}
                   <span>Download Document with Final Audit Report</span>
@@ -1702,26 +1704,26 @@ export default function TrainingRegisterDetail() {
       )}
 
       {/* MANDATORY TRAINING DOCUMENT / SOP REVIEW PROVISION */}
-      <div className="bg-card border rounded-2xl shadow-xs p-5 space-y-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
+            <div className="p-2.5 rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0">
               <FileCheck2 className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-base font-bold">Training Document / SOP Review Provision</h2>
+                <h2 className="text-base font-semibold text-slate-900">Training Document / SOP Review Provision</h2>
                 {formData.requireDocumentReview !== false ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
                     Mandatory Before Signing
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-muted text-muted-foreground border">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
                     Optional
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 Trainees and the Trainer must review and confirm the reference SOP / training material before capturing a digital signature.
               </p>
             </div>
@@ -1730,10 +1732,10 @@ export default function TrainingRegisterDetail() {
           <div className="flex items-center gap-2">
             {(isCurrentSigner || isTrainerSigner || isTrainerSelf || currentUserAttendeeRow) && (
               <span className={cn(
-                "px-2.5 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5",
+                "px-2.5 py-1 rounded-full text-xs font-medium border flex items-center gap-1.5",
                 currentUserHasReviewedDoc
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
+                  : "bg-amber-50 text-amber-700 border-amber-200"
               )}>
                 {currentUserHasReviewedDoc ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Clock className="w-3.5 h-3.5" />}
                 {currentUserHasReviewedDoc ? 'Reviewed by You' : 'Your Review Pending'}
@@ -1742,7 +1744,7 @@ export default function TrainingRegisterDetail() {
             <button
               type="button"
               onClick={() => setDocReviewModalOpen(true)}
-              className="px-3.5 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-2xs"
+              className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold hover:bg-primary/90 transition-colors flex items-center gap-1.5 shadow-2xs"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>{currentUserHasReviewedDoc ? 'View SOP / Material' : 'Open & Review Document'}</span>
@@ -1751,54 +1753,58 @@ export default function TrainingRegisterDetail() {
         </div>
 
         {formData.workflowStatus === 'draft' && canEditRegister ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t text-xs">
-            <div className="space-y-1">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">Document / SOP Title</label>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-3 border-t border-slate-100 text-xs">
+            <div className="space-y-1.5">
+              <label htmlFor="tr-doc-title" className="font-medium text-slate-700 block">Document / SOP Title</label>
               <input
+                id="tr-doc-title"
                 type="text"
                 value={formData.documentTitle || ''}
                 onChange={(e) => setFormData({ ...formData, documentTitle: e.target.value })}
                 placeholder="e.g. Data Integrity & GxP Compliance SOP"
-                className="w-full px-3 py-1.5 bg-background border rounded-lg outline-none focus:ring-1 focus:ring-primary"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
             </div>
-            <div className="space-y-1">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">Document Code</label>
+            <div className="space-y-1.5">
+              <label htmlFor="tr-doc-code" className="font-medium text-slate-700 block">Document Code</label>
               <input
+                id="tr-doc-code"
                 type="text"
                 value={formData.documentCode || ''}
                 onChange={(e) => setFormData({ ...formData, documentCode: e.target.value })}
                 placeholder="e.g. SOP-QA-014"
-                className="w-full px-3 py-1.5 bg-background border rounded-lg outline-none focus:ring-1 focus:ring-primary font-mono"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono transition-all"
               />
             </div>
-            <div className="space-y-1">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">Document Version</label>
+            <div className="space-y-1.5">
+              <label htmlFor="tr-doc-version" className="font-medium text-slate-700 block">Document Version</label>
               <input
+                id="tr-doc-version"
                 type="text"
                 value={formData.documentVersion || ''}
                 onChange={(e) => setFormData({ ...formData, documentVersion: e.target.value })}
                 placeholder="e.g. V2.0"
-                className="w-full px-3 py-1.5 bg-background border rounded-lg outline-none focus:ring-1 focus:ring-primary font-mono"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono transition-all"
               />
             </div>
 
-            <div className="space-y-1 md:col-span-2">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">Reference Document URL (HTTPS)</label>
+            <div className="space-y-1.5 md:col-span-2">
+              <label htmlFor="tr-doc-url" className="font-medium text-slate-700 block">Reference Document URL (HTTPS)</label>
               <input
+                id="tr-doc-url"
                 type="url"
                 value={formData.documentUrl || ''}
                 onChange={(e) => setFormData({ ...formData, documentUrl: e.target.value })}
                 placeholder="https://docs.company.com/sop-qa-014.pdf"
-                className="w-full px-3 py-1.5 bg-background border rounded-lg outline-none focus:ring-1 focus:ring-primary font-mono"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono transition-all"
               />
             </div>
 
-            <div className="space-y-1">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">Attach Document File (PDF/Image ≤ 700KB)</label>
-              <label className="flex items-center justify-center gap-2 px-3 py-1.5 bg-muted/40 hover:bg-muted border border-dashed rounded-lg cursor-pointer transition-colors">
-                <Upload className="w-3.5 h-3.5 text-primary" />
-                <span className="truncate font-medium">
+            <div className="space-y-1.5">
+              <span className="font-medium text-slate-700 block">Attach Document File (PDF/Image ≤ 700KB)</span>
+              <label className="flex items-center justify-center gap-2 h-10 px-3 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 rounded-lg cursor-pointer transition-colors text-slate-700">
+                <Upload className="w-3.5 h-3.5 text-primary shrink-0" />
+                <span className="truncate font-medium text-xs">
                   {formData.documentFileName || 'Upload PDF / Image'}
                 </span>
                 <input
@@ -1810,24 +1816,25 @@ export default function TrainingRegisterDetail() {
               </label>
             </div>
 
-            <div className="space-y-1 md:col-span-3">
-              <label className="font-semibold text-muted-foreground uppercase text-[10px]">SOP Instructions / Training Material Summary</label>
+            <div className="space-y-1.5 md:col-span-3">
+              <label htmlFor="tr-doc-summary" className="font-medium text-slate-700 block">SOP Instructions / Training Material Summary</label>
               <textarea
+                id="tr-doc-summary"
                 rows={2}
                 value={formData.documentContent || ''}
                 onChange={(e) => setFormData({ ...formData, documentContent: e.target.value })}
                 placeholder="Summarize key SOP clauses, compliance guidelines, or instructions trainees must read before signing..."
-                className="w-full px-3 py-1.5 bg-background border rounded-lg outline-none focus:ring-1 focus:ring-primary"
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
               />
             </div>
 
             <div className="md:col-span-3 flex items-center justify-between pt-1">
-              <label className="flex items-center gap-2 cursor-pointer font-semibold text-xs">
+              <label className="flex items-center gap-2 cursor-pointer font-medium text-xs text-slate-700">
                 <input
                   type="checkbox"
                   checked={formData.requireDocumentReview !== false}
                   onChange={(e) => setFormData({ ...formData, requireDocumentReview: e.target.checked })}
-                  className="rounded border-gray-300 text-primary focus:ring-primary"
+                  className="rounded border-slate-300 text-primary focus:ring-primary"
                 />
                 <span>Enforce mandatory document review confirmation before Trainee &amp; Trainer signatures</span>
               </label>
@@ -1843,32 +1850,32 @@ export default function TrainingRegisterDetail() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-slate-100 text-xs">
             <div>
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Document Title</span>
-              <span className="font-semibold text-foreground">{formData.documentTitle || formData.trainingTitle || 'Training SOP Material'}</span>
+              <span className="text-[11px] uppercase font-semibold tracking-wider text-slate-500 block">Document Title</span>
+              <span className="font-semibold text-slate-900 mt-0.5 block">{formData.documentTitle || formData.trainingTitle || 'Training SOP Material'}</span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Document Code / Version</span>
-              <span className="font-mono font-semibold text-foreground">
+              <span className="text-[11px] uppercase font-semibold tracking-wider text-slate-500 block">Document Code / Version</span>
+              <span className="font-mono font-semibold text-slate-900 mt-0.5 block">
                 {formData.documentCode || formData.templateDocCode || '—'} {formData.documentVersion ? `(${formData.documentVersion})` : ''}
               </span>
             </div>
             <div>
-              <span className="text-[10px] uppercase font-semibold text-muted-foreground block">Attachment / Link</span>
+              <span className="text-[11px] uppercase font-semibold tracking-wider text-slate-500 block">Attachment / Link</span>
               {formData.documentFileName ? (
-                <span className="font-medium text-primary">{formData.documentFileName}</span>
+                <span className="font-medium text-primary mt-0.5 block">{formData.documentFileName}</span>
               ) : isSafeHttpUrl(formData.documentUrl) ? (
                 <a
                   href={formData.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline inline-flex items-center gap-1 font-medium"
+                  className="text-primary hover:underline inline-flex items-center gap-1 font-medium mt-0.5"
                 >
                   Open Link <ExternalLink className="w-3 h-3" />
                 </a>
               ) : (
-                <span className="text-muted-foreground">Inline SOP Summary</span>
+                <span className="text-slate-500 mt-0.5 block">Inline SOP Summary</span>
               )}
             </div>
           </div>
@@ -1876,9 +1883,9 @@ export default function TrainingRegisterDetail() {
       </div>
 
       {/* THE PAPER SHEET CONTAINER (EXACT MATCH OF IMAGE REFERENCE) */}
-      <div className="bg-card border-2 border-border/80 rounded-2xl shadow-xl p-8 sm:p-10 space-y-8 print:p-0 print:border-none">
+      <div className="bg-white border border-slate-300 rounded-xl shadow-md p-8 sm:p-10 space-y-8 print:p-0 print:border-none">
         {/* DOCUMENT HEADER */}
-        <div className="flex items-start justify-between border-b pb-4">
+        <div className="flex items-start justify-between border-b border-slate-200 pb-4">
           {/* Company Logo and Company Name top left corner */}
           <div className="flex items-center gap-3.5">
             {branding.logoUrl && (
@@ -1890,7 +1897,7 @@ export default function TrainingRegisterDetail() {
               />
             )}
             <div className="flex flex-col">
-              <span className="font-bold text-lg text-foreground tracking-tight leading-tight">
+              <span className="font-semibold text-lg text-slate-900 tracking-tight leading-tight">
                 {sanitizeReportBrandName(branding.companyName) || 'SyMetric Systems'}
               </span>
             </div>
@@ -1899,16 +1906,16 @@ export default function TrainingRegisterDetail() {
 
         {/* MAIN DOCUMENT TITLE (CENTERED, BOLD, UNDERLINED) */}
         <div className="text-center">
-          <h2 className="text-2xl font-bold tracking-tight text-foreground underline decoration-2 underline-offset-8">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 underline decoration-2 underline-offset-8">
             Training Register
           </h2>
         </div>
 
         {/* TOP METADATA TABLE (Bordered Box Grid matching paper document) */}
-        <div className="border-2 border-foreground/80 rounded-lg overflow-hidden text-sm bg-background">
+        <div className="border-2 border-slate-800 rounded-lg overflow-hidden text-sm bg-white">
           {/* Row 1: Training Title with Template dropdown selector & search */}
-          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-foreground/80">
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-slate-800">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center justify-between">
               <span>Training Title</span>
             </div>
             <div className="p-2 md:col-span-3">
@@ -1920,12 +1927,12 @@ export default function TrainingRegisterDetail() {
                       value={formData.trainingTitle}
                       onChange={(e) => setFormData({ ...formData, trainingTitle: e.target.value })}
                       placeholder="Enter training title or select from available templates..."
-                      className="flex-1 px-3 py-1.5 bg-background border rounded-md outline-none font-semibold text-foreground focus:ring-2 focus:ring-primary/30 text-sm"
+                      className="flex-1 h-9 px-3 bg-white border border-slate-200 rounded-lg outline-none font-semibold text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setIsTemplateDropdownOpen(!isTemplateDropdownOpen)}
-                      className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-md text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors"
+                      className="h-9 px-3 bg-primary/10 hover:bg-primary/15 text-primary border border-primary/25 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors"
                       title="Browse available assessment templates"
                     >
                       <Search className="w-3.5 h-3.5" />
@@ -1936,18 +1943,19 @@ export default function TrainingRegisterDetail() {
 
                   {/* Template search dropdown */}
                   {isTemplateDropdownOpen && (
-                    <div className="absolute z-20 top-full left-0 right-0 mt-1 border rounded-xl p-3 bg-card shadow-xl space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 border-b pb-2">
-                        <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                    <div className="absolute z-20 top-full left-0 right-0 mt-1 border border-slate-200 rounded-xl p-3 bg-white shadow-xl space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <span className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                           <span>Templates Library</span>
-                          <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[11px] font-semibold">
+                          <span className="px-2 py-0.5 bg-primary/10 text-primary rounded-full text-[11px] font-semibold tabular-nums">
                             {templates.length} templates available
                           </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => setIsTemplateDropdownOpen(false)}
-                          className="text-muted-foreground hover:text-foreground text-xs p-1"
+                          className="text-slate-400 hover:text-slate-700 text-xs p-1 rounded-md hover:bg-slate-100"
+                          aria-label="Close templates library"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -1955,27 +1963,27 @@ export default function TrainingRegisterDetail() {
 
                       <div className="flex items-center gap-2">
                         <div className="relative flex-1">
-                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                           <input
                             type="text"
                             value={templateSearchTerm}
                             onChange={(e) => setTemplateSearchTerm(e.target.value)}
                             placeholder="Search template title, skill, or department..."
-                            className="w-full pl-8 pr-3 py-1.5 bg-background border rounded-md text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                            className="w-full h-9 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             autoFocus
                           />
                         </div>
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="px-3 py-1.5 bg-primary text-primary-foreground text-xs font-semibold rounded-md flex items-center gap-1 shadow-2xs"
+                          className="h-9 px-3 bg-primary text-primary-foreground text-xs font-semibold rounded-lg flex items-center gap-1 shadow-2xs hover:bg-primary/90"
                         >
                           <Search className="w-3 h-3" />
                           Search
                         </button>
                       </div>
 
-                      <div className="max-h-52 overflow-y-auto divide-y border rounded-md bg-background">
+                      <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white">
                         {templates
                           .filter((t) =>
                             !templateSearchTerm ||
@@ -1999,20 +2007,20 @@ export default function TrainingRegisterDetail() {
                                 const ver = formatQuestionnaireVersion(t.version);
                                 toast.success(`Template selected: "${t.name}"${ver ? ` (${ver})` : ''}`);
                               }}
-                              className="w-full text-left p-2.5 hover:bg-accent transition-colors flex items-center justify-between group"
+                              className="w-full text-left p-2.5 hover:bg-slate-50 transition-colors flex items-center justify-between group"
                             >
                               <div className="space-y-0.5">
                                 <div className="flex items-center gap-2">
-                                  <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                                  <p className="text-xs font-semibold text-slate-900 group-hover:text-primary transition-colors">
                                     {t.name}
                                   </p>
                                   {formatQuestionnaireVersion(t.version) && (
-                                    <span className="px-1.5 py-0.5 bg-primary/10 text-primary rounded text-[10px] font-mono font-bold">
+                                    <span className="px-1.5 py-0.5 bg-primary/10 text-primary rounded text-[10px] font-mono font-semibold">
                                       {formatQuestionnaireVersion(t.version)}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">
+                                <p className="text-[11px] text-slate-500 tabular-nums">
                                   {t.skillCategory || 'General'} • {t.questions?.length || 0} Questions • Pass {t.passMark || 80}%
                                 </p>
                               </div>
@@ -2027,7 +2035,7 @@ export default function TrainingRegisterDetail() {
                           t.description?.toLowerCase().includes(templateSearchTerm.toLowerCase()) ||
                           t.skillCategory?.toLowerCase().includes(templateSearchTerm.toLowerCase())
                         ).length === 0 && (
-                          <div className="p-4 text-center text-xs text-muted-foreground italic">
+                          <div className="p-4 text-center text-xs text-slate-500">
                             No templates found matching "{templateSearchTerm}"
                           </div>
                         )}
@@ -2036,30 +2044,30 @@ export default function TrainingRegisterDetail() {
                   )}
                 </div>
               ) : (
-                <p className="font-semibold text-foreground px-3 py-1.5 text-sm">{formData.trainingTitle}</p>
+                <p className="font-semibold text-slate-900 px-3 py-1.5 text-sm">{formData.trainingTitle}</p>
               )}
             </div>
           </div>
 
           {/* Row 2: Date & Mode of Training */}
-          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-foreground/80">
+          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-slate-800">
             {/* Date */}
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Date (DD-MMM-YYYY)
             </div>
-            <div className="p-2 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-2 md:border-r-2 border-slate-800 flex items-center">
               <input
                 type="text"
                 disabled={formData.workflowStatus !== 'draft'}
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 placeholder="29-Jul-2026"
-                className="w-full px-3 py-1.5 bg-transparent border-none outline-none font-mono font-medium text-foreground focus:bg-accent/40 rounded-md"
+                className="w-full h-9 px-3 bg-transparent border-none outline-none font-mono font-medium text-slate-900 focus:bg-slate-50 rounded-md tabular-nums"
               />
             </div>
 
             {/* Mode of Training */}
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Mode of Training
             </div>
             <div className="p-2 flex items-center gap-2">
@@ -2075,7 +2083,7 @@ export default function TrainingRegisterDetail() {
                         setFormData({ ...formData, modeOfTraining: e.target.value });
                       }
                     }}
-                    className="w-full px-3 py-1.5 bg-transparent border rounded-md outline-none text-xs font-medium cursor-pointer"
+                    className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg outline-none text-xs font-medium text-slate-900 cursor-pointer focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
                     {templateConfig.availableModes.map((mode) => (
                       <option key={mode} value={mode}>
@@ -2092,7 +2100,7 @@ export default function TrainingRegisterDetail() {
                     value={customModeValue}
                     onChange={(e) => setCustomModeValue(e.target.value)}
                     placeholder="Enter custom training mode..."
-                    className="flex-1 px-2.5 py-1 text-xs border rounded-md outline-none"
+                    className="flex-1 h-9 px-2.5 text-xs border border-slate-200 rounded-lg outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                   <button
                     type="button"
@@ -2102,14 +2110,14 @@ export default function TrainingRegisterDetail() {
                         setShowCustomModeInput(false);
                       }
                     }}
-                    className="px-2.5 py-1 bg-primary text-primary-foreground text-xs font-semibold rounded-md"
+                    className="h-9 px-3 bg-primary text-primary-foreground text-xs font-semibold rounded-lg hover:bg-primary/90"
                   >
                     Use
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowCustomModeInput(false)}
-                    className="px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
+                    className="h-9 px-2.5 text-xs text-slate-500 hover:text-slate-900"
                   >
                     Cancel
                   </button>
@@ -2119,22 +2127,22 @@ export default function TrainingRegisterDetail() {
           </div>
 
           {/* Row 3: Start Time & End Time */}
-          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-foreground/80">
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-slate-800">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Start Time
             </div>
-            <div className="p-2 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-2 md:border-r-2 border-slate-800 flex items-center">
               <input
                 type="text"
                 disabled={formData.workflowStatus !== 'draft'}
                 value={formData.startTime}
                 onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                 placeholder="04:30 PM"
-                className="w-full px-3 py-1.5 bg-transparent border-none outline-none font-medium text-foreground focus:bg-accent/40 rounded-md"
+                className="w-full h-9 px-3 bg-transparent border-none outline-none font-medium text-slate-900 focus:bg-slate-50 rounded-md tabular-nums"
               />
             </div>
 
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               End Time
             </div>
             <div className="p-2 flex items-center">
@@ -2144,24 +2152,24 @@ export default function TrainingRegisterDetail() {
                 value={formData.endTime}
                 onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
                 placeholder="05:00 PM"
-                className="w-full px-3 py-1.5 bg-transparent border-none outline-none font-medium text-foreground focus:bg-accent/40 rounded-md"
+                className="w-full h-9 px-3 bg-transparent border-none outline-none font-medium text-slate-900 focus:bg-slate-50 rounded-md tabular-nums"
               />
             </div>
           </div>
 
           {/* Row 4: Trainer Name & Signature and Date */}
-          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-foreground/80">
+          <div className="grid grid-cols-1 md:grid-cols-4 border-b-2 border-slate-800">
             {/* Trainer Name */}
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Trainer Name
             </div>
-            <div className="p-2 md:border-r-2 border-foreground/80 flex flex-col justify-center gap-1.5">
+            <div className="p-2 md:border-r-2 border-slate-800 flex flex-col justify-center gap-1.5">
               {formData.workflowStatus === 'draft' ? (
                 <div className="space-y-1.5 w-full">
                   <select
                     value={formData.trainerId || (isCustomTrainer ? '__custom__' : '')}
                     onChange={(e) => handleTrainerSelect(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-background border rounded-md text-xs font-medium outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="">Select Trainer from registered users...</option>
                     {users.map((u) => (
@@ -2173,59 +2181,59 @@ export default function TrainingRegisterDetail() {
                   </select>
 
                   {(isCustomTrainer || (!formData.trainerId && formData.trainerName)) && (
-                    <div className="flex flex-col gap-1 pt-1">
+                    <div className="flex flex-col gap-1.5 pt-1">
                       <input
                         type="text"
                         value={formData.trainerName}
                         onChange={(e) => setFormData({ ...formData, trainerName: e.target.value })}
                         placeholder="Trainer Full Name"
-                        className="w-full px-2.5 py-1 bg-background border rounded-md text-xs outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
                       <input
                         type="email"
                         value={formData.trainerEmail || ''}
                         onChange={(e) => setFormData({ ...formData, trainerEmail: e.target.value })}
                         placeholder="Trainer Email (for sign notification)"
-                        className="w-full px-2.5 py-1 bg-background border rounded-md text-xs outline-none focus:ring-1 focus:ring-primary"
+                        className="w-full h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   )}
 
                   {formData.trainerEmail && !isCustomTrainer && (
-                    <p className="text-[11px] text-muted-foreground px-1 truncate">
-                      Email: <span className="font-mono text-foreground font-medium">{formData.trainerEmail}</span>
+                    <p className="text-[11px] text-slate-500 px-1 truncate">
+                      Email: <span className="font-mono text-slate-800 font-medium">{formData.trainerEmail}</span>
                     </p>
                   )}
                 </div>
               ) : (
-                <div>
-                  <p className="font-bold text-foreground text-sm">{formData.trainerName}</p>
+                <div className="px-1">
+                  <p className="font-semibold text-slate-900 text-sm">{formData.trainerName}</p>
                   {formData.trainerEmail && (
-                    <p className="text-xs text-muted-foreground font-mono">{formData.trainerEmail}</p>
+                    <p className="text-xs text-slate-500 font-mono">{formData.trainerEmail}</p>
                   )}
                 </div>
               )}
             </div>
 
             {/* Signature and Date */}
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Signature and Date
             </div>
             <div className="p-2 flex items-center justify-between min-h-[48px]">
               {formData.trainerSignatureData ? (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 px-1">
                   <img
                     src={formData.trainerSignatureData}
                     alt="Trainer Signature"
-                    className="h-8 max-w-[120px] object-contain border-b border-foreground/40"
+                    className="h-8 max-w-[120px] object-contain border-b border-slate-400"
                   />
-                  <span className="font-mono text-xs text-muted-foreground font-bold">
+                  <span className="font-mono text-xs text-slate-600 font-semibold tabular-nums">
                     {formData.trainerSignedDate || formData.date}
                   </span>
                 </div>
               ) : (
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-xs text-muted-foreground italic">
+                <div className="flex items-center justify-between w-full px-1">
+                  <span className="text-xs text-slate-500">
                     {formData.workflowStatus === 'awaiting_trainer'
                       ? 'Ready for Trainer Signature'
                       : 'Pending all attendee signatures'}
@@ -2234,7 +2242,7 @@ export default function TrainingRegisterDetail() {
                     <button
                       type="button"
                       onClick={() => openSignatureModal('trainer', undefined, formData.trainerName)}
-                      className="px-2.5 py-1 bg-primary text-primary-foreground text-xs font-semibold rounded-md flex items-center gap-1 hover:opacity-90"
+                      className="h-8 px-3 bg-primary text-primary-foreground text-xs font-semibold rounded-lg flex items-center gap-1 hover:bg-primary/90 transition-colors"
                     >
                       <PenTool className="w-3 h-3" /> Sign
                     </button>
@@ -2246,12 +2254,12 @@ export default function TrainingRegisterDetail() {
 
           {/* Row 5: Assessment conducted (Yes / No + reason if No) */}
           <div className="grid grid-cols-1 md:grid-cols-4">
-            <div className="p-3 font-bold bg-muted/40 md:border-r-2 border-foreground/80 flex items-center">
+            <div className="p-3 font-semibold text-slate-900 bg-slate-50 md:border-r-2 border-slate-800 flex items-center">
               Assessment conducted
             </div>
-            <div className="p-2 md:col-span-3 flex flex-wrap items-center gap-4">
+            <div className="p-2 md:col-span-3 flex flex-wrap items-center gap-4 px-3">
               <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2 cursor-pointer font-medium text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-medium text-xs text-slate-800">
                   <input
                     type="radio"
                     name="assessmentConducted"
@@ -2263,7 +2271,7 @@ export default function TrainingRegisterDetail() {
                   />
                   <span>Yes</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer font-medium text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-medium text-xs text-slate-800">
                   <input
                     type="radio"
                     name="assessmentConducted"
@@ -2285,7 +2293,7 @@ export default function TrainingRegisterDetail() {
                     value={formData.assessmentComment || ''}
                     onChange={(e) => setFormData({ ...formData, assessmentComment: e.target.value })}
                     placeholder="Provide justification or reason why assessment was not conducted..."
-                    className="w-full px-3 py-1 bg-background border rounded-md text-xs outline-none focus:ring-1 focus:ring-primary"
+                    className="w-full h-9 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
               )}
@@ -2296,26 +2304,26 @@ export default function TrainingRegisterDetail() {
         {/* ATTENDEES LIST SECTION */}
         <div className="space-y-4">
           <div className="text-center pt-2">
-            <h3 className="text-xl font-bold tracking-tight text-foreground underline decoration-2 underline-offset-6">
+            <h3 className="text-xl font-bold tracking-tight text-slate-900 underline decoration-2 underline-offset-6">
               Attendees List
             </h3>
           </div>
 
           {/* Attendees Table */}
-          <div className="border-2 border-foreground/80 rounded-lg overflow-hidden bg-background">
+          <div className="border-2 border-slate-800 rounded-lg overflow-x-auto bg-white">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="bg-muted/60 border-b-2 border-foreground/80 text-foreground">
-                  <th className="py-2.5 px-3 font-bold w-16 text-center border-r-2 border-foreground/80">S.No</th>
-                  <th className="py-2.5 px-3 font-bold w-36 text-center border-r-2 border-foreground/80">Employee ID</th>
-                  <th className="py-2.5 px-4 font-bold border-r-2 border-foreground/80">Trainee Name</th>
-                  <th className="py-2.5 px-4 font-bold text-center w-72">Date and signature</th>
+                <tr className="bg-slate-50 border-b-2 border-slate-800 text-slate-900">
+                  <th className="py-2.5 px-3 font-semibold w-16 text-center border-r-2 border-slate-800">S.No</th>
+                  <th className="py-2.5 px-3 font-semibold w-36 text-center border-r-2 border-slate-800">Employee ID</th>
+                  <th className="py-2.5 px-4 font-semibold border-r-2 border-slate-800">Trainee Name</th>
+                  <th className="py-2.5 px-4 font-semibold text-center w-72">Date and signature</th>
                   {formData.workflowStatus === 'draft' && (
-                    <th className="py-2.5 px-3 w-12 text-center">Action</th>
+                    <th className="py-2.5 px-3 w-12 text-center font-semibold">Action</th>
                   )}
                 </tr>
               </thead>
-              <tbody className="divide-y-2 divide-foreground/80">
+              <tbody className="divide-y-2 divide-slate-800">
                 {formData.attendees.map((attendee, index) => {
                   const isOwnSignature = matchesAttendeeUser(attendee, currentUser);
                   const matchedSelectUser = users.find((u) => matchesAttendeeUser(attendee, u));
@@ -2331,34 +2339,34 @@ export default function TrainingRegisterDetail() {
                       key={attendee.id || index}
                       className={cn(
                         'transition-colors',
-                        attendee.status === 'pending' && 'bg-blue-50/50',
+                        attendee.status === 'pending' && 'bg-blue-50/40',
                         attendee.status === 'signed' && 'bg-emerald-50/20'
                       )}
                     >
                       {/* S.No */}
-                      <td className="py-2.5 px-3 text-center font-bold text-foreground font-mono border-r-2 border-foreground/80">
+                      <td className="py-2.5 px-3 text-center font-semibold text-slate-900 font-mono tabular-nums border-r-2 border-slate-800">
                         {String(attendee.slNo).padStart(2, '0')}
                       </td>
 
                       {/* Employee ID column */}
-                      <td className="py-2 px-3 border-r-2 border-foreground/80 text-center">
+                      <td className="py-2 px-3 border-r-2 border-slate-800 text-center">
                         {formData.workflowStatus === 'draft' ? (
                           <input
                             type="text"
                             value={attendee.employeeId || ''}
                             onChange={(e) => handleTraineeCustomChange(index, 'employeeId', e.target.value)}
                             placeholder="EMP ID..."
-                            className="w-full px-2 py-1 bg-background border rounded-md text-xs font-mono font-bold text-primary outline-none focus:ring-1 focus:ring-primary text-center"
+                            className="w-full h-9 px-2 bg-white border border-slate-200 rounded-lg text-xs font-mono font-semibold text-primary outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 text-center"
                           />
                         ) : (
-                          <span className="font-mono text-xs font-bold px-2 py-1 bg-muted/80 text-primary rounded-md inline-block">
+                          <span className="font-mono text-xs font-semibold px-2.5 py-1 bg-slate-100 text-primary border border-slate-200 rounded-md inline-block tabular-nums">
                             {getAttendeeEmployeeId(attendee)}
                           </span>
                         )}
                       </td>
 
                       {/* Trainee Name */}
-                      <td className="py-2 px-4 border-r-2 border-foreground/80">
+                      <td className="py-2 px-4 border-r-2 border-slate-800">
                         {formData.workflowStatus === 'draft' ? (
                           <div className="space-y-1.5">
                             <div className="flex flex-col sm:flex-row items-center gap-2">
@@ -2366,7 +2374,7 @@ export default function TrainingRegisterDetail() {
                               <select
                                 value={attendee.userId || matchedSelectUser?.uid || ''}
                                 onChange={(e) => handleTraineeSelect(index, e.target.value)}
-                                className="w-full sm:w-1/2 px-2.5 py-1.5 bg-background border rounded-md text-xs font-medium outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full sm:w-1/2 h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                               >
                                 <option value="">Select registered employee...</option>
                                 {users.map((u) => (
@@ -2382,20 +2390,20 @@ export default function TrainingRegisterDetail() {
                                 value={attendee.traineeName}
                                 onChange={(e) => handleTraineeCustomChange(index, 'traineeName', e.target.value)}
                                 placeholder="Or enter employee name..."
-                                className="w-full sm:w-1/2 px-2.5 py-1.5 bg-background border rounded-md text-xs outline-none focus:ring-1 focus:ring-primary"
+                                className="w-full sm:w-1/2 h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                               />
                             </div>
                             {attendee.email && (
-                              <p className="text-[11px] text-muted-foreground px-0.5">
-                                Notification Email: <span className="font-mono text-foreground font-medium">{attendee.email}</span>
+                              <p className="text-[11px] text-slate-500 px-0.5">
+                                Notification Email: <span className="font-mono text-slate-800 font-medium">{attendee.email}</span>
                               </p>
                             )}
                           </div>
                         ) : (
                           <div>
-                            <p className="font-semibold text-foreground text-sm">{attendee.traineeName}</p>
+                            <p className="font-semibold text-slate-900 text-sm">{attendee.traineeName}</p>
                             {attendee.email && (
-                              <p className="text-xs text-muted-foreground font-mono">{attendee.email}</p>
+                              <p className="text-xs text-slate-500 font-mono">{attendee.email}</p>
                             )}
                           </div>
                         )}
@@ -2408,9 +2416,9 @@ export default function TrainingRegisterDetail() {
                             <img
                               src={attendee.signatureData}
                               alt="Signature"
-                              className="h-7 max-w-[110px] object-contain border-b border-foreground/30"
+                              className="h-7 max-w-[110px] object-contain border-b border-slate-400"
                             />
-                            <span className="font-mono text-xs font-semibold text-muted-foreground">
+                            <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
                               {attendee.signedDate || formatDate(attendee.signedAt || formData.date)}
                             </span>
                           </div>
@@ -2420,19 +2428,19 @@ export default function TrainingRegisterDetail() {
                               <button
                                 type="button"
                                 onClick={() => openSignatureModal('trainee', index, attendee.traineeName)}
-                                className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 shadow-sm animate-pulse"
+                                className="h-9 px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
                               >
                                 <PenTool className="w-3.5 h-3.5" /> Sign (Your Turn)
                               </button>
                             ) : (
-                              <span className="text-xs font-medium text-amber-800 bg-amber-100/90 border border-amber-200 px-2.5 py-1 rounded-md flex items-center gap-1.5">
-                                <Clock className="w-3 h-3 text-amber-700 shrink-0" />
+                              <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
+                                <Clock className="w-3 h-3 text-amber-600 shrink-0" />
                                 Awaiting {attendee.traineeName || `Attendee #${attendee.slNo}`}'s Signature
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground italic">
+                          <span className="text-xs text-slate-400">
                             {formData.workflowStatus === 'draft' ? 'Draft' : 'Waiting Turn'}
                           </span>
                         )}
@@ -2444,10 +2452,11 @@ export default function TrainingRegisterDetail() {
                           <button
                             type="button"
                             onClick={() => handleRemoveRow(index)}
-                            className="p-1 text-muted-foreground hover:text-destructive rounded-md transition-colors"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                             title="Remove row"
+                            aria-label={`Remove attendee row ${index + 1}`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </td>
                       )}
@@ -2464,7 +2473,7 @@ export default function TrainingRegisterDetail() {
               <button
                 type="button"
                 onClick={handleAddRow}
-                className="flex items-center gap-2 px-4 py-2 border-2 border-dashed border-primary/50 text-primary hover:bg-primary/5 rounded-xl text-xs font-bold transition-colors"
+                className="flex items-center gap-2 h-9 px-4 border border-dashed border-primary/50 text-primary hover:bg-primary/5 rounded-lg text-xs font-semibold transition-colors"
               >
                 <Plus className="w-4 h-4" /> Add Trainee (Row #{formData.attendees.length + 1})
               </button>
@@ -2473,11 +2482,11 @@ export default function TrainingRegisterDetail() {
         </div>
 
         {/* DOCUMENT FOOTER (MATCHING REFERENCE IMAGE: OPS-TRG-REG V1.1.3 | Date: 27-Jul-2026 | Confidential | Page 1 of 1) */}
-        <div className="pt-6 border-t-2 border-foreground/80 flex items-center justify-between text-xs text-muted-foreground font-mono">
+        <div className="pt-6 border-t-2 border-slate-800 flex items-center justify-between text-xs text-slate-500 font-mono tabular-nums">
           <div>
             {formData.templateDocCode || 'OPS-TRG-REG'} {formData.templateVersion || 'V1.1.3'} | Date: {formData.templateEffectiveDate || '27-Jul-2026'}
           </div>
-          <div className="font-bold text-foreground">
+          <div className="font-bold text-slate-900">
             {formData.confidentialText || 'Confidential'}
           </div>
           <div>Page 1 of 1</div>
@@ -2499,18 +2508,25 @@ export default function TrainingRegisterDetail() {
 
       {/* Delete confirmation modal */}
       {showDeleteModal && canDeleteRegister && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="bg-card p-6 rounded-2xl shadow-xl border max-w-sm w-full space-y-4">
-            <h3 className="text-base font-bold text-foreground">Confirm Deletion</h3>
-            <p className="text-sm text-muted-foreground">
-              Are you sure you want to delete <strong className="text-foreground font-semibold">"{formData.trainingTitle || 'this training register'}"</strong>? This action cannot be undone.
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-register-modal-title"
+        >
+          <div className="bg-white p-6 rounded-xl shadow-xl border border-slate-200 max-w-sm w-full space-y-4">
+            <h3 id="delete-register-modal-title" className="text-base font-semibold text-slate-900">
+              Confirm Deletion
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Are you sure you want to delete <strong className="text-slate-900 font-semibold">"{formData.trainingTitle || 'this training register'}"</strong>? This action cannot be undone.
             </p>
-            <div className="flex justify-end gap-3 pt-2">
+            <div className="flex justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 disabled={isDeleting}
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 text-sm border rounded-lg hover:bg-accent"
+                className="h-9 px-4 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
               >
                 Cancel
               </button>
@@ -2518,7 +2534,7 @@ export default function TrainingRegisterDetail() {
                 type="button"
                 disabled={isDeleting}
                 onClick={handleDeleteRegister}
-                className="px-4 py-2 text-sm bg-destructive text-destructive-foreground font-semibold rounded-lg hover:opacity-90 disabled:opacity-50"
+                className="h-9 px-4 text-sm bg-rose-600 text-white font-semibold rounded-lg hover:bg-rose-700 disabled:opacity-50 transition-colors"
               >
                 {isDeleting ? 'Deleting...' : 'Delete Register'}
               </button>
@@ -2560,18 +2576,23 @@ export default function TrainingRegisterDetail() {
 
       {/* Mandatory Document Review Viewer Modal (z-[60] to layer cleanly above SignaturePadModal) */}
       {docReviewModalOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-3xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b flex items-center justify-between bg-muted/30">
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="doc-review-modal-title"
+        >
+          <div className="bg-white w-full max-w-3xl max-h-[90vh] rounded-xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary/10 text-primary rounded-xl">
+                <div className="p-2 bg-primary/10 text-primary border border-primary/20 rounded-lg">
                   <FileCheck2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold">
+                  <h3 id="doc-review-modal-title" className="text-base font-semibold text-slate-900">
                     {formData.documentTitle || formData.trainingTitle || 'Training Document Review'}
                   </h3>
-                  <p className="text-xs text-muted-foreground font-mono">
+                  <p className="text-xs text-slate-500 font-mono">
                     {formData.documentCode || formData.templateDocCode || 'SOP'}
                     {formatQuestionnaireVersion(formData.documentVersion || formData.templateVersion)
                       ? ` • Version ${formatQuestionnaireVersion(formData.documentVersion || formData.templateVersion)}`
@@ -2582,15 +2603,16 @@ export default function TrainingRegisterDetail() {
               <button
                 type="button"
                 onClick={() => setDocReviewModalOpen(false)}
-                className="p-2 hover:bg-accent rounded-lg text-muted-foreground"
+                className="p-2 hover:bg-slate-200/60 rounded-lg text-slate-500 hover:text-slate-900 transition-colors"
+                aria-label="Close document review"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 flex-1">
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
               {formData.documentFileData && (
-                <div className="border rounded-xl overflow-hidden bg-muted/20">
+                <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
                   {formData.documentFileData.startsWith('data:application/pdf') ? (
                     <iframe
                       src={formData.documentFileData}
@@ -2608,16 +2630,16 @@ export default function TrainingRegisterDetail() {
               )}
 
               {isSafeHttpUrl(formData.documentUrl) && (
-                <div className="p-4 rounded-xl border bg-primary/5 flex items-center justify-between gap-4">
+                <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase text-primary">External SOP / Document Link</p>
-                    <p className="text-xs text-muted-foreground truncate font-mono mt-0.5">{formData.documentUrl}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-primary">External SOP / Document Link</p>
+                    <p className="text-xs text-slate-600 truncate font-mono mt-0.5">{formData.documentUrl}</p>
                   </div>
                   <a
                     href={formData.documentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3.5 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold shrink-0 inline-flex items-center gap-1.5 hover:opacity-90"
+                    className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-semibold shrink-0 inline-flex items-center gap-1.5 hover:bg-primary/90 transition-colors"
                   >
                     <span>Open Reference Document</span>
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -2625,26 +2647,26 @@ export default function TrainingRegisterDetail() {
                 </div>
               )}
 
-              <div className="p-4 rounded-xl border bg-muted/20 space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Training Content &amp; Compliance Summary
                 </p>
-                <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                <p className="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
                   {formData.documentContent?.trim() ||
                     `Please verify you have read and understood the SOP/Training material for "${formData.trainingTitle || 'this training session'}" (${formData.documentCode || formData.templateDocCode || 'Ref'} ${formData.documentVersion || formData.templateVersion || ''}) conducted by ${formData.trainerName || 'the designated trainer'}.`}
                 </p>
               </div>
             </div>
 
-            <div className="p-5 border-t bg-muted/20 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground">
+            <div className="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-slate-500">
                 Confirming records your document review timestamp in the register audit trail.
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setDocReviewModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold hover:bg-accent"
+                  className="h-9 px-4 border border-slate-200 bg-white rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Close
                 </button>
@@ -2653,7 +2675,7 @@ export default function TrainingRegisterDetail() {
                     type="button"
                     disabled={docConfirming || currentUserHasReviewedDoc}
                     onClick={handleConfirmDocumentReview}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                    className="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>

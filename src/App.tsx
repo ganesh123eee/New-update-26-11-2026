@@ -64,14 +64,15 @@ const SidebarItem = ({
   <Link
     to={to}
     onClick={onClick}
+    aria-current={active ? 'page' : undefined}
     className={cn(
-      "flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 text-sm font-medium transition-colors rounded-lg",
+      "flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors rounded-lg",
       active 
-        ? "bg-primary text-primary-foreground shadow-xs" 
-        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        ? "bg-primary/10 text-primary font-semibold border border-primary/15" 
+        : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 border border-transparent"
     )}
   >
-    <Icon className="w-5 h-5 shrink-0" />
+    <Icon className={cn("w-[18px] h-[18px] shrink-0", active ? "text-primary" : "text-slate-400")} />
     <span className="truncate">{label}</span>
   </Link>
 );
@@ -82,19 +83,19 @@ const SidebarContent = ({ onClose }: { onClose?: () => void }) => {
 
   return (
     <div className="flex flex-col h-full bg-card text-card-foreground">
-      <div className="p-4 sm:p-5 flex items-center justify-between border-b bg-card shrink-0">
+      <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200 bg-card shrink-0">
         <BrandLogo 
           area="nav"
           size="md" 
           showAppName 
-          appNameClassName="text-base sm:text-lg font-bold tracking-tight"
-          companyNameClassName="text-[10px]"
+          appNameClassName="text-sm sm:text-base font-semibold tracking-tight text-slate-900"
+          companyNameClassName="text-[10px] text-slate-500"
         />
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg lg:hidden transition-colors"
+            className="p-1.5 -mr-1 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg lg:hidden transition-colors"
             aria-label="Close navigation menu"
             title="Close menu"
           >
@@ -103,18 +104,18 @@ const SidebarContent = ({ onClose }: { onClose?: () => void }) => {
         )}
       </div>
 
-      <nav className="flex-1 px-3 sm:px-4 py-3 space-y-1 overflow-y-auto">
+      <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {hasPermission('view_dashboard') && (
           <SidebarItem to="/" icon={LayoutDashboard} label="Dashboard" active={location.pathname === "/"} onClick={onClose} />
         )}
         
-        <div className="pt-4 pb-2 px-3 sm:px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Employee</div>
+        <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Employee</div>
         <SidebarItem to="/my-assessments" icon={ClipboardList} label="My Assessments" active={location.pathname === "/my-assessments"} onClick={onClose} />
         <SidebarItem to="/training-registers" icon={BookOpen} label="Training Registers" active={location.pathname.startsWith("/training-registers")} onClick={onClose} />
 
         {(hasPermission('manage_templates') || hasPermission('manage_assignments') || hasPermission('manage_training_registers')) && (
           <>
-            <div className="pt-4 pb-2 px-3 sm:px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Management</div>
+            <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Management</div>
             {hasPermission('manage_templates') && <SidebarItem to="/templates" icon={FileText} label="Templates" active={location.pathname.startsWith("/templates")} onClick={onClose} />}
             {hasPermission('manage_assignments') && <SidebarItem to="/assignments" icon={ClipboardList} label="Assignments" active={location.pathname.startsWith("/assignments")} onClick={onClose} />}
             {hasPermission('manage_training_registers') && <SidebarItem to="/training-registers" icon={BookOpen} label="Training Register" active={location.pathname.startsWith("/training-registers")} onClick={onClose} />}
@@ -123,14 +124,14 @@ const SidebarContent = ({ onClose }: { onClose?: () => void }) => {
 
         {(hasPermission('evaluate_submissions') || isReviewer || isQM || isAdmin || isHR) && (
           <>
-            <div className="pt-4 pb-2 px-3 sm:px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Evaluation</div>
+            <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Evaluation</div>
             <SidebarItem to="/submissions" icon={CheckSquare} label="Submissions" active={location.pathname.startsWith("/submissions")} onClick={onClose} />
           </>
         )}
 
         {(hasPermission('manage_users') || hasPermission('manage_departments') || hasPermission('manage_branding') || hasPermission('view_audit_logs')) && (
           <>
-            <div className="pt-4 pb-2 px-3 sm:px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Admin</div>
+            <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Admin</div>
             {hasPermission('manage_users') && <SidebarItem to="/users" icon={Users} label="Users" active={location.pathname === "/users"} onClick={onClose} />}
             {hasPermission('manage_users') && <SidebarItem to="/roles" icon={Shield} label="Roles" active={location.pathname === "/roles"} onClick={onClose} />}
             {hasPermission('manage_departments') && <SidebarItem to="/departments" icon={Building2} label="Departments" active={location.pathname === "/departments"} onClick={onClose} />}
@@ -141,20 +142,20 @@ const SidebarContent = ({ onClose }: { onClose?: () => void }) => {
 
         {hasPermission('view_reports') && (
           <>
-            <div className="pt-4 pb-2 px-3 sm:px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider">Insights</div>
+            <div className="pt-4 pb-1.5 px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Insights</div>
             <SidebarItem to="/reports" icon={BarChart3} label="Reports" active={location.pathname === "/reports"} onClick={onClose} />
           </>
         )}
       </nav>
 
-      <div className="p-3 sm:p-4 border-t shrink-0">
-        <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-accent/40">
-          <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center shrink-0">
-            <UserIcon className="w-4 h-4 text-accent-foreground" />
+      <div className="p-3 border-t border-slate-200 shrink-0">
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+          <div className="w-8 h-8 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0 text-xs font-semibold">
+            {user?.displayName ? user.displayName.charAt(0).toUpperCase() : <UserIcon className="w-4 h-4" />}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">{user?.displayName}</p>
-            <p className="text-xs text-muted-foreground truncate capitalize">{user?.role?.replace('_', ' ')}</p>
+            <p className="text-sm font-medium text-slate-900 truncate">{user?.displayName}</p>
+            <p className="text-[11px] text-slate-500 truncate capitalize">{user?.role?.replace('_', ' ')}</p>
           </div>
         </div>
       </div>
@@ -200,49 +201,76 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
     }
   };
 
+  const currentPageLabel =
+    location.pathname === '/' ? 'Dashboard' :
+    location.pathname.startsWith('/my-assessments') ? 'My Assessments' :
+    location.pathname.startsWith('/training-registers') ? 'Training Registers' :
+    location.pathname.startsWith('/templates') ? 'Templates' :
+    location.pathname.startsWith('/assignments') ? 'Assignments' :
+    location.pathname.startsWith('/submissions') ? 'Submissions' :
+    location.pathname.startsWith('/evaluate') ? 'Evaluation Review' :
+    location.pathname.startsWith('/users') ? 'Users' :
+    location.pathname.startsWith('/roles') ? 'Roles & Permissions' :
+    location.pathname.startsWith('/departments') ? 'Departments' :
+    location.pathname.startsWith('/branding') ? 'Branding Settings' :
+    location.pathname.startsWith('/audit-logs') ? 'Audit Logs' :
+    location.pathname.startsWith('/reports') ? 'Reports' :
+    `${branding.appName} Portal`;
+
   return (
-    <header className="h-16 border-b bg-background flex items-center justify-between px-3 sm:px-6 lg:px-8 relative shrink-0">
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+    <header className="h-14 border-b border-slate-200 bg-white/95 backdrop-blur-xs flex items-center justify-between px-4 sm:px-6 lg:px-8 relative shrink-0 z-20">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         {/* Mobile menu toggle hamburger */}
         <button 
           type="button"
           onClick={onOpenMobileMenu}
-          className="p-2 -ml-1 text-muted-foreground hover:text-foreground hover:bg-accent rounded-lg lg:hidden transition-colors shrink-0"
+          className="p-2 -ml-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg lg:hidden transition-colors shrink-0"
           aria-label="Open navigation menu"
           title="Open Menu"
         >
-          <Menu className="w-6 h-6" />
+          <Menu className="w-5 h-5" />
         </button>
 
         {location.pathname !== '/' && (
           <button 
+            type="button"
             onClick={() => navigate(-1)}
-            className="p-2 hover:bg-accent rounded-lg transition-all group flex items-center gap-1 shrink-0"
+            className="h-8 px-2.5 border border-slate-200 bg-white hover:bg-slate-50 rounded-lg transition-colors group flex items-center gap-1.5 shrink-0"
             title="Go Back"
+            aria-label="Go back"
           >
-            <ArrowLeft className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-transform group-hover:-translate-x-1" />
-            <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground hidden sm:inline">Back</span>
+            <ArrowLeft className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-900 transition-transform group-hover:-translate-x-0.5" />
+            <span className="text-xs font-medium text-slate-600 group-hover:text-slate-900 hidden sm:inline">Back</span>
           </button>
         )}
         
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           <BrandLogo area="nav" size="xs" className="lg:hidden shrink-0" />
-          <h2 className="text-sm sm:text-base lg:text-lg font-semibold truncate">
-            {branding.appName} Portal
-          </h2>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="hidden sm:inline text-xs font-medium text-slate-400 truncate">
+              {branding.appName}
+            </span>
+            <span className="hidden sm:inline text-slate-300 text-xs">/</span>
+            <h2 className="text-sm font-semibold text-slate-900 truncate">
+              {currentPageLabel}
+            </h2>
+          </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <div className="relative">
           <button 
+            type="button"
             onClick={() => setShowNotifications(!showNotifications)}
-            className="p-2 text-muted-foreground hover:text-foreground transition-colors relative"
+            aria-label="Notifications"
+            aria-expanded={showNotifications}
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative"
             title="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-[18px] h-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-background">
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 bg-destructive text-destructive-foreground text-[10px] font-semibold rounded-full flex items-center justify-center border-2 border-white tabular-nums">
                 {unreadCount}
               </span>
             )}
@@ -254,11 +282,12 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                 className="fixed inset-0 z-40" 
                 onClick={() => setShowNotifications(false)}
               />
-              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-card border rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                <div className="p-4 border-b flex items-center justify-between bg-muted/30">
-                  <h3 className="font-bold text-sm">Notifications</h3>
+              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
+                  <h3 className="font-semibold text-sm text-slate-900">Notifications</h3>
                   {unreadCount > 0 && (
                     <button 
+                      type="button"
                       onClick={markAllAsRead}
                       className="text-xs text-primary hover:underline font-medium"
                     >
@@ -268,12 +297,12 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                 </div>
                 <div className="max-h-96 overflow-y-auto">
                   {notifications.length > 0 ? (
-                    <div className="divide-y">
+                    <div className="divide-y divide-slate-100">
                       {notifications.map((n) => (
                         <div 
                           key={n.id} 
                           className={cn(
-                            "p-4 hover:bg-muted/50 transition-colors cursor-pointer flex gap-3",
+                            "p-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex gap-3",
                             !n.read && "bg-primary/5"
                           )}
                           onClick={() => {
@@ -285,27 +314,28 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                           }}
                         >
                           <div className={cn(
-                            "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
-                            n.type === 'success' ? "bg-emerald-100 text-emerald-600" :
-                            n.type === 'warning' ? "bg-amber-100 text-amber-600" :
-                            "bg-blue-100 text-blue-600"
+                            "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
+                            n.type === 'success' ? "bg-emerald-50 text-emerald-600 border-emerald-200" :
+                            n.type === 'warning' ? "bg-amber-50 text-amber-600 border-amber-200" :
+                            "bg-sky-50 text-sky-600 border-sky-200"
                           )}>
                             {n.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> :
                              n.type === 'warning' ? <AlertCircle className="w-4 h-4" /> :
                              <Info className="w-4 h-4" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className={cn("text-sm", !n.read ? "font-bold" : "font-medium")}>{n.title}</p>
-                            <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{n.message}</p>
-                            <p className="text-[10px] text-muted-foreground mt-1">{formatDate(n.createdAt)}</p>
+                            <p className={cn("text-sm text-slate-900", !n.read ? "font-semibold" : "font-medium")}>{n.title}</p>
+                            <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{n.message}</p>
+                            <p className="text-[11px] text-slate-400 mt-1 tabular-nums">{formatDate(n.createdAt)}</p>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
                     <div className="p-8 text-center">
-                      <Bell className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
-                      <p className="text-sm text-muted-foreground">No notifications yet</p>
+                      <Bell className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-slate-600">No notifications yet</p>
+                      <p className="text-xs text-slate-400 mt-0.5">Activity updates will appear here.</p>
                     </div>
                   )}
                 </div>
@@ -313,10 +343,20 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
             </>
           )}
         </div>
+
+        <div className="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200">
+          <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-semibold text-slate-700">
+            {user?.displayName ? user.displayName.charAt(0).toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
+          </div>
+          <span className="text-xs font-medium text-slate-700 max-w-[140px] truncate">{user?.displayName}</span>
+        </div>
+
         <button 
+          type="button"
           onClick={logout}
-          className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-lg transition-colors whitespace-nowrap shrink-0"
           title="Logout"
+          aria-label="Logout"
         >
           <LogOut className="w-4 h-4" />
           <span className="hidden sm:inline">Logout</span>
@@ -337,7 +377,16 @@ const ProtectedRoute = ({
 }) => {
   const { user, loading, hasPermission } = useAuth();
 
-  if (loading) return <div className="flex items-center justify-center h-screen">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-slate-50">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-slate-200 border-t-primary rounded-full animate-spin" />
+          <p className="text-sm font-medium text-slate-500">Loading workspace...</p>
+        </div>
+      </div>
+    );
+  }
   if (!user) {
     return <Login />;
   }
@@ -349,17 +398,19 @@ const ProtectedRoute = ({
         return <Navigate to={fallbackPath} replace />;
       }
       return (
-        <div className="max-w-lg mx-auto mt-16 p-8 bg-card border rounded-2xl shadow-sm text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-6 h-6" />
+        <div className="max-w-md mx-auto mt-16 p-8 bg-card border border-slate-200 rounded-xl shadow-xs text-center space-y-4">
+          <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-bold">Access Restricted</h2>
-          <p className="text-sm text-muted-foreground">
-            You do not have permission to access this module. Please contact your system administrator if you believe this is an error.
-          </p>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-slate-900">Access Restricted</h2>
+            <p className="text-sm text-slate-500">
+              You do not have permission to access this module. Please contact your system administrator if you believe this is an error.
+            </p>
+          </div>
           <Link
             to="/my-assessments"
-            className="inline-flex items-center justify-center px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
+            className="inline-flex items-center justify-center px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             Go to My Assessments
           </Link>
@@ -393,16 +444,16 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   }, [isMobileMenuOpen]);
 
   return (
-    <div className="flex h-screen bg-background text-foreground overflow-hidden">
+    <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden">
       {/* Desktop Sidebar: Always visible on large screens (lg:) */}
-      <aside className="hidden lg:flex flex-col w-64 h-screen border-r bg-card text-card-foreground shrink-0">
+      <aside className="hidden lg:flex flex-col w-64 h-screen border-r border-slate-200 bg-card text-card-foreground shrink-0">
         <SidebarContent />
       </aside>
 
       {/* Mobile Drawer Backdrop */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-label="Close navigation menu backdrop"
         />
@@ -411,7 +462,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
       {/* Mobile Slide-in Drawer */}
       <div 
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] h-screen bg-card text-card-foreground shadow-2xl flex flex-col border-r lg:hidden transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] h-screen bg-card text-card-foreground shadow-xl flex flex-col border-r border-slate-200 lg:hidden transition-transform duration-200 ease-out",
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full pointer-events-none"
         )}
       >

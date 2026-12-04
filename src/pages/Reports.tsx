@@ -1637,31 +1637,32 @@ export default function Reports() {
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Reporting & Analytics</h1>
-          <p className="text-muted-foreground mt-1">Generate and download detailed performance reports for audits and management.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Reporting &amp; Analytics</h1>
+          <p className="text-sm text-slate-500 mt-1">Generate and download detailed performance reports for audits and management.</p>
         </div>
-        <div className="flex items-center gap-4 bg-card p-3 sm:p-4 rounded-2xl border shadow-sm shrink-0">
+        <div className="flex items-center gap-3.5 bg-white p-3 sm:p-3.5 rounded-xl border border-slate-200 shadow-xs shrink-0">
           <BrandLogo area="reports" size="lg" />
           <div className="text-right">
-            <p className="text-sm font-bold text-primary">{reportCompanyName}</p>
-            <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Official Report Portal</p>
+            <p className="text-sm font-semibold text-primary">{reportCompanyName}</p>
+            <p className="text-[11px] text-slate-500 uppercase font-medium tracking-wider">Official Report Portal</p>
           </div>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-3 border-b pb-4">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
         <button
           type="button"
+          aria-pressed={activeReportTab === 'summary'}
           onClick={() => setActiveReportTab('summary')}
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm',
+            'h-10 flex items-center gap-2 px-4 rounded-lg font-medium text-sm transition-colors',
             activeReportTab === 'summary'
-              ? 'bg-primary text-primary-foreground shadow-primary/20'
-              : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           )}
         >
           <BarChart3 className="w-4 h-4" />
@@ -1669,12 +1670,13 @@ export default function Reports() {
         </button>
         <button
           type="button"
+          aria-pressed={activeReportTab === 'custom'}
           onClick={() => setActiveReportTab('custom')}
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm',
+            'h-10 flex items-center gap-2 px-4 rounded-lg font-medium text-sm transition-colors',
             activeReportTab === 'custom'
-              ? 'bg-primary text-primary-foreground shadow-primary/20'
-              : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           )}
         >
           <Layers className="w-4 h-4" />
@@ -1682,12 +1684,13 @@ export default function Reports() {
         </button>
         <button
           type="button"
+          aria-pressed={activeReportTab === 'audit'}
           onClick={() => setActiveReportTab('audit')}
           className={cn(
-            'flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm',
+            'h-10 flex items-center gap-2 px-4 rounded-lg font-medium text-sm transition-colors',
             activeReportTab === 'audit'
-              ? 'bg-primary text-primary-foreground shadow-primary/20'
-              : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+              ? 'bg-primary text-primary-foreground shadow-xs'
+              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           )}
         >
           <History className="w-4 h-4" />
@@ -1698,45 +1701,48 @@ export default function Reports() {
       {activeReportTab === 'summary' ? (
         <div className="space-y-6">
           {/* Controls: User selection, date filter, search button, export buttons */}
-          <div className="bg-card rounded-2xl border shadow-sm p-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6">
+            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-5 border-b border-slate-200">
               <div>
-                <h3 className="font-bold text-lg text-foreground flex items-center gap-2">
-                  <User className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <User className="w-4 h-4 text-primary" />
                   User Training Performance Summary
                 </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Assessment records only. Search and click <strong className="text-foreground">View Report</strong> to review before selecting download format.
+                <p className="text-xs text-slate-500 mt-1">
+                  Assessment records only. Search and click <strong className="text-slate-900 font-semibold">View Report</strong> to review before selecting download format.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button 
+                  type="button"
                   onClick={() => handleGenerateSummaryReport()}
                   disabled={summaryLoading}
-                  className="px-3.5 py-2 bg-muted/80 text-foreground border rounded-lg text-xs sm:text-sm font-bold hover:bg-muted transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                  className="h-9 px-3.5 bg-white text-slate-700 border border-slate-200 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                   title="Search employee assessment records"
                 >
-                  <Search className="w-4 h-4 text-primary" />
+                  <Search className="w-3.5 h-3.5 text-primary" />
                   <span>Search</span>
                 </button>
                 <button 
+                  type="button"
                   onClick={() => handleGenerateSummaryReport()}
                   disabled={summaryLoading}
-                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-xs sm:text-sm font-bold hover:opacity-90 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+                  className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                   title="View report details"
                 >
-                  {summaryLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
+                  {summaryLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5" />}
                   <span>View Report</span>
                 </button>
                 
-                <div className="h-6 w-px bg-border hidden sm:block mx-1" />
+                <div className="h-6 w-px bg-slate-200 hidden sm:block mx-0.5" />
                 
-                <div className="flex flex-wrap items-center gap-1.5 bg-muted/40 p-1 rounded-lg border">
-                  <span className="text-[11px] font-bold uppercase text-muted-foreground px-1.5 hidden md:inline">Download:</span>
+                <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1 rounded-lg border border-slate-200">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-1.5 hidden md:inline">Download:</span>
                   <button 
+                    type="button"
                     onClick={() => handleExportSummary('excel')}
                     disabled={!summaryReportData || summaryLoading}
-                    className="px-3 py-1.5 bg-emerald-600 text-white rounded-md text-xs font-bold hover:bg-emerald-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    className="h-8 px-2.5 bg-emerald-600 text-white rounded-md text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download Excel format" : "Search and click View Report first"}
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -1746,16 +1752,17 @@ export default function Reports() {
                     type="button"
                     onClick={handleDownloadSummaryAuditPdf}
                     disabled={!summaryReportData || summaryLoading || exportingAuditPdf}
-                    className="px-3 py-1.5 bg-sky-600 text-white rounded-md text-xs font-bold hover:bg-sky-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    className="h-8 px-2.5 bg-sky-600 text-white rounded-md text-xs font-medium hover:bg-sky-700 transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download Final Audit Report PDF" : "Search and click View Report first"}
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>Final Audit Report PDF</span>
                   </button>
                   <button 
+                    type="button"
                     onClick={() => handleExportSummary('pdf', false)}
                     disabled={!summaryReportData || summaryLoading}
-                    className="px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-bold hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    className="h-8 px-2.5 bg-blue-600 text-white rounded-md text-xs font-medium hover:bg-blue-700 transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download PDF format" : "Search and click View Report first"}
                   >
                     <FileText className="w-3.5 h-3.5" />
@@ -1765,7 +1772,7 @@ export default function Reports() {
                     type="button"
                     onClick={() => handleExportSummary('pdf', true)}
                     disabled={!summaryReportData || summaryLoading || exporting}
-                    className="px-3 py-1.5 bg-indigo-600 text-white rounded-md text-xs font-bold hover:bg-indigo-700 transition-all flex items-center gap-1.5 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                    className="h-8 px-2.5 bg-indigo-600 text-white rounded-md text-xs font-medium hover:bg-indigo-700 transition-colors flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={summaryReportData ? "Download Document with Final Audit Report PDF" : "Search and click View Report first"}
                   >
                     <FileCheck2 className="w-3.5 h-3.5" />
@@ -1775,15 +1782,16 @@ export default function Reports() {
               </div>
             </div>
 
-            <div className="pt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="pt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Employee Selection */}
               <div className="space-y-1.5 lg:col-span-2">
-                <label className="text-xs font-bold uppercase text-muted-foreground flex items-center justify-between">
+                <label htmlFor="summary-employee-select" className="text-xs font-semibold uppercase tracking-wider text-slate-500 flex items-center justify-between">
                   <span>Select Employee</span>
                   {summaryUserId !== 'all' && (
                     <button
+                      type="button"
                       onClick={() => setSummaryUserId('all')}
-                      className="text-[11px] text-primary hover:underline lowercase font-normal"
+                      className="text-[11px] text-primary hover:underline lowercase font-medium"
                     >
                       clear selection
                     </button>
@@ -1791,19 +1799,21 @@ export default function Reports() {
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative sm:w-1/2">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
+                      aria-label="Filter employee list"
                       value={summaryUserFilterText}
                       onChange={(e) => setSummaryUserFilterText(e.target.value)}
                       placeholder="Search employee name/ID..."
-                      className="w-full pl-8 pr-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full h-10 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                   <select
+                    id="summary-employee-select"
                     value={summaryUserId}
                     onChange={(e) => setSummaryUserId(e.target.value)}
-                    className="w-full sm:w-1/2 px-3 py-2 bg-background border rounded-lg text-xs font-medium outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full sm:w-1/2 h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   >
                     <option value="all">All Employees (Organization-wide)</option>
                     {filteredUsersForSummary.map((u) => (
@@ -1817,11 +1827,12 @@ export default function Reports() {
 
               {/* Date Filter */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase text-muted-foreground">Date Filter</label>
+                <label htmlFor="summary-date-filter" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Date Filter</label>
                 <select 
+                  id="summary-date-filter"
                   value={summaryDateRange}
                   onChange={e => setSummaryDateRange(e.target.value)}
-                  className="w-full px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 >
                   <option value="all">All Time</option>
                   <option value="30">Last 30 Days</option>
@@ -1834,21 +1845,23 @@ export default function Reports() {
               {summaryDateRange === 'custom' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">From</label>
+                    <label htmlFor="summary-start-date" className="text-xs font-semibold uppercase tracking-wider text-slate-500">From</label>
                     <input 
+                      id="summary-start-date"
                       type="date"
                       value={summaryStartDate}
                       onChange={e => setSummaryStartDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full h-10 px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">To</label>
+                    <label htmlFor="summary-end-date" className="text-xs font-semibold uppercase tracking-wider text-slate-500">To</label>
                     <input 
+                      id="summary-end-date"
                       type="date"
                       value={summaryEndDate}
                       onChange={e => setSummaryEndDate(e.target.value)}
-                      className="w-full px-2.5 py-1.5 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full h-10 px-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                     />
                   </div>
                 </div>
@@ -1860,175 +1873,175 @@ export default function Reports() {
           {summaryReportData && (
             <div className="space-y-6">
               {/* Selected User Banner */}
-              <div className="bg-muted/30 p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 text-primary font-semibold flex items-center justify-center shrink-0">
                     <User className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-foreground text-base flex items-center gap-2">
+                    <h4 className="font-semibold text-slate-900 text-base flex items-center gap-2 flex-wrap">
                       <span>{summaryReportData.userName}</span>
                       {summaryReportData.employeeId && summaryReportData.employeeId !== 'ALL' && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-mono font-bold">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-mono font-medium tabular-nums">
                           ID: {summaryReportData.employeeId}
                         </span>
                       )}
                     </h4>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       {summaryReportData.departmentName} • {summaryReportData.email}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground font-medium">Overall Pass Rate</p>
-                  <p className="text-xl font-extrabold text-foreground">{summaryReportData.passRate}%</p>
+                  <p className="text-xs text-slate-500 font-medium">Overall Pass Rate</p>
+                  <p className="text-xl font-semibold text-slate-900 tabular-nums">{summaryReportData.passRate}%</p>
                 </div>
               </div>
 
               {/* 5 Distinct Metric Cards */}
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                 {/* 1. Total Assigned */}
-                <div className="bg-card p-4 rounded-xl border border-blue-200/80 bg-blue-50/20 shadow-sm">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Total Assigned</span>
-                    <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Assigned</span>
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center">
                       <ClipboardList className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-blue-950 font-mono">
+                    <span className="text-2xl font-semibold text-slate-900 font-mono tabular-nums">
                       {summaryReportData.totalAssigned}
                     </span>
-                    <p className="text-[11px] text-blue-700/80 mt-0.5">Assigned assessments</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Assigned assessments</p>
                   </div>
                 </div>
 
                 {/* 2. Total Completed */}
-                <div className="bg-card p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/20 shadow-sm">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-700 uppercase tracking-wider">Completed</span>
-                    <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Completed</span>
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
                       <CheckCircle2 className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-emerald-950 font-mono">
+                    <span className="text-2xl font-semibold text-slate-900 font-mono tabular-nums">
                       {summaryReportData.totalCompleted}
                     </span>
-                    <p className="text-[11px] text-emerald-700/80 mt-0.5">Completed assessments</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Completed assessments</p>
                   </div>
                 </div>
 
                 {/* 3. Total Pass */}
-                <div className="bg-card p-4 rounded-xl border border-green-200/80 bg-green-50/20 shadow-sm">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-green-700 uppercase tracking-wider">Passed</span>
-                    <div className="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Passed</span>
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
                       <Award className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-green-950 font-mono">
+                    <span className="text-2xl font-semibold text-emerald-700 font-mono tabular-nums">
                       {summaryReportData.totalPass}
                     </span>
-                    <p className="text-[11px] text-green-700/80 mt-0.5">Cleared criteria</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Cleared criteria</p>
                   </div>
                 </div>
 
                 {/* 4. Total Fail */}
-                <div className="bg-card p-4 rounded-xl border border-red-200/80 bg-red-50/20 shadow-sm">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-red-700 uppercase tracking-wider">Failed</span>
-                    <div className="w-8 h-8 rounded-lg bg-red-100 text-red-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Failed</span>
+                    <div className="w-8 h-8 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
                       <XCircle className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-red-950 font-mono">
+                    <span className="text-2xl font-semibold text-rose-700 font-mono tabular-nums">
                       {summaryReportData.totalFail}
                     </span>
-                    <p className="text-[11px] text-red-700/80 mt-0.5">Needs re-assessment</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Needs re-assessment</p>
                   </div>
                 </div>
 
                 {/* 5. Total Pending */}
-                <div className="bg-card p-4 rounded-xl border border-amber-200/80 bg-amber-50/20 shadow-sm col-span-2 md:col-span-1">
+                <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs col-span-2 md:col-span-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">Pending</span>
-                    <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                    <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending</span>
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center">
                       <Clock className="w-4 h-4" />
                     </div>
                   </div>
                   <div className="mt-3">
-                    <span className="text-2xl lg:text-3xl font-extrabold text-amber-950 font-mono">
+                    <span className="text-2xl font-semibold text-amber-700 font-mono tabular-nums">
                       {summaryReportData.totalPending}
                     </span>
-                    <p className="text-[11px] text-amber-700/80 mt-0.5">In review / progress</p>
+                    <p className="text-xs text-slate-500 mt-0.5">In review / progress</p>
                   </div>
                 </div>
               </div>
 
               {/* Detailed Breakdown List Table */}
-              <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-                <div className="p-5 border-b bg-muted/20 flex items-center justify-between">
-                  <h4 className="font-bold text-base text-foreground flex items-center gap-2">
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                  <h4 className="font-semibold text-sm text-slate-900 flex items-center gap-2">
                     <ClipboardList className="w-4 h-4 text-primary" />
                     Employee Assessment Records
-                    <span className="text-xs font-normal text-muted-foreground px-2 py-0.5 bg-muted rounded-full">
+                    <span className="text-xs font-medium text-slate-600 px-2.5 py-0.5 bg-white border border-slate-200 rounded-full tabular-nums">
                       {summaryReportData.items.length} records
                     </span>
                   </h4>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto max-h-[65vh]">
                   <table className="w-full text-left text-sm border-collapse">
-                    <thead className="bg-muted/50 border-b text-xs uppercase font-bold text-muted-foreground">
+                    <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-xs uppercase font-semibold text-slate-500 tracking-wider">
                       <tr>
-                        <th className="py-3 px-4 w-12 text-center">#</th>
-                        {summaryUserId === 'all' && <th className="py-3 px-4">Employee</th>}
-                        <th className="py-3 px-4">Assessment Title</th>
-                        <th className="py-3 px-4">Type</th>
-                        <th className="py-3 px-4">Assigned Date</th>
-                        <th className="py-3 px-4">Completed Date</th>
-                        <th className="py-3 px-4 text-center">Score</th>
-                        <th className="py-3 px-4 text-center">Result</th>
-                        <th className="py-3 px-4">Assigned Reviewer</th>
-                        <th className="py-3 px-4 text-right whitespace-nowrap">Audit Report</th>
+                        <th className="py-3.5 px-4 w-12 text-center">#</th>
+                        {summaryUserId === 'all' && <th className="py-3.5 px-4">Employee</th>}
+                        <th className="py-3.5 px-4">Assessment Title</th>
+                        <th className="py-3.5 px-4">Type</th>
+                        <th className="py-3.5 px-4">Assigned Date</th>
+                        <th className="py-3.5 px-4">Completed Date</th>
+                        <th className="py-3.5 px-4 text-center">Score</th>
+                        <th className="py-3.5 px-4 text-center">Result</th>
+                        <th className="py-3.5 px-4">Assigned Reviewer</th>
+                        <th className="py-3.5 px-4 text-right whitespace-nowrap">Audit Report</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y text-xs">
+                    <tbody className="divide-y divide-slate-100 text-xs">
                       {summaryReportData.items.length > 0 ? (
                         summaryReportData.items.map((item, idx) => (
-                          <tr key={idx} className="hover:bg-muted/30 transition-colors">
-                            <td className="py-3 px-4 text-center font-mono text-muted-foreground">{item.sNo}</td>
+                          <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                            <td className="py-3.5 px-4 text-center font-mono tabular-nums text-slate-500">{item.sNo}</td>
                             {summaryUserId === 'all' && (
-                              <td className="py-3 px-4 font-semibold text-foreground">{item.employeeName || '-'}</td>
+                              <td className="py-3.5 px-4 font-semibold text-slate-900">{item.employeeName || '-'}</td>
                             )}
-                            <td className="py-3 px-4 font-medium text-foreground">{item.title}</td>
-                            <td className="py-3 px-4 text-muted-foreground">
-                              <span className="px-2 py-0.5 rounded-md bg-muted text-[11px] font-medium">
+                            <td className="py-3.5 px-4 font-medium text-slate-900">{item.title}</td>
+                            <td className="py-3.5 px-4 text-slate-600">
+                              <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700">
                                 {item.type}
                               </span>
                             </td>
-                            <td className="py-3 px-4 text-muted-foreground font-mono">{item.assignedDate}</td>
-                            <td className="py-3 px-4 text-muted-foreground font-mono">{item.completedDate}</td>
-                            <td className="py-3 px-4 text-center font-bold font-mono text-foreground">{item.score}</td>
-                            <td className="py-3 px-4 text-center">
+                            <td className="py-3.5 px-4 text-slate-500 font-mono tabular-nums">{item.assignedDate}</td>
+                            <td className="py-3.5 px-4 text-slate-500 font-mono tabular-nums">{item.completedDate}</td>
+                            <td className="py-3.5 px-4 text-center font-semibold font-mono tabular-nums text-slate-900">{item.score}</td>
+                            <td className="py-3.5 px-4 text-center">
                               <span
                                 className={cn(
-                                  'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide inline-block',
-                                  item.status === 'Pass' && 'bg-emerald-100 text-emerald-800 border border-emerald-200',
-                                  item.status === 'Fail' && 'bg-red-100 text-red-800 border border-red-200',
-                                  item.status === 'Pending Review' && 'bg-amber-100 text-amber-800 border border-amber-200',
-                                  item.status === 'In Progress' && 'bg-blue-100 text-blue-800 border border-blue-200',
-                                  item.status === 'Not Started' && 'bg-slate-100 text-slate-700 border border-slate-200'
+                                  'px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wide inline-block border',
+                                  item.status === 'Pass' && 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                  item.status === 'Fail' && 'bg-rose-50 text-rose-700 border-rose-200',
+                                  item.status === 'Pending Review' && 'bg-amber-50 text-amber-700 border-amber-200',
+                                  item.status === 'In Progress' && 'bg-blue-50 text-blue-700 border-blue-200',
+                                  item.status === 'Not Started' && 'bg-slate-50 text-slate-700 border-slate-200'
                                 )}
                               >
                                 {item.status}
                               </span>
                             </td>
-                            <td className="py-3 px-4 text-muted-foreground">{item.reviewer}</td>
-                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-slate-600">{item.reviewer}</td>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -2041,7 +2054,7 @@ export default function Reports() {
                                     })
                                   }
                                   disabled={auditModalLoading}
-                                  className="px-2.5 py-1 border rounded-md text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                  className="px-2.5 py-1 bg-white border border-slate-200 rounded-md text-[11px] font-medium text-primary hover:bg-blue-50 transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                                   title="View Final Audit Report (Changes & Activities)"
                                 >
                                   <History className="w-3.5 h-3.5" />
@@ -2058,8 +2071,9 @@ export default function Reports() {
                                     })
                                   }
                                   disabled={exportingAuditPdf}
-                                  className="p-1.5 border rounded-md text-sky-700 hover:bg-sky-50 transition-colors shrink-0"
+                                  className="p-1.5 bg-white border border-slate-200 rounded-md text-sky-700 hover:bg-sky-50 transition-colors shrink-0"
                                   title="Final Audit Report PDF"
+                                  aria-label="Download Final Audit Report PDF"
                                 >
                                   <FileText className="w-3.5 h-3.5" />
                                 </button>
@@ -2069,8 +2083,9 @@ export default function Reports() {
                                       type="button"
                                       onClick={() => downloadIndividualReport(item.submissionId!, false)}
                                       disabled={exporting}
-                                      className="p-1.5 border rounded-md text-primary hover:bg-primary/10 transition-colors shrink-0 disabled:opacity-50"
+                                      className="p-1.5 bg-white border border-slate-200 rounded-md text-primary hover:bg-blue-50 transition-colors shrink-0 disabled:opacity-50"
                                       title="Download Report PDF"
+                                      aria-label="Download Report PDF"
                                     >
                                       <Download className="w-3.5 h-3.5" />
                                     </button>
@@ -2080,6 +2095,7 @@ export default function Reports() {
                                       disabled={exporting}
                                       className="p-1.5 border border-indigo-200 bg-indigo-50 rounded-md text-indigo-700 hover:bg-indigo-100 transition-colors shrink-0 disabled:opacity-50"
                                       title="Download Document with Final Audit Report"
+                                      aria-label="Download Document with Final Audit Report"
                                     >
                                       <FileCheck2 className="w-3.5 h-3.5" />
                                     </button>
@@ -2091,11 +2107,11 @@ export default function Reports() {
                         ))
                       ) : (
                         <tr>
-                          <td colSpan={summaryUserId === 'all' ? 10 : 9} className="py-12 text-center text-muted-foreground">
+                          <td colSpan={summaryUserId === 'all' ? 10 : 9} className="py-12 text-center text-slate-500">
                             <div className="flex flex-col items-center justify-center gap-2">
-                              <ClipboardList className="w-8 h-8 text-muted-foreground/40" />
-                              <p className="font-semibold">No training or assessment records found.</p>
-                              <p className="text-xs text-muted-foreground">Try adjusting the employee selection or date filter.</p>
+                              <ClipboardList className="w-8 h-8 text-slate-300" />
+                              <p className="font-semibold text-slate-700">No training or assessment records found.</p>
+                              <p className="text-xs text-slate-500">Try adjusting the employee selection or date filter.</p>
                             </div>
                           </td>
                         </tr>
@@ -2108,19 +2124,20 @@ export default function Reports() {
           )}
 
           {!summaryReportData && !summaryLoading && (
-            <div className="bg-card rounded-2xl border border-dashed p-10 text-center space-y-4 shadow-sm">
-              <div className="w-14 h-14 bg-primary/10 text-primary rounded-2xl flex items-center justify-center mx-auto">
-                <Search className="w-7 h-7" />
+            <div className="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center space-y-4 shadow-xs">
+              <div className="w-12 h-12 bg-blue-50 border border-blue-200 text-primary rounded-xl flex items-center justify-center mx-auto">
+                <Search className="w-6 h-6" />
               </div>
               <div className="max-w-md mx-auto space-y-1">
-                <h4 className="font-bold text-base text-foreground">View Assessment Performance Summary</h4>
-                <p className="text-xs text-muted-foreground">
+                <h4 className="font-semibold text-base text-slate-900">View Assessment Performance Summary</h4>
+                <p className="text-xs text-slate-500 leading-relaxed">
                   Select an employee filter or date range above, then click <span className="font-semibold text-primary">View Report</span> to generate the assessment report. Once viewed, choose your desired download format (Excel or PDF).
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => handleGenerateSummaryReport()}
-                className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 transition-all inline-flex items-center gap-2 shadow-sm"
+                className="h-10 px-5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors inline-flex items-center gap-2"
               >
                 <Eye className="w-4 h-4" />
                 <span>View Report Now</span>
@@ -2129,58 +2146,62 @@ export default function Reports() {
           )}
         </div>
       ) : activeReportTab === 'custom' ? (
-        <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-          <div className="p-6 border-b flex flex-wrap items-center justify-between gap-3 bg-muted/30">
-            <h3 className="font-bold text-lg">Custom Report Builder</h3>
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+            <h3 className="font-semibold text-base text-slate-900">Custom Report Builder</h3>
             <div className="flex flex-wrap gap-2">
               <button 
+                type="button"
                 onClick={() => handleView('Custom Report')}
-                className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <Eye className="w-4 h-4" />
+                <Eye className="w-3.5 h-3.5 text-primary" />
                 <span>View Report</span>
               </button>
               <button 
+                type="button"
                 onClick={() => handleExport('Custom Report', 'excel')}
-                className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-700 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <FileSpreadsheet className="w-4 h-4" />
+                <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Excel</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleDownloadCustomAuditPdf('Custom Report')}
                 disabled={exportingAuditPdf}
-                className="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-bold hover:bg-sky-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <History className="w-4 h-4" />
+                <History className="w-3.5 h-3.5" />
                 <span>Final Audit Report PDF</span>
               </button>
               <button 
+                type="button"
                 onClick={() => handleExport('Custom Report', 'pdf', false)}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-3.5 h-3.5" />
                 <span>PDF</span>
               </button>
               <button
                 type="button"
                 onClick={() => handleExport('Custom Report', 'pdf', true)}
                 disabled={exporting}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <FileCheck2 className="w-4 h-4" />
+                <FileCheck2 className="w-3.5 h-3.5" />
                 <span>Document + Final Audit Report</span>
               </button>
             </div>
           </div>
-          <div className="p-8 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Date Range</label>
+              <label htmlFor="custom-date-range" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Date Range</label>
               <select 
+                id="custom-date-range"
                 value={filters.dateRange}
                 onChange={e => setFilters({...filters, dateRange: e.target.value})}
-                className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Time</option>
                 <option value="30">Last 30 Days</option>
@@ -2192,31 +2213,34 @@ export default function Reports() {
             {filters.dateRange === 'custom' && (
               <>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">Start Date</label>
+                  <label htmlFor="custom-start-date" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Start Date</label>
                   <input 
+                    id="custom-start-date"
                     type="date"
                     value={filters.startDate}
                     onChange={e => setFilters({...filters, startDate: e.target.value})}
-                    className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase text-muted-foreground">End Date</label>
+                  <label htmlFor="custom-end-date" className="text-xs font-semibold uppercase tracking-wider text-slate-500">End Date</label>
                   <input 
+                    id="custom-end-date"
                     type="date"
                     value={filters.endDate}
                     onChange={e => setFilters({...filters, endDate: e.target.value})}
-                    className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                    className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 tabular-nums"
                   />
                 </div>
               </>
             )}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Employee</label>
+              <label htmlFor="custom-employee" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Employee</label>
               <select 
+                id="custom-employee"
                 value={filters.userId}
                 onChange={e => setFilters({...filters, userId: e.target.value})}
-                className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Employees</option>
                 {users.map(u => (
@@ -2225,11 +2249,12 @@ export default function Reports() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Department</label>
+              <label htmlFor="custom-department" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Department</label>
               <select 
+                id="custom-department"
                 value={filters.departmentId}
                 onChange={e => setFilters({...filters, departmentId: e.target.value})}
-                className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Departments</option>
                 {departments.map(d => (
@@ -2238,11 +2263,12 @@ export default function Reports() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Assessment</label>
+              <label htmlFor="custom-template" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Assessment</label>
               <select 
+                id="custom-template"
                 value={filters.templateId}
                 onChange={e => setFilters({...filters, templateId: e.target.value})}
-                className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Templates</option>
                 {templates.map(t => (
@@ -2251,11 +2277,12 @@ export default function Reports() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase text-muted-foreground">Result Status</label>
+              <label htmlFor="custom-status" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Result Status</label>
               <select 
+                id="custom-status"
                 value={filters.status}
                 onChange={e => setFilters({...filters, status: e.target.value})}
-                className="w-full px-3 py-2 bg-background border rounded-lg outline-none focus:ring-2 focus:ring-primary/20"
+                className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
               >
                 <option value="all">All Results</option>
                 <option value="pass">Pass Only</option>
@@ -2518,14 +2545,14 @@ export default function Reports() {
 
           return (
             <div className="space-y-6">
-              <div className="bg-card rounded-2xl border shadow-sm p-6 space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
                   <div>
-                    <h3 className="font-bold text-lg flex items-center gap-2">
-                      <History className="w-5 h-5 text-primary" />
+                    <h3 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                      <History className="w-4 h-4 text-primary" />
                       <span>Report-Wise Audit Trail</span>
                     </h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Inspect full end-to-end activity history showing steps, stages, timestamps, actions, performer employee IDs, and email IDs.
                     </p>
                   </div>
@@ -2534,7 +2561,7 @@ export default function Reports() {
                       type="button"
                       onClick={loadReportAuditTrail}
                       disabled={auditLoading}
-                      className="px-3.5 py-2 border rounded-lg text-xs font-bold hover:bg-accent transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-3.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <RefreshCw className={cn('w-3.5 h-3.5', auditLoading && 'animate-spin')} />
                       <span>Refresh</span>
@@ -2543,7 +2570,7 @@ export default function Reports() {
                       type="button"
                       onClick={handleExportAuditPdf}
                       disabled={exportingAuditPdf}
-                      className="px-3.5 py-2 bg-sky-600 text-white rounded-lg text-xs font-bold hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-3.5 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
                       <span>Final Audit Report PDF</span>
@@ -2564,7 +2591,7 @@ export default function Reports() {
                               type="button"
                               onClick={() => downloadIndividualReport(evaluatedSub.id, false)}
                               disabled={exporting}
-                              className="px-3.5 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                              className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download PDF</span>
@@ -2573,7 +2600,7 @@ export default function Reports() {
                               type="button"
                               onClick={() => downloadIndividualReport(evaluatedSub.id, true)}
                               disabled={exporting}
-                              className="px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                              className="h-9 px-3.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                             >
                               <FileCheck2 className="w-3.5 h-3.5" />
                               <span>Download Document with Final Audit Report</span>
@@ -2596,7 +2623,7 @@ export default function Reports() {
                                 }
                               }}
                               disabled={exporting}
-                              className="px-3.5 py-2 bg-primary text-primary-foreground rounded-lg text-xs font-bold hover:opacity-90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                              className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download PDF</span>
@@ -2615,7 +2642,7 @@ export default function Reports() {
                                 }
                               }}
                               disabled={exporting}
-                              className="px-3.5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                              className="h-9 px-3.5 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                             >
                               <FileCheck2 className="w-3.5 h-3.5" />
                               <span>Download Document with Final Audit Report</span>
@@ -2628,7 +2655,7 @@ export default function Reports() {
                     <button
                       type="button"
                       onClick={handleExportAuditCsv}
-                      className="px-3.5 py-2 bg-emerald-600 text-white rounded-lg text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-3.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Export CSV</span>
@@ -2638,14 +2665,15 @@ export default function Reports() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">Report / Entity Type</label>
+                    <label htmlFor="audit-entity-type" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Report / Entity Type</label>
                     <select
+                      id="audit-entity-type"
                       value={auditCategoryFilter}
                       onChange={(e) => {
                         setAuditCategoryFilter(e.target.value);
                         setSelectedAuditEntityId('all');
                       }}
-                      className="w-full px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="all">All Report / Entity Types ({auditEntityCounts.all})</option>
                       <option value="assessment_report">Evaluation Reports ({auditEntityCounts.assessment_report})</option>
@@ -2657,8 +2685,9 @@ export default function Reports() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">Select Specific Report (Full Lifecycle)</label>
+                    <label htmlFor="audit-specific-report" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Select Specific Report (Full Lifecycle)</label>
                     <select
+                      id="audit-specific-report"
                       value={
                         selectedAuditEntityId === 'all' && auditCategoryFilter !== 'all'
                           ? `__category:${auditCategoryFilter}`
@@ -2676,7 +2705,7 @@ export default function Reports() {
                           setSelectedAuditEntityId(val);
                         }
                       }}
-                      className="w-full px-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                      className="w-full h-10 px-3 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     >
                       <option value="all">All Report / Entity Types ({auditEntityCounts.all})</option>
                       <optgroup label="Category-Wise Reports">
@@ -2704,15 +2733,16 @@ export default function Reports() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">Search Initiator / Triggered To / Details</label>
+                    <label htmlFor="audit-search-input" className="text-xs font-semibold uppercase tracking-wider text-slate-500">Search Initiator / Triggered To / Details</label>
                     <div className="relative">
-                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
+                        id="audit-search-input"
                         type="text"
                         value={auditSearchText}
                         onChange={(e) => setAuditSearchText(e.target.value)}
                         placeholder="Search initiator, triggered user, completion, 2nd party..."
-                        className="w-full pl-8 pr-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
+                        className="w-full h-10 pl-8 pr-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
                   </div>
@@ -2731,34 +2761,34 @@ export default function Reports() {
                   }
                 />
               ) : (
-              <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
-                <div className="p-4 border-b bg-muted/20 flex items-center justify-between">
-                  <span className="text-sm font-bold">
+              <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between">
+                  <span className="text-sm font-semibold text-slate-900 tabular-nums">
                     Audit Timeline ({filteredAuditLogs.length} entries)
                   </span>
                 </div>
                 {auditLoading ? (
-                  <div className="p-12 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading audit trail...
+                  <div className="p-12 flex items-center justify-center gap-2 text-sm text-slate-500">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" /> Loading audit trail...
                   </div>
                 ) : filteredAuditLogs.length === 0 ? (
-                  <div className="p-12 text-center text-sm text-muted-foreground">
+                  <div className="p-12 text-center text-sm text-slate-500">
                     No audit trail entries matched your filter.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-muted/50 border-b text-muted-foreground uppercase font-bold">
+                  <div className="overflow-x-auto max-h-[65vh]">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-slate-500 uppercase font-semibold tracking-wider">
                         <tr>
-                          <th className="px-4 py-3 whitespace-nowrap">Step</th>
-                          <th className="px-4 py-3 whitespace-nowrap">Stage &amp; Timestamp</th>
-                          <th className="px-4 py-3">Action &amp; View Details</th>
-                          <th className="px-4 py-3 whitespace-nowrap">Who Initiated &amp; Performed By</th>
-                          <th className="px-4 py-3">To Whom Triggered &amp; Completion / 2nd Party</th>
-                          <th className="px-4 py-3">View Details &amp; Field Changes</th>
+                          <th className="px-4 py-3.5 whitespace-nowrap">Step</th>
+                          <th className="px-4 py-3.5 whitespace-nowrap">Stage &amp; Timestamp</th>
+                          <th className="px-4 py-3.5">Action &amp; View Details</th>
+                          <th className="px-4 py-3.5 whitespace-nowrap">Who Initiated &amp; Performed By</th>
+                          <th className="px-4 py-3.5">To Whom Triggered &amp; Completion / 2nd Party</th>
+                          <th className="px-4 py-3.5">View Details &amp; Field Changes</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y">
+                      <tbody className="divide-y divide-slate-100">
                         {filteredAuditLogs.map((log, logIdx) => {
                           const detailPairs = formatDetailEntries(sanitizeAuditDetails(log.details));
                           const safeChanges = sanitizeAuditChanges(log.changes) || [];
@@ -2774,37 +2804,37 @@ export default function Reports() {
                           );
 
                           return (
-                            <tr key={log.id} className="hover:bg-muted/20 transition-colors align-top">
-                              <td className="px-4 py-3 font-mono tabular-nums font-semibold text-foreground whitespace-nowrap">
+                            <tr key={log.id} className="hover:bg-slate-50/80 transition-colors align-top">
+                              <td className="px-4 py-3.5 font-mono tabular-nums font-semibold text-slate-700 whitespace-nowrap">
                                 {String(logIdx + 1).padStart(2, '0')}
                               </td>
-                              <td className="px-4 py-3 whitespace-nowrap">
-                                <p className="font-semibold text-foreground">{log.stage}</p>
-                                <p className="font-mono tabular-nums text-[11px] text-muted-foreground mt-0.5">{formatAuditTimestamp(log.timestamp)}</p>
+                              <td className="px-4 py-3.5 whitespace-nowrap">
+                                <p className="font-semibold text-slate-900">{log.stage}</p>
+                                <p className="font-mono tabular-nums text-[11px] text-slate-500 mt-0.5">{formatAuditTimestamp(log.timestamp)}</p>
                                 {log.when && (
-                                  <p className="text-[10px] text-foreground/80 font-medium whitespace-normal max-w-[160px] mt-1">
+                                  <p className="text-[11px] text-slate-600 font-medium whitespace-normal max-w-[165px] mt-1">
                                     When: {log.when}
                                   </p>
                                 )}
                               </td>
-                              <td className="px-4 py-3">
-                                <div className="space-y-1 min-w-[200px] max-w-xs">
-                                  <p className="text-[10px] font-bold uppercase text-primary">
+                              <td className="px-4 py-3.5">
+                                <div className="space-y-1.5 min-w-[200px] max-w-xs">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
                                     {log.resolvedEntityType.replace(/_/g, ' ')}
                                   </p>
-                                  <p className="font-bold text-foreground">{normalizeSyMetricText(cleanAction)}</p>
+                                  <p className="font-semibold text-slate-900">{normalizeSyMetricText(cleanAction)}</p>
                                   {cleanWhy && (
-                                    <p className="text-[11px] text-muted-foreground leading-snug bg-muted/40 px-2 py-1 rounded border">
-                                      <span className="font-bold text-foreground">Details: </span>{normalizeSyMetricText(cleanWhy)}
+                                    <p className="text-[11px] text-slate-600 leading-snug bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200">
+                                      <span className="font-semibold text-slate-900">Details: </span>{normalizeSyMetricText(cleanWhy)}
                                     </p>
                                   )}
-                                  {log.entityTitle && <p className="font-semibold text-foreground">{normalizeSyMetricText(log.entityTitle)}</p>}
-                                  {log.entityId && <p className="text-[10px] font-mono tabular-nums text-muted-foreground">ID: {log.entityId}</p>}
+                                  {log.entityTitle && <p className="font-semibold text-slate-800">{normalizeSyMetricText(log.entityTitle)}</p>}
+                                  {log.entityId && <p className="text-[11px] font-mono tabular-nums text-slate-500">ID: {log.entityId}</p>}
                                   <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                                     <button
                                       type="button"
                                       onClick={() => setSelectedReportAuditLog(log)}
-                                      className="text-[10px] font-bold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                      className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                                     >
                                       <Eye className="w-3 h-3" />
                                       <span>Inspect Activity</span>
@@ -2813,7 +2843,7 @@ export default function Reports() {
                                       type="button"
                                       onClick={() => handleDownloadAuditLogPdf(log, true)}
                                       disabled={exportingAuditPdf}
-                                      className="text-[10px] font-bold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
+                                      className="text-[11px] font-semibold text-sky-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-50"
                                       title="Download Final Audit Report PDF for this entry"
                                     >
                                       <Download className="w-3 h-3" />
@@ -2823,7 +2853,7 @@ export default function Reports() {
                                       <button
                                         type="button"
                                         onClick={() => setSelectedAuditEntityId(String(targetEntityId))}
-                                        className="text-[10px] font-bold text-blue-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                        className="text-[11px] font-semibold text-blue-700 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                                       >
                                         <History className="w-3 h-3" />
                                         <span>Final Audit Report</span>
@@ -2832,46 +2862,46 @@ export default function Reports() {
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-3.5">
                                 <div className="space-y-1 min-w-[185px]">
                                   <div>
-                                    <p className="font-bold text-foreground">{normalizeSyMetricText(log.actor.name)}</p>
-                                    <p className="text-[11px] text-muted-foreground">
-                                      Employee ID: <span className="font-mono tabular-nums font-semibold text-foreground">{log.actor.employeeId || '—'}</span>
+                                    <p className="font-semibold text-slate-900">{normalizeSyMetricText(log.actor.name)}</p>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                      Employee ID: <span className="font-mono tabular-nums font-semibold text-slate-800">{log.actor.employeeId || '—'}</span>
                                     </p>
-                                    <p className="text-[11px] text-muted-foreground">
-                                      Email ID: <span className="font-mono text-foreground">{log.actor.email || '—'}</span>
+                                    <p className="text-[11px] text-slate-500">
+                                      Email ID: <span className="font-mono text-slate-800">{log.actor.email || '—'}</span>
                                     </p>
                                     {log.actor.role && (
-                                      <p className="text-[10px] text-primary font-semibold mt-0.5">{log.actor.role}</p>
+                                      <p className="text-[11px] text-primary font-medium mt-0.5">{log.actor.role}</p>
                                     )}
                                   </div>
                                   {log.initiatedBy && log.initiatedBy.name !== log.actor.name && (
-                                    <div className="pt-1 border-t border-dashed">
-                                      <p className="text-[10px] font-bold uppercase text-blue-700">Who Initiated</p>
-                                      <p className="text-[11px] font-semibold text-foreground">{normalizeSyMetricText(formatActorInline(log.initiatedBy))}</p>
+                                    <div className="pt-1.5 border-t border-dashed border-slate-200">
+                                      <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-700">Who Initiated</p>
+                                      <p className="text-[11px] font-medium text-slate-800">{normalizeSyMetricText(formatActorInline(log.initiatedBy))}</p>
                                     </div>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-3">
+                              <td className="px-4 py-3.5">
                                 <div className="min-w-[250px] max-w-md space-y-2">
                                   <div className="space-y-1">
-                                    <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                                       <Users className="w-3 h-3 text-primary" />
-                                      <span>Involved ({log.involvedParties.length})</span>
+                                      <span className="tabular-nums">Involved ({log.involvedParties.length})</span>
                                     </p>
                                     <div className="flex flex-wrap gap-1">
                                       {log.involvedParties.slice(0, 4).map((p, pIdx) => (
-                                        <span key={pIdx} className="px-1.5 py-0.5 rounded bg-muted/60 border text-[10px]">
-                                          <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
+                                        <span key={pIdx} className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-[11px] text-slate-700">
+                                          <strong className="text-primary font-semibold">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                                         </span>
                                       ))}
                                       {log.involvedParties.length > 4 && (
                                         <button
                                           type="button"
                                           onClick={() => setSelectedReportAuditLog(log)}
-                                          className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold hover:underline"
+                                          className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-700 text-[11px] font-semibold hover:bg-blue-100 transition-colors"
                                         >
                                           +{log.involvedParties.length - 4} more
                                         </button>
@@ -2880,26 +2910,26 @@ export default function Reports() {
                                   </div>
 
                                   {conciseHandoff && (
-                                    <div className="p-2 rounded-lg bg-amber-50/50 border border-amber-200/70 space-y-0.5">
-                                      <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
+                                    <div className="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200 space-y-0.5">
+                                      <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-800 flex items-center gap-1">
                                         <BellRing className="w-3 h-3" />
                                         <span>To Whom Triggered &amp; Next Step</span>
                                       </p>
-                                      <p className="text-[11px] font-medium text-foreground leading-snug">
+                                      <p className="text-[11px] font-medium text-slate-800 leading-snug">
                                         {normalizeSyMetricText(conciseHandoff)}
                                       </p>
                                     </div>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-4 py-3 space-y-1.5 min-w-[220px] max-w-md">
+                              <td className="px-4 py-3.5 space-y-1.5 min-w-[220px] max-w-md">
                                 {safeChanges.length > 0 && (
-                                  <div className="bg-muted/40 p-2 rounded border space-y-0.5">
+                                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1">
                                     {safeChanges.map((c, cIdx) => (
                                       <div key={cIdx} className="flex flex-wrap gap-1.5">
-                                        <span className="font-bold">{sanitizeAuditDisplayText(c.field)}:</span>
+                                        <span className="font-semibold text-slate-900">{sanitizeAuditDisplayText(c.field)}:</span>
                                         <span className="text-rose-600 line-through">{String(c.from ?? '-')}</span>
-                                        <span>-&gt;</span>
+                                        <span className="text-slate-400">-&gt;</span>
                                         <span className="text-emerald-700 font-semibold">{String(c.to ?? '-')}</span>
                                       </div>
                                     ))}
@@ -2909,14 +2939,14 @@ export default function Reports() {
                                   <div className="grid grid-cols-1 gap-y-1 text-[11px]">
                                     {detailPairs.map((pair, dIdx) => (
                                       <div key={dIdx}>
-                                        <span className="font-bold text-muted-foreground">{pair.label}: </span>
-                                        <span className="text-foreground break-words">{pair.value}</span>
+                                        <span className="font-semibold text-slate-500">{pair.label}: </span>
+                                        <span className="text-slate-800 break-words">{pair.value}</span>
                                       </div>
                                     ))}
                                   </div>
                                 )}
                                 {safeChanges.length === 0 && detailPairs.length === 0 && (
-                                  <span className="text-muted-foreground">—</span>
+                                  <span className="text-slate-400">—</span>
                                 )}
                               </td>
                             </tr>
@@ -2933,50 +2963,59 @@ export default function Reports() {
         })()
       )}
       {previewData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-6xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col">
-            <div className="p-6 border-b flex items-center justify-between bg-muted/10">
-              <div className="flex items-center gap-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-preview-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-6xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-3.5">
                 <BrandLogo area="reports" size="lg" />
                 <div>
-                  <h3 className="text-xl font-bold">{reportCompanyName}</h3>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-primary">{previewData.title}</span>
-                    <span className="text-muted-foreground">•</span>
-                    <span className="text-sm text-muted-foreground">Showing {previewData.rows.length} records</span>
+                  <h3 id="report-preview-modal-title" className="text-lg font-semibold text-slate-900">{reportCompanyName}</h3>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs font-medium text-primary">{previewData.title}</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-xs text-slate-500 tabular-nums">Showing {previewData.rows.length} records</span>
                   </div>
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label="Close modal"
                 onClick={() => setPreviewData(null)}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
-                <X className="w-6 h-6" />
+                <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-auto p-6">
-              <div className="border rounded-xl overflow-hidden">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-muted/50 border-b">
+            <div className="flex-1 overflow-auto p-5">
+              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-[62vh]">
+                <table className="w-full text-left text-sm border-collapse">
+                  <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                     <tr>
                       {previewData.headers.map((header, i) => (
-                        <th key={i} className="px-4 py-3 font-bold">{header}</th>
+                        <th key={i} className="px-4 py-3 font-semibold whitespace-nowrap">{header}</th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100 text-xs">
                     {previewData.rows.length > 0 ? (
                       previewData.rows.map((row, i) => (
-                        <tr key={i} className="hover:bg-muted/30 transition-colors">
+                        <tr key={i} className="hover:bg-slate-50/80 transition-colors">
                           {row.map((cell: any, j: number) => (
-                            <td key={j} className="px-4 py-3">
+                            <td key={j} className="px-4 py-3 text-slate-700">
                               {typeof cell === 'object' && cell?.type === 'action' ? (
                                 <div className="flex items-center gap-1">
                                   <button
+                                    type="button"
                                     onClick={() => viewIndividualReport(cell.submissionId)}
                                     disabled={cell.disabled}
-                                    className="p-2 hover:bg-primary/10 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="p-1.5 hover:bg-blue-50 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     title="View Individual Report"
+                                    aria-label="View Individual Report"
                                   >
                                     <Eye className="w-4 h-4" />
                                   </button>
@@ -2989,16 +3028,19 @@ export default function Reports() {
                                       })
                                     }
                                     disabled={exportingAuditPdf}
-                                    className="p-2 hover:bg-sky-50 rounded-lg text-sky-700 disabled:opacity-50 transition-colors"
+                                    className="p-1.5 hover:bg-sky-50 rounded-lg text-sky-700 disabled:opacity-50 transition-colors"
                                     title="Final Audit Report PDF"
+                                    aria-label="Final Audit Report PDF"
                                   >
                                     <FileText className="w-4 h-4" />
                                   </button>
                                   <button
+                                    type="button"
                                     onClick={() => downloadIndividualReport(cell.submissionId, false)}
                                     disabled={cell.disabled}
-                                    className="p-2 hover:bg-primary/10 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="p-1.5 hover:bg-blue-50 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     title="Download PDF"
+                                    aria-label="Download PDF"
                                   >
                                     <Download className="w-4 h-4" />
                                   </button>
@@ -3006,8 +3048,9 @@ export default function Reports() {
                                     type="button"
                                     onClick={() => downloadIndividualReport(cell.submissionId, true)}
                                     disabled={cell.disabled}
-                                    className="p-2 hover:bg-indigo-50 rounded-lg text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                    className="p-1.5 hover:bg-indigo-50 rounded-lg text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                     title="Download Document with Final Audit Report"
+                                    aria-label="Download Document with Final Audit Report"
                                   >
                                     <FileCheck2 className="w-4 h-4" />
                                   </button>
@@ -3019,8 +3062,9 @@ export default function Reports() {
                                         assignmentId: cell.assignmentId
                                       })
                                     }
-                                    className="p-2 hover:bg-sky-50 rounded-lg text-sky-700 transition-colors"
+                                    className="p-1.5 hover:bg-sky-50 rounded-lg text-sky-700 transition-colors"
                                     title="View Final Audit Report (Changes & Activities)"
+                                    aria-label="View Final Audit Report"
                                   >
                                     <History className="w-4 h-4" />
                                   </button>
@@ -3032,7 +3076,7 @@ export default function Reports() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={previewData.headers.length} className="px-4 py-12 text-center text-muted-foreground italic">
+                        <td colSpan={previewData.headers.length} className="px-4 py-12 text-center text-slate-500">
                           No data found matching the selected criteria.
                         </td>
                       </tr>
@@ -3041,10 +3085,11 @@ export default function Reports() {
                 </table>
               </div>
             </div>
-            <div className="p-6 border-t bg-muted/10 flex flex-wrap justify-end gap-3">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
               <button 
+                type="button"
                 onClick={() => setPreviewData(null)}
-                className="px-6 py-2 border rounded-lg font-bold hover:bg-accent transition-colors whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
                 Close
               </button>
@@ -3055,20 +3100,21 @@ export default function Reports() {
                   handleDownloadCustomAuditPdf(title);
                 }}
                 disabled={exportingAuditPdf}
-                className="px-5 py-2 bg-sky-600 text-white rounded-lg font-bold hover:bg-sky-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
                 <span>Final Audit Report PDF</span>
               </button>
               <button 
+                type="button"
                 onClick={() => {
                   const title = previewData.title;
                   setPreviewData(null);
                   handleExport(title, 'pdf', false);
                 }}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-3.5 h-3.5" />
                 <span>Download PDF</span>
               </button>
               <button
@@ -3079,9 +3125,9 @@ export default function Reports() {
                   handleExport(title, 'pdf', true);
                 }}
                 disabled={exporting}
-                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <FileCheck2 className="w-4 h-4" />
+                <FileCheck2 className="w-3.5 h-3.5" />
                 <span>Download Document with Final Audit Report</span>
               </button>
             </div>
@@ -3090,65 +3136,72 @@ export default function Reports() {
       )}
 
       {selectedIndividualReport && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-          <div className="bg-card w-full max-w-4xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col">
-            <div className="p-6 border-b flex items-center justify-between bg-muted/10">
-              <div className="flex items-center gap-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="individual-report-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-3.5">
                 <BrandLogo area="reports" size="lg" />
                 <div>
-                  <h3 className="text-xl font-bold">{reportCompanyName}</h3>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-primary">Evaluation Report</span>
-                    <span className="text-muted-foreground">•</span>
-                    <p className="text-sm text-muted-foreground">
+                  <h3 id="individual-report-modal-title" className="text-lg font-semibold text-slate-900">{reportCompanyName}</h3>
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                    <span className="text-xs font-medium text-primary">Evaluation Report</span>
+                    <span className="text-slate-300">•</span>
+                    <p className="text-xs text-slate-500">
                       {selectedIndividualReport.user?.displayName} - {selectedIndividualReport.template?.name}
                     </p>
                   </div>
                 </div>
               </div>
               <button 
+                type="button"
+                aria-label="Close modal"
                 onClick={() => setSelectedIndividualReport(null)}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
-                <X className="w-6 h-6" />
+                <X className="w-5 h-5" />
               </button>
             </div>
             
-            <div className="flex-1 overflow-auto p-6 space-y-8">
+            <div className="flex-1 overflow-auto p-6 space-y-6">
               {/* Info Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-3">
-                  <h4 className="font-bold text-sm uppercase text-muted-foreground tracking-wider border-b pb-1">Employee Details</h4>
+                  <h4 className="font-semibold text-xs uppercase text-slate-500 tracking-wider border-b border-slate-200 pb-1.5">Employee Details</h4>
                   <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">Name:</span>
-                    <span className="font-medium break-words">{selectedIndividualReport.user?.displayName || 'N/A'}</span>
-                    <span className="text-muted-foreground">Employee ID:</span>
-                    <span className="font-mono text-primary font-semibold break-words">{selectedIndividualReport.user?.employeeId || 'N/A'}</span>
-                    <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium break-all">{selectedIndividualReport.user?.email || 'N/A'}</span>
-                    <span className="text-muted-foreground">Department:</span>
-                    <span className="font-medium break-words">{selectedIndividualReport.dept?.name || 'N/A'}</span>
-                    <span className="text-muted-foreground">Designation:</span>
-                    <span className="font-medium break-words">{selectedIndividualReport.user?.designation || 'N/A'}</span>
+                    <span className="text-slate-500">Name:</span>
+                    <span className="font-medium text-slate-900 break-words">{selectedIndividualReport.user?.displayName || 'N/A'}</span>
+                    <span className="text-slate-500">Employee ID:</span>
+                    <span className="font-mono tabular-nums text-primary font-semibold break-words">{selectedIndividualReport.user?.employeeId || 'N/A'}</span>
+                    <span className="text-slate-500">Email:</span>
+                    <span className="font-medium text-slate-900 break-all">{selectedIndividualReport.user?.email || 'N/A'}</span>
+                    <span className="text-slate-500">Department:</span>
+                    <span className="font-medium text-slate-900 break-words">{selectedIndividualReport.dept?.name || 'N/A'}</span>
+                    <span className="text-slate-500">Designation:</span>
+                    <span className="font-medium text-slate-900 break-words">{selectedIndividualReport.user?.designation || 'N/A'}</span>
                   </div>
                 </div>
                 <div className="space-y-3">
-                  <h4 className="font-bold text-sm uppercase text-muted-foreground tracking-wider border-b pb-1">SOP Information</h4>
+                  <h4 className="font-semibold text-xs uppercase text-slate-500 tracking-wider border-b border-slate-200 pb-1.5">SOP Information</h4>
                   <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
-                    <span className="text-muted-foreground">SOP Name:</span>
-                    <span className="font-medium break-words">{selectedIndividualReport.template?.name || 'N/A'}</span>
-                    <span className="text-muted-foreground">SOP Version:</span>
-                    <span className="font-mono font-bold text-primary">{formatQuestionnaireVersion(selectedIndividualReport.template?.version) || '—'}</span>
-                    <span className="text-muted-foreground">Trainer Name:</span>
-                    <span className="font-medium break-words">
+                    <span className="text-slate-500">SOP Name:</span>
+                    <span className="font-medium text-slate-900 break-words">{selectedIndividualReport.template?.name || 'N/A'}</span>
+                    <span className="text-slate-500">SOP Version:</span>
+                    <span className="font-mono tabular-nums font-semibold text-primary">{formatQuestionnaireVersion(selectedIndividualReport.template?.version) || '—'}</span>
+                    <span className="text-slate-500">Trainer Name:</span>
+                    <span className="font-medium text-slate-900 break-words">
                       {selectedIndividualReport.reviewer?.displayName === 'System Admin' 
                         ? (selectedIndividualReport.user?.displayName || 'Super Admin') 
                         : (selectedIndividualReport.reviewer?.displayName || 'N/A')}
                     </span>
-                    <span className="text-muted-foreground">Submitted At:</span>
-                    <span className="font-medium">{formatDateTime(selectedIndividualReport.submission.submittedAt)}</span>
-                    <span className="text-muted-foreground">Duration:</span>
-                    <span className="font-medium">
+                    <span className="text-slate-500">Submitted At:</span>
+                    <span className="font-medium text-slate-900 tabular-nums">{formatDateTime(selectedIndividualReport.submission.submittedAt)}</span>
+                    <span className="text-slate-500">Duration:</span>
+                    <span className="font-medium text-slate-900 tabular-nums">
                       {Math.floor(selectedIndividualReport.submission.durationTaken / 60)}m {selectedIndividualReport.submission.durationTaken % 60}s
                     </span>
                   </div>
@@ -3157,49 +3210,49 @@ export default function Reports() {
 
               {/* SOP Overview */}
               {selectedIndividualReport.template?.description && (
-                <div className="bg-muted/10 p-6 rounded-xl border">
-                  <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Template Details</p>
-                  <p className="text-sm text-foreground">{selectedIndividualReport.template.description}</p>
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Template Details</p>
+                  <p className="text-sm text-slate-800">{selectedIndividualReport.template.description}</p>
                 </div>
               )}
 
               {/* Summary Card */}
-              <div className="bg-muted/30 rounded-xl p-6 flex items-center justify-around border">
+              <div className="bg-slate-50 rounded-xl p-5 flex items-center justify-around border border-slate-200">
                 <div className="text-center">
-                  <p className="text-sm text-muted-foreground uppercase font-bold mb-1">Result</p>
+                  <p className="text-xs text-slate-500 uppercase font-semibold tracking-wider mb-1.5">Result</p>
                   <span className={cn(
-                    "px-4 py-1 rounded-full text-lg font-bold",
+                    "px-3.5 py-1 rounded-full border text-sm font-semibold",
                     selectedIndividualReport.evaluation.result === 'pass' 
-                      ? "bg-emerald-100 text-emerald-700" 
-                      : "bg-red-100 text-red-700"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200" 
+                      : "bg-rose-50 text-rose-700 border-rose-200"
                   )}>
                     {selectedIndividualReport.evaluation.result.toUpperCase()}
                   </span>
                 </div>
-                <div className="w-px h-12 bg-border" />
+                <div className="w-px h-12 bg-slate-200" />
                 <div className="text-center">
-                  <p className="text-sm text-muted-foreground uppercase font-bold mb-1">Final Score</p>
-                  <span className="text-3xl font-bold text-primary">
+                  <p className="text-xs text-slate-500 uppercase font-semibold tracking-wider mb-1">Final Score</p>
+                  <span className="text-2xl font-semibold text-primary tabular-nums">
                     {selectedIndividualReport.evaluation.finalScore.toFixed(1)}%
                   </span>
                 </div>
               </div>
 
               {/* Detailed Results */}
-              <div className="space-y-4">
-                <h4 className="font-bold text-lg">Detailed SOP Results</h4>
-                <div className="border rounded-xl overflow-hidden">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-muted/50 border-b">
+              <div className="space-y-3">
+                <h4 className="font-semibold text-base text-slate-900">Detailed SOP Results</h4>
+                <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-[50vh]">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="px-4 py-3 font-bold w-12 text-center">#</th>
-                        <th className="px-4 py-3 font-bold">Question</th>
-                        <th className="px-4 py-3 font-bold">Employee Answer</th>
-                        <th className="px-4 py-3 font-bold w-32 text-center">Result</th>
-                        <th className="px-4 py-3 font-bold">Comments</th>
+                        <th className="px-4 py-3 font-semibold w-12 text-center">#</th>
+                        <th className="px-4 py-3 font-semibold">Question</th>
+                        <th className="px-4 py-3 font-semibold">Employee Answer</th>
+                        <th className="px-4 py-3 font-semibold w-32 text-center">Result</th>
+                        <th className="px-4 py-3 font-semibold">Comments</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y">
+                    <tbody className="divide-y divide-slate-100 text-xs">
                       {selectedIndividualReport.template.questions.map((q: any, index: number) => {
                         const score = selectedIndividualReport.evaluation.questionScores[q.id] || 0;
                         const isCorrect = score > 0;
@@ -3214,21 +3267,21 @@ export default function Reports() {
                         };
 
                         return (
-                          <tr key={q.id} className="hover:bg-muted/30 transition-colors align-top">
-                            <td className="px-4 py-3 text-center text-muted-foreground align-top whitespace-nowrap">{index + 1}</td>
-                            <td className="px-4 py-3 font-medium align-top">{q.text}</td>
-                            <td className="px-4 py-3 text-muted-foreground align-top break-words">
+                          <tr key={q.id} className="hover:bg-slate-50/80 transition-colors align-top">
+                            <td className="px-4 py-3 text-center text-slate-500 tabular-nums align-top whitespace-nowrap">{index + 1}</td>
+                            <td className="px-4 py-3 font-medium text-slate-900 align-top">{q.text}</td>
+                            <td className="px-4 py-3 text-slate-600 align-top break-words">
                               {formatAnswer(answer)}
                             </td>
                             <td className="px-4 py-3 text-center align-top whitespace-nowrap">
                               <span className={cn(
-                                "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase",
-                                isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
+                                "px-2.5 py-0.5 rounded-full border text-[11px] font-medium uppercase",
+                                isCorrect ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-rose-50 text-rose-700 border-rose-200"
                               )}>
                                 {isCorrect ? 'Correct' : 'Wrong'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-muted-foreground italic text-xs align-top break-words">
+                            <td className="px-4 py-3 text-slate-500 italic text-xs align-top break-words">
                               {selectedIndividualReport.evaluation.questionComments[q.id] || '-'}
                             </td>
                           </tr>
@@ -3240,27 +3293,27 @@ export default function Reports() {
               </div>
 
               {/* Reviewer Feedback */}
-              <div className="space-y-4 bg-primary/5 p-6 rounded-xl border border-primary/10">
-                <h4 className="font-bold text-lg flex items-center gap-2">
-                  <ClipboardList className="w-5 h-5 text-primary" />
+              <div className="space-y-4 bg-blue-50/50 p-5 rounded-xl border border-blue-200">
+                <h4 className="font-semibold text-base text-slate-900 flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-primary" />
                   Reviewer Feedback
                 </h4>
                 <div className="grid grid-cols-1 gap-4">
                   <div>
-                    <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Overall Comments</p>
-                    <p className="text-sm">{selectedIndividualReport.evaluation.overallComments || 'No overall comments provided.'}</p>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Overall Comments</p>
+                    <p className="text-sm text-slate-800">{selectedIndividualReport.evaluation.overallComments || 'No overall comments provided.'}</p>
                   </div>
-                  <div className="pt-4 border-t flex flex-wrap justify-between items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
+                  <div className="pt-4 border-t border-blue-200/80 flex flex-wrap justify-between items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center text-primary font-semibold text-xs">
                         {(selectedIndividualReport.reviewer?.displayName === 'System Admin' ? (selectedIndividualReport.user?.displayName || 'Super Admin') : (selectedIndividualReport.reviewer?.displayName || 'Unknown Reviewer')).charAt(0)}
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Evaluated by</p>
-                        <p className="text-sm font-bold">{selectedIndividualReport.reviewer?.displayName === 'System Admin' ? (selectedIndividualReport.user?.displayName || 'Super Admin') : (selectedIndividualReport.reviewer?.displayName || 'Unknown Reviewer')}</p>
+                        <p className="text-xs text-slate-500">Evaluated by</p>
+                        <p className="text-sm font-semibold text-slate-900">{selectedIndividualReport.reviewer?.displayName === 'System Admin' ? (selectedIndividualReport.user?.displayName || 'Super Admin') : (selectedIndividualReport.reviewer?.displayName || 'Unknown Reviewer')}</p>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground italic">
+                    <p className="text-xs text-slate-500 italic tabular-nums">
                       Reviewed on {formatDateTime(selectedIndividualReport.evaluation.reviewedAt)}
                     </p>
                   </div>
@@ -3275,20 +3328,21 @@ export default function Reports() {
                   title="Complete Report Audit Trail (Initiation to Closure)"
                 />
               ) : (
-                <div className="space-y-3 bg-muted/20 p-5 rounded-xl border">
-                  <h4 className="font-bold text-sm uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                <div className="space-y-2 bg-slate-50 p-5 rounded-xl border border-slate-200">
+                  <h4 className="font-semibold text-xs uppercase tracking-wider text-slate-500 flex items-center gap-2">
                     <History className="w-4 h-4 text-primary" />
-                    <span>Report Audit Trail ({individualAuditLogs.length})</span>
+                    <span className="tabular-nums">Report Audit Trail ({individualAuditLogs.length})</span>
                   </h4>
-                  <p className="text-xs text-muted-foreground">No audit events recorded for this report yet.</p>
+                  <p className="text-xs text-slate-500">No audit events recorded for this report yet.</p>
                 </div>
               )}
             </div>
 
-            <div className="p-6 border-t bg-muted/10 flex flex-wrap justify-end gap-3">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
               <button 
+                type="button"
                 onClick={() => setSelectedIndividualReport(null)}
-                className="px-6 py-2 border rounded-lg font-bold hover:bg-accent transition-colors whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
                 Close
               </button>
@@ -3308,21 +3362,22 @@ export default function Reports() {
                     }
                   }}
                   disabled={exportingAuditPdf}
-                  className="px-5 py-2 bg-sky-600 text-white rounded-lg font-bold hover:bg-sky-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                  className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                 >
-                  {exportingAuditPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                  {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
                   <span>Final Audit Report PDF</span>
                 </button>
               )}
               <button 
+                type="button"
                 onClick={() => {
                   const subId = selectedIndividualReport.submission.id;
                   downloadIndividualReport(subId, false);
                 }}
                 disabled={exporting}
-                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg font-bold hover:opacity-90 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" />
                 <span>Download PDF</span>
               </button>
               <button
@@ -3332,9 +3387,9 @@ export default function Reports() {
                   downloadIndividualReport(subId, true);
                 }}
                 disabled={exporting}
-                className="px-5 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-60 transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
+                {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileCheck2 className="w-3.5 h-3.5" />}
                 <span>Download Document with Final Audit Report</span>
               </button>
             </div>
@@ -3343,21 +3398,27 @@ export default function Reports() {
       )}
 
       {selectedReportAuditLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-card w-full max-w-4xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b flex items-center justify-between bg-muted/20">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-audit-activity-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
               <div>
-                <h3 className="text-lg font-bold text-foreground">
+                <h3 id="report-audit-activity-title" className="text-lg font-semibold text-slate-900">
                   Activity Details, Participants, Notifications &amp; Handoff
                 </h3>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {selectedReportAuditLog.entityTitle || selectedReportAuditLog.action}
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setSelectedReportAuditLog(null)}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3365,12 +3426,12 @@ export default function Reports() {
             <div className="p-5 overflow-y-auto flex-1">
               <SingleActivityDetailCard log={selectedReportAuditLog} />
             </div>
-            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => handleDownloadAuditLogPdf(selectedReportAuditLog, true)}
                 disabled={exportingAuditPdf}
-                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                 <span>Download Final Audit Report PDF</span>
@@ -3391,7 +3452,7 @@ export default function Reports() {
                       setSelectedAuditEntityId(String(targetEntityId));
                       setSelectedReportAuditLog(null);
                     }}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>View Full Lifecycle for This Report</span>
@@ -3401,7 +3462,7 @@ export default function Reports() {
               <button
                 type="button"
                 onClick={() => setSelectedReportAuditLog(null)}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 whitespace-nowrap shrink-0 transition-colors"
               >
                 Close
               </button>
@@ -3411,24 +3472,30 @@ export default function Reports() {
       )}
 
       {auditModalSummary && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-          <div className="bg-card w-full max-w-5xl max-h-[90vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b flex items-center justify-between bg-muted/20">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-wise-audit-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+        >
+          <div className="bg-white w-full max-w-5xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
               <div className="flex items-center gap-3">
                 <BrandLogo area="reports" size="md" />
                 <div>
-                  <h3 className="text-lg font-bold text-foreground">
+                  <h3 id="report-wise-audit-modal-title" className="text-lg font-semibold text-slate-900">
                     Report-Wise Final Audit Report
                   </h3>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     {normalizeSyMetricText(auditModalSummary.entityTitle)}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="Close modal"
                 onClick={() => setAuditModalSummary(null)}
-                className="p-2 hover:bg-accent rounded-full transition-colors"
+                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -3440,11 +3507,11 @@ export default function Reports() {
                 title="Report-Wise Final Audit Report (Changes & Activities)"
               />
             </div>
-            <div className="p-4 border-t bg-muted/10 flex flex-wrap justify-end gap-2.5">
+            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setAuditModalSummary(null)}
-                className="px-5 py-2 border rounded-xl text-xs font-bold hover:bg-accent whitespace-nowrap shrink-0"
+                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 whitespace-nowrap shrink-0 transition-colors"
               >
                 Close
               </button>
@@ -3463,7 +3530,7 @@ export default function Reports() {
                     setExportingAuditPdf(false);
                   }
                 }}
-                className="px-4 py-2 bg-sky-600 text-white rounded-xl text-xs font-bold hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
                 <span>Final Audit Report PDF</span>
@@ -3474,7 +3541,7 @@ export default function Reports() {
                     type="button"
                     disabled={exporting}
                     onClick={() => downloadIndividualReport(auditModalSummary.entityId, false)}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download PDF</span>
@@ -3483,7 +3550,7 @@ export default function Reports() {
                     type="button"
                     disabled={exporting}
                     onClick={() => downloadIndividualReport(auditModalSummary.entityId, true)}
-                    className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                   >
                     <FileCheck2 className="w-3.5 h-3.5" />
                     <span>Download Document with Final Audit Report</span>
@@ -3507,7 +3574,7 @@ export default function Reports() {
                           setExporting(false);
                         }
                       }}
-                      className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-xs font-bold hover:opacity-90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Download PDF</span>
@@ -3526,7 +3593,7 @@ export default function Reports() {
                           setExporting(false);
                         }
                       }}
-                      className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                      className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                     >
                       <FileCheck2 className="w-3.5 h-3.5" />
                       <span>Download Document with Final Audit Report</span>
@@ -3540,11 +3607,16 @@ export default function Reports() {
       )}
 
       {(exporting || auditModalLoading) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
-          <div className="bg-card p-6 rounded-2xl border shadow-2xl flex flex-col items-center gap-4">
-            <Loader2 className="w-10 h-10 text-primary animate-spin" />
-            <p className="font-bold text-lg">{auditModalLoading ? 'Loading Audit Report...' : 'Generating Report...'}</p>
-            <p className="text-sm text-muted-foreground">This may take a few moments depending on data size.</p>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Generating report"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs"
+        >
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xl flex flex-col items-center gap-3 text-center max-w-xs w-full">
+            <Loader2 className="w-9 h-9 text-primary animate-spin" />
+            <p className="font-semibold text-base text-slate-900">{auditModalLoading ? 'Loading Audit Report...' : 'Generating Report...'}</p>
+            <p className="text-xs text-slate-500">This may take a few moments depending on data size.</p>
           </div>
         </div>
       )}
