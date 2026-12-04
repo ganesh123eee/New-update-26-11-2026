@@ -25,8 +25,12 @@ import {
   EnrichedAuditLog,
   enrichAuditLogEntry,
   formatActorInline,
+  formatConciseHandoff,
   formatDetailEntries,
-  LifecycleReportSummary
+  LifecycleReportSummary,
+  sanitizeAuditChanges,
+  sanitizeAuditDetails,
+  sanitizeAuditDisplayText
 } from '../utils/auditLifecycle';
 import {
   generateAuditLogsListPdf,
@@ -211,7 +215,9 @@ export default function AuditLogs() {
       const involvedText = log.involvedParties
         .map(p => `${p.roleInActivity} ${p.name} ${p.email || ''} ${p.employeeId || ''}`)
         .join(' ');
-      const searchStr = `${log.stage} ${log.when} ${log.why} ${log.action} ${log.module} ${resolvedType} ${log.entityId || ''} ${log.entityTitle || ''} ${log.actor.name} ${log.actor.email} ${log.actor.employeeId || ''} ${log.actor.role || ''} ${involvedText} ${log.notifiedOnFinish.join(' ')} ${log.nextAfterFinish} ${JSON.stringify(log.details || {})} ${JSON.stringify(log.changes || [])}`.toLowerCase();
+      const safeDetails = sanitizeAuditDetails(log.details);
+      const safeChanges = sanitizeAuditChanges(log.changes) || [];
+      const searchStr = `${log.stage} ${log.when} ${sanitizeAuditDisplayText(log.why)} ${sanitizeAuditDisplayText(log.action)} ${log.module} ${resolvedType} ${log.entityId || ''} ${log.entityTitle || ''} ${log.actor.name} ${log.actor.email} ${log.actor.employeeId || ''} ${log.actor.role || ''} ${involvedText} ${log.notifiedOnFinish.join(' ')} ${sanitizeAuditDisplayText(log.nextAfterFinish)} ${JSON.stringify(safeDetails)} ${JSON.stringify(safeChanges)}`.toLowerCase();
       if (!searchStr.includes(searchQuery.trim().toLowerCase())) {
         return false;
       }
@@ -275,28 +281,29 @@ export default function AuditLogs() {
       'Stage',
       'Timestamp',
       'When (Timing / Context)',
-      'Initiated By',
+      'Who Initiated',
       'Performed By (Name)',
       'Performed By Employee ID',
       'Performed By Email ID',
       'Performed By Role',
       'Action',
-      'Why Action Was Performed',
+      'View Details / Purpose',
       'Module',
       'Entity Type',
       'Entity / Report ID',
       'Entity Title',
       'All Involved in Activity',
-      'Notified When Finished',
-      'After Finish Who Gets Next',
+      'To Whom Triggered / Notified',
+      'Completion & Again Trigger 2nd Party',
       'Field Changes',
-      'All Details'
+      'View Details (Metadata)'
     ];
     const csvContent = [
       headers.join(','),
       ...filteredLogs.map((log, index) => {
         const details = formatDetailEntries(log.details).map(d => `${d.label}: ${d.value}`).join(' | ').replace(/"/g, '""');
-        const changes = (log.changes || []).map(c => `${c.field}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; ').replace(/"/g, '""');
+        const safeChanges = sanitizeAuditChanges(log.changes) || [];
+        const changes = safeChanges.map(c => `${c.field}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; ').replace(/"/g, '""');
         const involved = log.involvedParties
           .map(p => `${p.roleInActivity}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
           .join(' | ')
@@ -312,15 +319,15 @@ export default function AuditLogs() {
           `"${(log.actor.employeeId || '—').replace(/"/g, '""')}"`,
           `"${(log.actor.email || '—').replace(/"/g, '""')}"`,
           `"${(log.actor.role || '').replace(/"/g, '""')}"`,
-          `"${normalizeSyMetricText(log.action).replace(/"/g, '""')}"`,
-          `"${normalizeSyMetricText(log.why || '').replace(/"/g, '""')}"`,
+          `"${normalizeSyMetricText(sanitizeAuditDisplayText(log.action)).replace(/"/g, '""')}"`,
+          `"${normalizeSyMetricText(sanitizeAuditDisplayText(log.why)).replace(/"/g, '""')}"`,
           `"${log.module}"`,
           `"${log.resolvedEntityType}"`,
           `"${log.entityId || ''}"`,
           `"${normalizeSyMetricText(log.entityTitle || '').replace(/"/g, '""')}"`,
           `"${involved}"`,
           `"${notified}"`,
-          `"${normalizeSyMetricText(log.nextAfterFinish || '').replace(/"/g, '""')}"`,
+          `"${normalizeSyMetricText(sanitizeAuditDisplayText(log.nextAfterFinish)).replace(/"/g, '""')}"`,
           `"${changes}"`,
           `"${details}"`
         ].join(',');
@@ -471,15 +478,16 @@ export default function AuditLogs() {
               <tr className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
                 <th className="px-4 py-4 font-semibold whitespace-nowrap">Step</th>
                 <th className="px-4 py-4 font-semibold whitespace-nowrap">Stage &amp; Timestamp</th>
-                <th className="px-4 py-4 font-semibold whitespace-nowrap">Performed By (Emp ID &amp; Email ID)</th>
-                <th className="px-4 py-4 font-semibold">Action &amp; Why</th>
-                <th className="px-4 py-4 font-semibold">Involved, Notified &amp; Next Handoff</th>
-                <th className="px-4 py-4 font-semibold">Changes &amp; Details</th>
+                <th className="px-4 py-4 font-semibold whitespace-nowrap">Who Initiated &amp; Performed By</th>
+                <th className="px-4 py-4 font-semibold">Action &amp; View Details</th>
+                <th className="px-4 py-4 font-semibold">To Whom Triggered &amp; Completion / 2nd Party</th>
+                <th className="px-4 py-4 font-semibold">View Details &amp; Field Changes</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {filteredLogs.map((log, index) => {
                 const detailPairs = formatDetailEntries(log.details);
+                const safeChanges = sanitizeAuditChanges(log.changes);
                 return (
                 <tr key={log.id} className="hover:bg-accent/50 transition-colors align-top">
                   <td className="px-4 py-4 text-sm font-mono tabular-nums font-semibold">
@@ -536,7 +544,7 @@ export default function AuditLogs() {
                       </span>
                       {log.why && (
                         <p className="text-[11px] text-muted-foreground leading-snug bg-muted/40 px-2 py-1 rounded border">
-                          <span className="font-bold text-foreground">Why: </span>{log.why}
+                          <span className="font-bold text-foreground">Details: </span>{sanitizeAuditDisplayText(log.why)}
                         </p>
                       )}
                       {log.entityTitle && <p className="text-xs font-semibold text-foreground">{log.entityTitle}</p>}
@@ -574,7 +582,7 @@ export default function AuditLogs() {
                         <div className="flex flex-wrap gap-1">
                           {log.involvedParties.slice(0, 4).map((p, pIdx) => (
                             <span key={pIdx} className="px-1.5 py-0.5 rounded bg-muted/60 border text-[10px]">
-                              <strong className="text-primary">{p.roleInActivity}:</strong> {p.name}
+                              <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                             </span>
                           ))}
                           {log.involvedParties.length > 4 && (
@@ -589,37 +597,15 @@ export default function AuditLogs() {
                         </div>
                       </div>
 
-                      {/* Notified When Finished */}
-                      {log.notifiedOnFinish.length > 0 && (
+                      {/* To Whom Triggered & Next Step */}
+                      {(log.notifiedOnFinish.length > 0 || log.nextAfterFinish) && (
                         <div className="p-2 rounded-lg bg-amber-50/50 border border-amber-200/70 space-y-0.5">
                           <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
                             <BellRing className="w-3 h-3" />
-                            <span>Notified on Finish ({log.notifiedOnFinish.length})</span>
+                            <span>To Whom Triggered &amp; Next Step</span>
                           </p>
-                          {log.notifiedOnFinish.slice(0, 3).map((n, nIdx) => (
-                            <p key={nIdx} className="text-[11px] text-foreground leading-snug">• {n}</p>
-                          ))}
-                          {log.notifiedOnFinish.length > 3 && (
-                            <button
-                              type="button"
-                              onClick={() => openActivityInspector(log)}
-                              className="text-[10px] font-bold text-amber-800 hover:underline"
-                            >
-                              View all {log.notifiedOnFinish.length} notified recipients
-                            </button>
-                          )}
-                        </div>
-                      )}
-
-                      {/* After Finish -> Who Gets Next */}
-                      {log.nextAfterFinish && (
-                        <div className="p-2 rounded-lg bg-emerald-50/50 border border-emerald-200/70 space-y-0.5">
-                          <p className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1">
-                            <ArrowRightCircle className="w-3 h-3" />
-                            <span>Who Gets Next</span>
-                          </p>
-                          <p className="text-[11px] font-semibold text-foreground leading-snug">
-                            {log.nextAfterFinish}
+                          <p className="text-[11px] font-medium text-foreground leading-snug">
+                            {normalizeSyMetricText(formatConciseHandoff(log.notifiedOnFinish, log.nextAfterFinish))}
                           </p>
                         </div>
                       )}
@@ -627,11 +613,11 @@ export default function AuditLogs() {
                   </td>
                   <td className="px-4 py-4 text-xs text-muted-foreground">
                     <div className="min-w-[220px] max-w-md space-y-1.5">
-                      {Array.isArray(log.changes) && log.changes.length > 0 && (
+                      {Array.isArray(safeChanges) && safeChanges.length > 0 && (
                         <div className="space-y-0.5 bg-muted/40 p-2 rounded border text-[11px]">
-                          {log.changes.map((c: any, idx: number) => (
+                          {safeChanges.map((c: any, idx: number) => (
                             <div key={idx} className="flex flex-wrap gap-1.5">
-                              <span className="font-bold text-foreground">{c.field}:</span>
+                              <span className="font-bold text-foreground">{sanitizeAuditDisplayText(c.field)}:</span>
                               <span className="text-rose-600 line-through">{String(c.from ?? '-')}</span>
                               <span>-&gt;</span>
                               <span className="text-emerald-700 font-semibold">{String(c.to ?? '-')}</span>
@@ -649,7 +635,7 @@ export default function AuditLogs() {
                           ))}
                         </div>
                       ) : (
-                        !log.changes?.length && <span>—</span>
+                        !safeChanges?.length && <span>—</span>
                       )}
                     </div>
                   </td>

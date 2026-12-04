@@ -1,6 +1,13 @@
 import { jsPDF } from 'jspdf';
 import { formatAuditTimestamp, formatIsoDateOnly, normalizeSyMetricText } from '../lib/utils';
-import { EnrichedAuditLog, LifecycleReportSummary } from './auditLifecycle';
+import {
+  EnrichedAuditLog,
+  formatActorInline,
+  formatConciseHandoff,
+  LifecycleReportSummary,
+  sanitizeAuditChanges,
+  sanitizeAuditDisplayText
+} from './auditLifecycle';
 import { BrandingInfo, drawPdfBrandingHeader, sanitizeReportBrandName } from './pdfBranding';
 
 export interface AuditReportPdfRow {
@@ -164,10 +171,13 @@ async function renderFinalAuditReportIntoDoc(
 
   // Chronological visual timeline rows (Adobe Sign–style clean log feed)
   for (const row of data.rows) {
-    const stepHeadline = `Step ${String(row.step).padStart(2, '0')} [${row.stage}] — ${normalizeSyMetricText(row.action)}`;
+    const cleanAction = sanitizeAuditDisplayText(row.action);
+    const cleanWhy = row.why ? sanitizeAuditDisplayText(row.why) : '';
+    const cleanChanges = row.changes ? sanitizeAuditDisplayText(row.changes) : '';
+    const stepHeadline = `Step ${String(row.step).padStart(2, '0')} [${row.stage}] — ${normalizeSyMetricText(cleanAction)}`;
     const performerSub = `Performed By: ${normalizeSyMetricText(row.performedByName)} | Employee ID: ${row.performedByEmployeeId} | Email ID: ${row.performedByEmail}`;
-    const timeSub = `${row.timestamp}${row.why ? ` — ${normalizeSyMetricText(row.why)}` : ''}`;
-    const changeSub = row.changes ? `Changes: ${normalizeSyMetricText(row.changes)}` : '';
+    const timeSub = `${row.timestamp}${cleanWhy ? ` — ${normalizeSyMetricText(cleanWhy)}` : ''}`;
+    const changeSub = cleanChanges ? `Details: ${normalizeSyMetricText(cleanChanges)}` : '';
 
     const headlineLines = doc.splitTextToSize(stepHeadline, contentWidth - 9);
     const performerLines = doc.splitTextToSize(performerSub, contentWidth - 9);
@@ -252,26 +262,35 @@ function buildAuditReportDataFromSummary(summary: LifecycleReportSummary): Audit
   if (summary.initiatedBy.employeeId) initiatorParts.push(`[${summary.initiatedBy.employeeId}]`);
   if (summary.initiatedBy.email) initiatorParts.push(`(${summary.initiatedBy.email})`);
 
-  const rows: AuditReportPdfRow[] = summary.events.map((ev, idx) => ({
-    step: idx + 1,
-    stage: ev.stage,
-    timestamp: ev.timestamp ? formatAuditTimestamp(ev.timestamp) : 'N/A',
-    action: ev.action,
-    why: ev.why,
-    changes:
-      Array.isArray(ev.changes) && ev.changes.length > 0
-        ? ev.changes.map((c) => `${c.field}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`).join(' | ')
-        : undefined,
-    performedByName: ev.actor.name || 'System',
-    performedByEmployeeId: ev.actor.employeeId || '—',
-    performedByEmail: ev.actor.email || '—'
-  }));
+  const rows: AuditReportPdfRow[] = summary.events.map((ev, idx) => {
+    const safeChanges = sanitizeAuditChanges(ev.changes);
+    const changeStr =
+      safeChanges && safeChanges.length > 0
+        ? safeChanges
+            .map((c) => `${sanitizeAuditDisplayText(c.field)}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`)
+            .join(' | ')
+        : '';
+    const conciseHandoff = formatConciseHandoff(ev.notifiedOnFinish, ev.nextAfterFinish);
+    const combinedDetails = [changeStr, conciseHandoff].filter(Boolean).join(' | ') || undefined;
+
+    return {
+      step: idx + 1,
+      stage: ev.stage,
+      timestamp: ev.timestamp ? formatAuditTimestamp(ev.timestamp) : 'N/A',
+      action: sanitizeAuditDisplayText(ev.action),
+      why: sanitizeAuditDisplayText(ev.why),
+      changes: combinedDetails,
+      performedByName: ev.actor.name || 'System',
+      performedByEmployeeId: ev.actor.employeeId || '—',
+      performedByEmail: ev.actor.email || '—'
+    };
+  });
 
   return {
-    title: summary.entityTitle || 'Audit Report',
+    title: sanitizeAuditDisplayText(summary.entityTitle || 'Audit Report'),
     createdDate: formatIsoDateOnly(summary.initiatedBy.timestamp || summary.events[0]?.timestamp),
     initiatedByDisplay: initiatorParts.join(' '),
-    status: summary.currentStatus,
+    status: sanitizeAuditDisplayText(summary.currentStatus),
     generatedDate: formatIsoDateOnly(new Date()),
     rows
   };
@@ -292,26 +311,42 @@ function buildAuditReportDataFromLogs(
   if (initiator?.employeeId) initiatorParts.push(`[${initiator.employeeId}]`);
   if (initiator?.email) initiatorParts.push(`(${initiator.email})`);
 
-  const rows: AuditReportPdfRow[] = chronological.map((log, idx) => ({
-    step: idx + 1,
-    stage: log.stage,
-    timestamp: log.timestamp ? formatAuditTimestamp(log.timestamp) : 'N/A',
-    action: log.entityTitle ? `${log.action} — ${log.entityTitle}` : log.action,
-    why: log.why,
-    changes:
-      Array.isArray(log.changes) && log.changes.length > 0
-        ? log.changes.map((c) => `${c.field}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`).join(' | ')
-        : undefined,
-    performedByName: log.actor.name || 'System',
-    performedByEmployeeId: log.actor.employeeId || '—',
-    performedByEmail: log.actor.email || '—'
-  }));
+  const rows: AuditReportPdfRow[] = chronological.map((log, idx) => {
+    const safeChanges = sanitizeAuditChanges(log.changes);
+    const changeStr =
+      safeChanges && safeChanges.length > 0
+        ? safeChanges
+            .map((c) => `${sanitizeAuditDisplayText(c.field)}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`)
+            .join(' | ')
+        : '';
+    const conciseHandoff = formatConciseHandoff(log.notifiedOnFinish, log.nextAfterFinish);
+    const extraParts: string[] = [];
+    if (log.initiatedBy?.name && log.initiatedBy.name !== initiator?.name) {
+      extraParts.push(`Initiated By: ${formatActorInline(log.initiatedBy)}`);
+    }
+    if (conciseHandoff) {
+      extraParts.push(conciseHandoff);
+    }
+    const combinedDetails = [changeStr, ...extraParts].filter(Boolean).join(' | ') || undefined;
+
+    return {
+      step: idx + 1,
+      stage: log.stage,
+      timestamp: log.timestamp ? formatAuditTimestamp(log.timestamp) : 'N/A',
+      action: sanitizeAuditDisplayText(log.entityTitle ? `${log.action} — ${log.entityTitle}` : log.action),
+      why: sanitizeAuditDisplayText(log.why),
+      changes: combinedDetails,
+      performedByName: log.actor.name || 'System',
+      performedByEmployeeId: log.actor.employeeId || '—',
+      performedByEmail: log.actor.email || '—'
+    };
+  });
 
   return {
     title: reportTitle,
     createdDate: first?.timestamp ? formatIsoDateOnly(first.timestamp) : formatIsoDateOnly(new Date()),
     initiatedByDisplay: initiatorParts.join(' '),
-    status: status || `${rows.length} Verified Audit Event${rows.length === 1 ? '' : 's'}`,
+    status: sanitizeAuditDisplayText(status || `${rows.length} Verified Audit Event${rows.length === 1 ? '' : 's'}`),
     generatedDate: formatIsoDateOnly(new Date()),
     rows
   };
@@ -382,29 +417,30 @@ export async function generateSingleActivityAuditReportPdf(
   if (initiator.employeeId) initiatorParts.push(`[${initiator.employeeId}]`);
   if (initiator.email) initiatorParts.push(`(${initiator.email})`);
 
+  const safeChanges = sanitizeAuditChanges(log.changes);
   const changesText =
-    Array.isArray(log.changes) && log.changes.length > 0
-      ? log.changes.map((c) => `${c.field}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`).join(' | ')
+    safeChanges && safeChanges.length > 0
+      ? safeChanges
+          .map((c) => `${sanitizeAuditDisplayText(c.field)}: ${String(c.from ?? '—')} -> ${String(c.to ?? '—')}`)
+          .join(' | ')
       : undefined;
 
   const extraContextParts: string[] = [];
   if (log.involvedParties?.length) {
     extraContextParts.push(
       `Involved: ${log.involvedParties
-        .map((p) => `${p.roleInActivity}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
+        .map((p) => `${sanitizeAuditDisplayText(p.roleInActivity)}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
         .join(', ')}`
     );
   }
-  if (log.notifiedOnFinish?.length) {
-    extraContextParts.push(`Notified: ${log.notifiedOnFinish.join(', ')}`);
-  }
-  if (log.nextAfterFinish) {
-    extraContextParts.push(`Next: ${log.nextAfterFinish}`);
+  const conciseHandoff = formatConciseHandoff(log.notifiedOnFinish, log.nextAfterFinish);
+  if (conciseHandoff) {
+    extraContextParts.push(conciseHandoff);
   }
 
-  const combinedAction = log.entityTitle
-    ? `${log.action} — ${log.entityTitle}`
-    : log.action;
+  const combinedAction = sanitizeAuditDisplayText(
+    log.entityTitle ? `${log.action} — ${log.entityTitle}` : log.action
+  );
   const combinedChanges = [changesText, ...extraContextParts].filter(Boolean).join(' | ') || undefined;
 
   const safeId = (log.entityId || log.id || 'activity').replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -425,7 +461,7 @@ export async function generateSingleActivityAuditReportPdf(
           stage: log.stage,
           timestamp: log.timestamp ? formatAuditTimestamp(log.timestamp) : 'N/A',
           action: combinedAction,
-          why: log.why,
+          why: sanitizeAuditDisplayText(log.why),
           changes: combinedChanges,
           performedByName: log.actor.name || 'System',
           performedByEmployeeId: log.actor.employeeId || '—',

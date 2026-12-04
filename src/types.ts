@@ -100,6 +100,10 @@ export interface Assignment {
   notificationEnabled: boolean;
   selectedQuestionIds?: string[];
   status: 'active' | 'expired';
+  isReassessment?: boolean;
+  parentAssignmentId?: string;
+  retestForSubmissionId?: string;
+  reassessmentAttempt?: number;
   createdAt: string;
 }
 

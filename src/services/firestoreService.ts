@@ -124,6 +124,55 @@ export function inferAuditEntityType(logOrParams: {
   return 'system';
 }
 
+const AUDIT_STRIPPED_KEYS = new Set([
+  'score',
+  'finalscore',
+  'result',
+  'passmark',
+  'totalmarks',
+  'questionscores',
+  'tabswitchcount',
+  'tabswitchviolations'
+]);
+
+export function stripUndefinedDeep<T>(value: T): T {
+  if (value === undefined) return undefined as T;
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof Date) return value;
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => stripUndefinedDeep(item))
+      .filter((item) => item !== undefined) as unknown as T;
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+  const cleaned: Record<string, any> = {};
+  for (const [k, v] of Object.entries(value as Record<string, any>)) {
+    if (v === undefined) continue;
+    const nested = stripUndefinedDeep(v);
+    if (nested !== undefined) {
+      cleaned[k] = nested;
+    }
+  }
+  return cleaned as T;
+}
+
+function sanitizeAuditDetails(details: any): any {
+  if (!details || typeof details !== 'object') return details;
+  if (Array.isArray(details)) {
+    return details.map((item) => sanitizeAuditDetails(item)).filter((item) => item !== undefined);
+  }
+  const cleaned: Record<string, any> = {};
+  for (const [k, v] of Object.entries(details)) {
+    if (v === undefined) continue;
+    if (AUDIT_STRIPPED_KEYS.has(k.toLowerCase())) continue;
+    cleaned[k] = typeof v === 'object' && v !== null ? sanitizeAuditDetails(v) : v;
+  }
+  return stripUndefinedDeep(cleaned);
+}
+
 export function inferAuditReason(action: string, module: string, details: any = {}): string {
   if (details?.why && typeof details.why === 'string' && details.why.trim()) {
     return details.why.trim();
@@ -156,11 +205,14 @@ export function inferAuditReason(action: string, module: string, details: any = 
   if (act.includes('deleted training register')) {
     return 'To remove an obsolete or erroneous training register record.';
   }
+  if (act.includes('re-assessment') || act.includes('reassessment')) {
+    return 'To automatically trigger a one-time follow-up re-assessment assignment and notify the trainee.';
+  }
   if (act.includes('evaluation') || mod.includes('evaluation') || mod.includes('review')) {
-    return 'To grade submitted answers, determine pass/fail competency result, and notify stakeholders.';
+    return 'To complete the Assessor evaluation and record completion notifications for stakeholders.';
   }
   if (act.includes('submitted assessment') || act.includes('submit')) {
-    return 'To submit completed assessment responses for grading and quality review.';
+    return 'To submit completed assessment responses to the assigned Assessor for review.';
   }
   if (act.includes('started assessment') || act.includes('start')) {
     return 'To begin the assigned competency assessment attempt.';
@@ -200,6 +252,7 @@ export function inferAuditStage(action: string, module: string, details: any = {
   const mod = String(module || '').toLowerCase();
 
   if (act.includes('login') || act.includes('logout')) return 'Session Authentication';
+  if (act.includes('re-assessment') || act.includes('reassessment')) return 'Again Trigger 2nd Party (Auto Re-Assessment)';
   if (act.includes('created') || act.includes('assigned')) return 'Initiation / Setup';
   if (act.includes('opened')) return 'Pre-Signature Access Verification';
   if (act.includes('document reviewed')) return 'Mandatory Document Review';
@@ -207,7 +260,7 @@ export function inferAuditStage(action: string, module: string, details: any = {
   if (act.includes('trainer signed')) return 'Final Trainer Sign-off & Closure';
   if (act.includes('started')) return 'Assessment Attempt Started';
   if (act.includes('submitted')) return 'Candidate Submission';
-  if (act.includes('evaluation') || act.includes('completed')) return 'Assessor Evaluation & Result Closure';
+  if (act.includes('evaluation') || act.includes('completed')) return 'Assessor Evaluation & Closure';
   if (act.includes('updated') || act.includes('edited')) return 'Record Modification';
   if (act.includes('deleted')) return 'Record Removal';
   if (mod.includes('report')) return 'Reporting & Audit Export';
@@ -257,13 +310,18 @@ export const firestoreService = {
 
   async createDocument<T>(path: string, data: any, id?: string): Promise<string> {
     try {
+      const cleanData = stripUndefinedDeep({
+        ...data,
+        createdAt: data?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      });
       if (id) {
         const docRef = this.resolveDocRef(path, id);
-        await setDoc(docRef, { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+        await setDoc(docRef, cleanData);
         return id;
       } else {
         const colRef = this.resolveColRef(path);
-        const docRef = await addDoc(colRef, { ...data, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+        const docRef = await addDoc(colRef, cleanData);
         return docRef.id;
       }
     } catch (error) {
@@ -279,7 +337,11 @@ export const firestoreService = {
     }
     try {
       const docRef = this.resolveDocRef(path, id);
-      await updateDoc(docRef, { ...data, updatedAt: new Date().toISOString() });
+      const cleanData = stripUndefinedDeep({
+        ...data,
+        updatedAt: new Date().toISOString()
+      });
+      await updateDoc(docRef, cleanData);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, `${path}/${id}`);
     }
@@ -371,10 +433,17 @@ export const firestoreService = {
         details?.name ||
         details?.reportType;
 
-      const finalWhy = (meta?.why && meta.why.trim()) || inferAuditReason(action, module, details);
-      const finalWhen = (meta?.when && meta.when.trim()) || inferAuditStage(action, module, details);
+      const sanitizedDetails = sanitizeAuditDetails(details || {});
+      const filteredChanges = Array.isArray(meta?.changes)
+        ? meta!.changes
+            .filter((c) => !AUDIT_STRIPPED_KEYS.has(String(c.field || '').toLowerCase()))
+            .map((c) => stripUndefinedDeep(c))
+        : undefined;
 
-      const payload: Record<string, any> = {
+      const finalWhy = (meta?.why && meta.why.trim()) || inferAuditReason(action, module, sanitizedDetails);
+      const finalWhen = (meta?.when && meta.when.trim()) || inferAuditStage(action, module, sanitizedDetails);
+
+      const payload: Record<string, any> = stripUndefinedDeep({
         userId: finalUserId,
         userEmail: finalUserEmail,
         action,
@@ -382,13 +451,13 @@ export const firestoreService = {
         timestamp: nowIso,
         when: finalWhen,
         why: finalWhy,
-        details
-      };
+        details: sanitizedDetails
+      });
 
       if (inferredEntityType) payload.entityType = inferredEntityType;
       if (inferredEntityId) payload.entityId = String(inferredEntityId);
       if (inferredEntityTitle) payload.entityTitle = String(inferredEntityTitle);
-      if (meta?.changes && meta.changes.length > 0) payload.changes = meta.changes;
+      if (filteredChanges && filteredChanges.length > 0) payload.changes = filteredChanges;
       
       const colRef = this.resolveColRef('auditLogs');
       await addDoc(colRef, payload);

@@ -219,14 +219,19 @@ export default function TrainingRegisterList() {
     if (!currentUser) return false;
     const uEmail = currentUser.email?.toLowerCase().trim();
     const uName = currentUser.displayName?.toLowerCase().trim();
+    const uEmpId = currentUser.employeeId?.toLowerCase().trim();
     const isTrainer =
-      (r.trainerId && r.trainerId === currentUser.uid) ||
+      (r.trainerId && (r.trainerId === currentUser.uid || (currentUser.id && r.trainerId === currentUser.id))) ||
       (r.trainerEmail && uEmail && r.trainerEmail.toLowerCase().trim() === uEmail) ||
       (r.trainerName && uName && r.trainerName.toLowerCase().trim() === uName);
     const isAttendee = (r.attendees || []).some(
       (a) =>
-        (a.userId && a.userId === currentUser.uid) ||
-        (a.employeeId && (a.employeeId === currentUser.uid || (currentUser.employeeId && a.employeeId === currentUser.employeeId))) ||
+        (a.userId && (a.userId === currentUser.uid || (currentUser.id && a.userId === currentUser.id))) ||
+        (a.employeeId && (
+          a.employeeId === currentUser.uid ||
+          (currentUser.id && a.employeeId === currentUser.id) ||
+          (uEmpId && a.employeeId.toLowerCase().trim() === uEmpId)
+        )) ||
         (a.email && uEmail && a.email.toLowerCase().trim() === uEmail)
     );
     return isTrainer || isAttendee;
@@ -422,14 +427,19 @@ export default function TrainingRegisterList() {
                           {(() => {
                             const uEmail = currentUser?.email?.toLowerCase().trim() || '';
                             const uName = currentUser?.displayName?.toLowerCase().trim() || '';
+                            const uEmpId = currentUser?.employeeId?.toLowerCase().trim() || '';
                             const curAtt = (reg.attendees || [])[reg.currentSignerIndex];
                             const isMyAttendeeTurn =
                               reg.workflowStatus === 'in_progress' &&
                               curAtt?.status === 'pending' &&
                               Boolean(
                                 currentUser && (
-                                  (curAtt.userId && curAtt.userId === currentUser.uid) ||
-                                  (curAtt.employeeId && (curAtt.employeeId === currentUser.uid || (currentUser.employeeId && curAtt.employeeId === currentUser.employeeId))) ||
+                                  (curAtt.userId && (curAtt.userId === currentUser.uid || (currentUser.id && curAtt.userId === currentUser.id))) ||
+                                  (curAtt.employeeId && (
+                                    curAtt.employeeId === currentUser.uid ||
+                                    (currentUser.id && curAtt.employeeId === currentUser.id) ||
+                                    (uEmpId && curAtt.employeeId.toLowerCase().trim() === uEmpId)
+                                  )) ||
                                   (curAtt.email && uEmail && curAtt.email.toLowerCase().trim() === uEmail)
                                 )
                               );
@@ -437,7 +447,7 @@ export default function TrainingRegisterList() {
                               reg.workflowStatus === 'awaiting_trainer' &&
                               Boolean(
                                 currentUser && (
-                                  (reg.trainerId && reg.trainerId === currentUser.uid) ||
+                                  (reg.trainerId && (reg.trainerId === currentUser.uid || (currentUser.id && reg.trainerId === currentUser.id))) ||
                                   (reg.trainerEmail && uEmail && reg.trainerEmail.toLowerCase().trim() === uEmail) ||
                                   (reg.trainerName && uName && reg.trainerName.toLowerCase().trim() === uName)
                                 )

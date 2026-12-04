@@ -28,10 +28,13 @@ import {
 import {
   EnrichedAuditLog,
   formatActorInline,
+  formatConciseHandoff,
   formatDetailEntries,
   LifecycleReportSummary,
   LifecycleStage,
-  LifecycleTimelineEvent
+  LifecycleTimelineEvent,
+  sanitizeAuditChanges,
+  sanitizeAuditDisplayText
 } from '../utils/auditLifecycle';
 import { generateFinalAuditReportPdf, generateSingleActivityAuditReportPdf } from '../utils/finalAuditReportPdf';
 import { sanitizeReportBrandName } from '../utils/pdfBranding';
@@ -101,43 +104,46 @@ export function exportLifecycleCsv(summary: LifecycleReportSummary, filenamePref
     'Timestamp',
     'When (Timing / Context)',
     'Action',
-    'Why Action Was Performed',
-    'Initiated By',
+    'View Details / Purpose',
+    'Who Initiated',
     'Performed By (Name)',
     'Performed By Employee ID',
     'Performed By Email ID',
     'Performed By Role',
     'All Involved in Activity',
-    'Notified When Finished',
-    'Who Gets Next After Finish',
+    'To Whom Triggered / Notified',
+    'Completion / Again Trigger 2nd Party',
     'Summary',
     'Field Changes',
-    'All Details'
+    'View Details (Metadata)'
   ];
 
-  const rows = summary.events.map((ev, idx) => [
-    String(idx + 1).padStart(2, '0'),
-    ev.stage,
-    ev.timestamp ? formatAuditTimestamp(ev.timestamp) : '-',
-    ev.when || '-',
-    normalizeSyMetricText(ev.action),
-    normalizeSyMetricText(ev.why || '-'),
-    normalizeSyMetricText(ev.initiatedBy ? formatActorInline(ev.initiatedBy) : formatActorInline(summary.initiatedBy)),
-    normalizeSyMetricText(ev.actor.name),
-    ev.actor.employeeId || '—',
-    ev.actor.email || '—',
-    ev.actor.role || '-',
-    ev.involvedParties
-      .map((p) => `${p.roleInActivity}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
-      .join(' | '),
-    ev.notifiedOnFinish.join(' | ') || '-',
-    ev.nextAfterFinish || '-',
-    normalizeSyMetricText(ev.summary),
-    (ev.changes || []).map((c) => `${c.field}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; '),
-    formatDetailEntries(ev.details)
-      .map((d) => `${d.label}: ${d.value}`)
-      .join(' | ')
-  ]);
+  const rows = summary.events.map((ev, idx) => {
+    const safeChanges = sanitizeAuditChanges(ev.changes) || [];
+    return [
+      String(idx + 1).padStart(2, '0'),
+      ev.stage,
+      ev.timestamp ? formatAuditTimestamp(ev.timestamp) : '-',
+      ev.when || '-',
+      normalizeSyMetricText(sanitizeAuditDisplayText(ev.action)),
+      normalizeSyMetricText(sanitizeAuditDisplayText(ev.why || '-')),
+      normalizeSyMetricText(ev.initiatedBy ? formatActorInline(ev.initiatedBy) : formatActorInline(summary.initiatedBy)),
+      normalizeSyMetricText(ev.actor.name),
+      ev.actor.employeeId || '—',
+      ev.actor.email || '—',
+      ev.actor.role || '-',
+      ev.involvedParties
+        .map((p) => `${sanitizeAuditDisplayText(p.roleInActivity)}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
+        .join(' | '),
+      ev.notifiedOnFinish.map((n) => sanitizeAuditDisplayText(n)).join(' | ') || '-',
+      sanitizeAuditDisplayText(ev.nextAfterFinish || '-'),
+      normalizeSyMetricText(sanitizeAuditDisplayText(ev.summary)),
+      safeChanges.map((c) => `${sanitizeAuditDisplayText(c.field)}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; '),
+      formatDetailEntries(ev.details)
+        .map((d) => `${d.label}: ${d.value}`)
+        .join(' | ')
+    ];
+  });
 
   const csv = [headers, ...rows]
     .map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
@@ -157,6 +163,7 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
   const { branding } = useAuth();
   const [exportingSinglePdf, setExportingSinglePdf] = useState(false);
   const detailPairs = formatDetailEntries(log.details);
+  const safeChanges = sanitizeAuditChanges(log.changes);
 
   const handleDownloadActivityPdf = async () => {
     setExportingSinglePdf(true);
@@ -223,12 +230,12 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
           <p className="font-semibold text-foreground">{log.action}</p>
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">Why</p>
-          <p className="font-medium text-foreground">{log.why || 'Audit compliance record'}</p>
+          <p className="text-[10px] font-bold uppercase text-muted-foreground">View Details / Purpose</p>
+          <p className="font-medium text-foreground">{sanitizeAuditDisplayText(log.why) || 'Audit compliance record'}</p>
         </div>
       </div>
 
-      {/* Initiated By & Performed By */}
+      {/* Who Initiated & Performed By */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="p-3 rounded-xl border bg-muted/20 space-y-1">
           <p className="text-[10px] font-bold uppercase text-muted-foreground">Performed By (This Activity)</p>
@@ -247,7 +254,7 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
         </div>
 
         <div className="p-3 rounded-xl border bg-blue-50/40 space-y-1">
-          <p className="text-[10px] font-bold uppercase text-blue-700">Workflow Initiated By</p>
+          <p className="text-[10px] font-bold uppercase text-blue-700">Who Initiated</p>
           {log.initiatedBy ? (
             <>
               <p className="text-sm font-bold text-foreground">{log.initiatedBy.name}</p>
@@ -291,12 +298,12 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
         </div>
       </div>
 
-      {/* Notified When Finished & Who Gets Next */}
+      {/* To Whom Triggered & Completion / Again Trigger 2nd Party */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div className="p-3 rounded-xl border bg-amber-50/40 space-y-1.5">
           <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1.5">
             <BellRing className="w-3.5 h-3.5" />
-            <span>Notified When Finished</span>
+            <span>To Whom It Triggered / Notified</span>
           </p>
           {log.notifiedOnFinish.length > 0 ? (
             <ul className="space-y-1 text-xs text-foreground">
@@ -315,19 +322,19 @@ export const SingleActivityDetailCard: React.FC<{ log: EnrichedAuditLog }> = ({ 
         <div className="p-3 rounded-xl border bg-emerald-50/40 space-y-1.5">
           <p className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1.5">
             <ArrowRightCircle className="w-3.5 h-3.5" />
-            <span>After Finish &rarr; Who Gets Next</span>
+            <span>Completion &amp; Again Trigger 2nd Party</span>
           </p>
           <p className="text-xs font-semibold text-foreground">
-            {log.nextAfterFinish || 'No further workflow handoff required.'}
+            {sanitizeAuditDisplayText(log.nextAfterFinish) || 'No further workflow handoff required.'}
           </p>
         </div>
       </div>
 
       {/* Field Changes */}
-      {Array.isArray(log.changes) && log.changes.length > 0 && (
+      {Array.isArray(safeChanges) && safeChanges.length > 0 && (
         <div className="bg-muted/40 p-3 rounded-xl border space-y-1 text-xs">
-          <p className="text-[10px] font-bold uppercase text-muted-foreground">Field Changes</p>
-          {log.changes.map((c, idx) => (
+          <p className="text-[10px] font-bold uppercase text-muted-foreground">View Details (Field Changes)</p>
+          {safeChanges.map((c, idx) => (
             <div key={idx} className="flex flex-wrap gap-1.5 font-mono">
               <span className="font-bold text-foreground">{c.field}:</span>
               <span className="text-rose-600 line-through">{String(c.from ?? '—')}</span>
@@ -429,7 +436,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                       : 'bg-amber-50 text-amber-800 border-amber-200'
                   )}
                 >
-                  {summary.currentStatus}
+                  {sanitizeAuditDisplayText(summary.currentStatus)}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -507,7 +514,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                   <dd className="text-slate-900">{initiatorLine}</dd>
 
                   <dt className="text-slate-700 font-medium">Status:</dt>
-                  <dd className="text-slate-900 font-medium">{summary.currentStatus}</dd>
+                  <dd className="text-slate-900 font-medium">{sanitizeAuditDisplayText(summary.currentStatus)}</dd>
                 </dl>
               </div>
 
@@ -523,8 +530,11 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                   </p>
                 ) : (
                   <div className="space-y-4">
-                    {summary.events.map((ev, idx) => (
-                      <div key={ev.id || idx} className="flex items-start gap-3">
+                    {summary.events.map((ev, idx) => {
+                      const safeEvChanges = sanitizeAuditChanges(ev.changes);
+                      const conciseHandoff = formatConciseHandoff(ev.notifiedOnFinish, ev.nextAfterFinish);
+                      return (
+                      <div key={`${ev.id || 'ev'}-${idx}`} className="flex items-start gap-3">
                         <HistoryActionIcon stage={ev.stage} action={ev.action} />
                         <div className="space-y-0.5 text-xs">
                           <p className="text-slate-900 leading-snug">
@@ -532,7 +542,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                               Step {String(idx + 1).padStart(2, '0')}
                             </span>
                             <span className="font-semibold text-slate-800 mr-1.5">[{ev.stage}]</span>
-                            <span className="font-medium text-slate-900">{normalizeSyMetricText(ev.action)}</span>
+                            <span className="font-medium text-slate-900">{normalizeSyMetricText(sanitizeAuditDisplayText(ev.action))}</span>
                             <span className="text-slate-700">
                               {' '}— Performed by{' '}
                               <span className="font-semibold text-slate-900">{normalizeSyMetricText(ev.actor.name)}</span>
@@ -546,13 +556,18 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                           </p>
                           <p className="text-[11px] font-mono tabular-nums text-slate-600">
                             {ev.timestamp ? formatAuditTimestamp(ev.timestamp) : 'Timestamp unavailable'}
-                            {ev.why ? ` — ${normalizeSyMetricText(ev.why)}` : ''}
+                            {ev.why ? ` — ${normalizeSyMetricText(sanitizeAuditDisplayText(ev.why))}` : ''}
                           </p>
-                          {Array.isArray(ev.changes) && ev.changes.length > 0 && (
+                          {conciseHandoff && (
+                            <p className="text-[11px] text-slate-700">
+                              {normalizeSyMetricText(conciseHandoff)}
+                            </p>
+                          )}
+                          {Array.isArray(safeEvChanges) && safeEvChanges.length > 0 && (
                             <div className="pt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-mono text-slate-700">
-                              {ev.changes.map((c, cIdx) => (
+                              {safeEvChanges.map((c, cIdx) => (
                                 <span key={cIdx}>
-                                  <span className="font-semibold text-slate-800">{c.field}:</span>{' '}
+                                  <span className="font-semibold text-slate-800">{sanitizeAuditDisplayText(c.field)}:</span>{' '}
                                   <span className="text-rose-700 line-through">{String(c.from ?? '—')}</span>{' '}
                                   &rarr;{' '}
                                   <span className="text-emerald-700 font-semibold">{String(c.to ?? '—')}</span>
@@ -562,7 +577,8 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                           )}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -571,10 +587,10 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
         <React.Fragment>
           <div className="bg-card border rounded-2xl shadow-sm p-5 space-y-4">
 
-        {/* Key Ownership Cards: Initiated By -> Assigned Owner / Candidate -> Closed By */}
+        {/* Key Ownership Cards: Who Initiated -> To Whom Triggered -> Completion Details */}
         <div className={cn('grid gap-3', compact ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 md:grid-cols-3')}>
           <div className="p-3.5 rounded-xl border bg-blue-50/40 space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Initiated By</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">Who Initiated</p>
             <p className="text-sm font-bold text-foreground">{summary.initiatedBy.name}</p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {summary.initiatedBy.employeeId && (
@@ -598,7 +614,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
 
           <div className="p-3.5 rounded-xl border bg-muted/20 space-y-1">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-              {summary.participant ? 'Candidate & Assigned Assessor' : 'Designated Owner / Trainer'}
+              {summary.participant ? 'To Whom Triggered & Assessor' : 'To Whom Triggered / Trainer'}
             </p>
             {summary.participant && (
               <div className="pb-1 border-b border-dashed">
@@ -644,7 +660,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                 summary.closedBy ? 'text-emerald-700' : 'text-amber-800'
               )}
             >
-              Closing / Completion
+              Completion Details
             </p>
             {summary.closedBy ? (
               <>
@@ -665,13 +681,13 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                   <p className="text-[11px] font-mono text-muted-foreground truncate">{summary.closedBy.email}</p>
                 )}
                 <p className="text-[11px] text-muted-foreground pt-0.5">
-                  Closed: {summary.closedBy.timestamp ? formatDateTime(summary.closedBy.timestamp) : 'Completed'}
+                  Completed: {summary.closedBy.timestamp ? formatDateTime(summary.closedBy.timestamp) : 'Completed'}
                 </p>
               </>
             ) : (
               <>
-                <p className="text-sm font-bold text-amber-900">Pending Final Closure</p>
-                <p className="text-xs text-amber-800/80">{summary.currentStatus}</p>
+                <p className="text-sm font-bold text-amber-900">Pending Completion</p>
+                <p className="text-xs text-amber-800/80">{sanitizeAuditDisplayText(summary.currentStatus)}</p>
               </>
             )}
           </div>
@@ -699,19 +715,19 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
           <div className="p-3.5 rounded-xl border bg-background space-y-2">
             <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <BellRing className="w-3.5 h-3.5 text-amber-600" />
-              <span>Notified Recipients &amp; Next Handoff</span>
+              <span>To Whom Triggered &amp; Again Trigger 2nd Party</span>
             </p>
             {summary.notificationsSummary.length > 0 && (
               <div className="space-y-0.5 text-[11px]">
-                <p className="font-bold text-amber-800">Notified Upon Completion / Latest Step:</p>
+                <p className="font-bold text-amber-800">Triggered / Notified Recipients:</p>
                 {summary.notificationsSummary.map((n, idx) => (
                   <p key={idx} className="text-foreground">• {n}</p>
                 ))}
               </div>
             )}
             <div className="pt-1 border-t border-dashed text-[11px]">
-              <span className="font-bold text-emerald-700">Who Gets Next: </span>
-              <span className="font-semibold text-foreground">{summary.nextStepSummary}</span>
+              <span className="font-bold text-emerald-700">Completion &amp; 2nd Party Follow-Up: </span>
+              <span className="font-semibold text-foreground">{sanitizeAuditDisplayText(summary.nextStepSummary)}</span>
             </div>
           </div>
         </div>
@@ -745,8 +761,9 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
           <div className="relative pl-6 space-y-4 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-0.5 before:bg-border">
             {summary.events.map((ev: LifecycleTimelineEvent, idx: number) => {
               const detailPairs = formatDetailEntries(ev.details);
+              const safeEvChanges = sanitizeAuditChanges(ev.changes);
               return (
-                <div key={ev.id || idx} className="relative">
+                <div key={`${ev.id || 'ev'}-${idx}`} className="relative">
                   {/* Timeline node */}
                   <div
                     className={cn(
@@ -772,7 +789,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                         >
                           {ev.stage}
                         </span>
-                        <span className="text-sm font-bold text-foreground">{ev.action}</span>
+                        <span className="text-sm font-bold text-foreground">{sanitizeAuditDisplayText(ev.action)}</span>
                       </div>
                       <span className="text-[11px] font-mono text-muted-foreground whitespace-nowrap">
                         {ev.timestamp ? formatDateTime(ev.timestamp) : 'Timestamp unavailable'}
@@ -800,31 +817,20 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                       </div>
                       {ev.initiatedBy && ev.initiatedBy.name !== ev.actor.name && (
                         <div className="text-[11px] text-muted-foreground">
-                          Initiated by: <span className="font-semibold text-foreground">{formatActorInline(ev.initiatedBy)}</span>
+                          Who Initiated: <span className="font-semibold text-foreground">{formatActorInline(ev.initiatedBy)}</span>
                         </div>
                       )}
                     </div>
 
-                    {/* Human-readable Summary */}
-                    <p className="text-xs text-foreground/90">{ev.summary}</p>
-
-                    {/* 5 Ws Audit Trace */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-2.5 rounded-lg border bg-muted/20 text-[11px]">
+                    {/* Purpose & Timing Context */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg border bg-muted/20 text-[11px]">
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">Date &amp; Time</span>
-                        <span className="font-mono font-semibold text-foreground">{ev.timestamp ? formatDateTime(ev.timestamp) : 'N/A'}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">Who</span>
-                        <span className="font-semibold text-foreground">{ev.actor.name}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">When</span>
+                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">Stage Timing</span>
                         <span className="font-medium text-foreground">{ev.when || ev.stage}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">Why</span>
-                        <span className="font-medium text-foreground">{ev.why}</span>
+                        <span className="text-[10px] font-bold uppercase text-muted-foreground block">View Details / Purpose</span>
+                        <span className="font-medium text-foreground">{sanitizeAuditDisplayText(ev.why)}</span>
                       </div>
                     </div>
 
@@ -833,7 +839,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                       <div className="p-2.5 rounded-lg border bg-muted/20 space-y-1">
                         <p className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
                           <Users className="w-3 h-3 text-primary" />
-                          <span>All Involved in This Activity ({ev.involvedParties.length})</span>
+                          <span>Involved ({ev.involvedParties.length})</span>
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {ev.involvedParties.map((p, pIdx) => (
@@ -841,7 +847,7 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                               key={pIdx}
                               className="px-2 py-0.5 rounded bg-background border text-[11px]"
                             >
-                              <strong className="text-primary">{p.roleInActivity}:</strong> {p.name}
+                              <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                               {p.employeeId ? ` [${p.employeeId}]` : ''}
                               {p.email ? ` (${p.email})` : ''}
                             </span>
@@ -850,42 +856,26 @@ export const AuditLifecyclePanel: React.FC<AuditLifecyclePanelProps> = ({
                       </div>
                     )}
 
-                    {/* Notified When Finished & Who Gets Next */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px]">
-                      <div className="p-2.5 rounded-lg border bg-amber-50/40 space-y-1">
+                    {/* To Whom Triggered & Completion / Again Trigger 2nd Party */}
+                    {(ev.notifiedOnFinish?.length || ev.nextAfterFinish) && (
+                      <div className="p-2.5 rounded-lg border bg-amber-50/40 space-y-1 text-[11px]">
                         <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
                           <BellRing className="w-3 h-3" />
-                          <span>Notified When Finished</span>
+                          <span>To Whom Triggered &amp; Next Step</span>
                         </p>
-                        {ev.notifiedOnFinish && ev.notifiedOnFinish.length > 0 ? (
-                          <ul className="space-y-0.5 text-foreground">
-                            {ev.notifiedOnFinish.map((item, nIdx) => (
-                              <li key={nIdx}>• {item}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="text-muted-foreground">No notification sent at this step.</p>
-                        )}
-                      </div>
-
-                      <div className="p-2.5 rounded-lg border bg-emerald-50/40 space-y-1">
-                        <p className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1">
-                          <ArrowRightCircle className="w-3 h-3" />
-                          <span>After Finish &rarr; Who Gets Next</span>
-                        </p>
-                        <p className="font-semibold text-foreground">
-                          {ev.nextAfterFinish || 'No further handoff required.'}
+                        <p className="font-medium text-foreground">
+                          {normalizeSyMetricText(formatConciseHandoff(ev.notifiedOnFinish, ev.nextAfterFinish))}
                         </p>
                       </div>
-                    </div>
+                    )}
 
                     {/* Field Changes Diffs */}
-                    {Array.isArray(ev.changes) && ev.changes.length > 0 && (
+                    {Array.isArray(safeEvChanges) && safeEvChanges.length > 0 && (
                       <div className="bg-muted/40 p-2.5 rounded-lg border space-y-1 text-[11px]">
                         <p className="text-[10px] font-bold uppercase text-muted-foreground">Field Changes</p>
-                        {ev.changes.map((c, cIdx) => (
+                        {safeEvChanges.map((c, cIdx) => (
                           <div key={cIdx} className="flex flex-wrap items-center gap-1.5 font-mono">
-                            <span className="font-bold text-foreground">{c.field}:</span>
+                            <span className="font-bold text-foreground">{sanitizeAuditDisplayText(c.field)}:</span>
                             <span className="text-rose-600 line-through">{String(c.from ?? '—')}</span>
                             <span className="text-muted-foreground">&rarr;</span>
                             <span className="text-emerald-700 font-semibold">{String(c.to ?? '—')}</span>

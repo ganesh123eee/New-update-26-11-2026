@@ -132,9 +132,13 @@ export default function EvaluationForm() {
           }
         );
 
-        setCanEvaluate(isAssigned);
+        const myEval = existingEval.find(e => e.submissionId === submissionId);
+        if (myEval) setEvaluation(myEval);
 
-        if (sub.status === 'completed' || !isAssigned) {
+        const alreadyEvaluated = sub.status === 'completed' || Boolean(myEval);
+        setCanEvaluate(isAssigned && !alreadyEvaluated);
+
+        if (alreadyEvaluated || !isAssigned) {
           setIsReadOnly(true);
         }
         
@@ -146,9 +150,6 @@ export default function EvaluationForm() {
         
         setTemplate(temp);
         setEmployee(emp);
-        
-        const myEval = existingEval.find(e => e.submissionId === submissionId);
-        if (myEval) setEvaluation(myEval);
       }
       setLoading(false);
     };
@@ -204,8 +205,10 @@ export default function EvaluationForm() {
       return;
     }
 
-    if (submission?.status === 'completed') {
-      toast.info('This evaluation has already been completed.');
+    if (submission?.status === 'completed' || Boolean(evaluation.id) || isReadOnly) {
+      toast.info('This evaluation has already been submitted and is locked in View Only mode.');
+      setIsReadOnly(true);
+      setCanEvaluate(false);
       return;
     }
 
@@ -290,6 +293,10 @@ export default function EvaluationForm() {
         })
       ];
 
+      const nextStepOwnerStr = evaluation.retestRequired
+        ? `Trainee: ${employee?.displayName || 'Candidate'}${employee?.email ? ` (${employee.email})` : ''} — One-Time Auto Re-Assessment`
+        : `Quality Assurance (QA) & Trainee (${employee?.displayName || 'Candidate'})`;
+
       await Promise.all([
         firestoreService.createDocument('reviews', data),
         firestoreService.updateDocument('submissions', submissionId!, { status: 'completed' }),
@@ -302,8 +309,6 @@ export default function EvaluationForm() {
             employeeName: employee?.displayName,
             templateName: template?.name,
             templateVersion: formatQuestionnaireVersion(template?.version) || undefined,
-            score: finalScore,
-            result: evaluation.result,
             retestRequired: Boolean(evaluation.retestRequired),
             assessor: reviewer?.displayName || reviewer?.email,
             initiatedByUid: initiatorUser?.uid || assignment?.assignedBy,
@@ -312,12 +317,10 @@ export default function EvaluationForm() {
             initiatedByEmployeeId: initiatorUser?.employeeId,
             involvedUsers,
             notifiedRecipients: notifiedRecipientsList,
-            nextStepOwner: evaluation.retestRequired
-              ? `HR/QM & Trainee (${employee?.displayName || 'Candidate'})`
-              : `Quality Assurance (QA) & Trainee (${employee?.displayName || 'Candidate'})`,
+            nextStepOwner: nextStepOwnerStr,
             nextStepAction: evaluation.retestRequired
-              ? 'Re-assessment assignment required; final evaluation shared with Trainee, Assessor & QA'
-              : 'Evaluation closed & finalized report delivered to Trainee, Assessor & QA'
+              ? 'One-time automatic re-assessment triggered for Trainee; completion details delivered to Trainee, Assessor & QA'
+              : 'Evaluation closed & completion details delivered to Trainee, Assessor & QA'
           },
           reviewer?.uid,
           reviewer?.email,
@@ -325,16 +328,20 @@ export default function EvaluationForm() {
             entityType: 'assessment_report',
             entityId: submissionId,
             entityTitle: `${template?.name || 'Assessment'} — ${employee?.displayName || 'Trainee'}`,
-            why: 'To finalize the Assessor evaluation, determine competency Pass/Fail result, and notify QA, Assessor, and Trainee.',
+            why: 'To finalize Assessor evaluation and dispatch completion details to Trainee, Assessor & QA.',
             changes: [
               { field: 'status', from: submission?.status || 'submitted', to: 'completed' },
-              { field: 'finalScore', from: null, to: `${finalScore.toFixed(1)}%` },
-              { field: 'result', from: null, to: (evaluation.result || 'fail').toUpperCase() },
-              { field: 'retestRequired', from: null, to: Boolean(evaluation.retestRequired) }
+              ...(evaluation.retestRequired
+                ? [{ field: '2nd Party Follow-up', from: 'Pending Evaluation', to: 'One-Time Auto Re-Assessment Triggered' }]
+                : [{ field: 'Closure Status', from: 'Under Review', to: 'Evaluation Completed (Closed)' }])
             ]
           }
         )
       ]);
+
+      setSubmission(prev => (prev ? { ...prev, status: 'completed' } : prev));
+      setIsReadOnly(true);
+      setCanEvaluate(false);
 
       // Notify Trainee, Assessor, and QA upon evaluation completion
       const orgName = sanitizeReportBrandName(branding?.companyName) || 'Quality & Training Management';
@@ -512,7 +519,159 @@ export default function EvaluationForm() {
         );
       }
 
-      toast.success('Evaluation completed! Notifications sent to QA, Assessor, and Trainee.');
+      // 4. Immediate One-Time Auto Re-Assessment Trigger when evaluation fails
+      let autoReassessmentTriggered = false;
+      if ((evaluation.result === 'fail' || evaluation.retestRequired) && assignment) {
+        try {
+          const targetEmpUid = employee?.uid || submission?.employeeId || '';
+          const targetEmpEmail = employee?.email || '';
+          const isAlreadyReassessment = Boolean(assignment.isReassessment || assignment.parentAssignmentId);
+
+          if (!isAlreadyReassessment && targetEmpUid) {
+            const existingAssignments = await firestoreService.getCollection<Assignment>('assignments');
+            const alreadyCreated = existingAssignments.some(
+              (a) =>
+                (a.retestForSubmissionId === submissionId || a.parentAssignmentId === assignment.id) &&
+                (a.targetIds?.includes(targetEmpUid) || (targetEmpEmail ? a.targetIds?.includes(targetEmpEmail) : false))
+            );
+
+            if (!alreadyCreated) {
+              const now = new Date();
+              const startDateStr = now.toISOString().split('T')[0];
+              const plus7 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+              const effectiveDueDate =
+                assignment.dueDate && assignment.dueDate > startDateStr && assignment.dueDate >= plus7
+                  ? assignment.dueDate
+                  : plus7;
+              const effectiveExpiryDate =
+                assignment.linkExpiryDate && assignment.linkExpiryDate >= effectiveDueDate
+                  ? assignment.linkExpiryDate
+                  : effectiveDueDate;
+
+              const retestAssignmentPayload = {
+                templateId: assignment.templateId,
+                type: 'individual' as const,
+                targetIds: [targetEmpUid],
+                reviewerId: assignment.reviewerId,
+                assignedBy: reviewer?.uid || assignment.assignedBy || 'system',
+                startDate: startDateStr,
+                dueDate: effectiveDueDate,
+                attemptLimit: 1,
+                duration: assignment.duration || template?.duration || 30,
+                instructions: assignment.instructions || '',
+                allowRetest: false,
+                randomizeQuestions: Boolean(assignment.randomizeQuestions),
+                autoSubmitOnTimeout: assignment.autoSubmitOnTimeout ?? true,
+                linkExpiryDate: effectiveExpiryDate,
+                notificationEnabled: true,
+                selectedQuestionIds: assignment.selectedQuestionIds || [],
+                status: 'active' as const,
+                isReassessment: true,
+                parentAssignmentId: assignment.id,
+                retestForSubmissionId: submissionId,
+                reassessmentAttempt: 1
+              };
+
+              const retestAssignmentId = await firestoreService.createDocument('assignments', retestAssignmentPayload);
+              autoReassessmentTriggered = Boolean(retestAssignmentId);
+
+              if (retestAssignmentId) {
+                const portalUrl = `${window.location.origin}/portal/${retestAssignmentId}`;
+                if (employee?.uid) {
+                  await dispatchInAppNotification(
+                    employee.uid,
+                    `One-Time Re-Assessment Assigned: ${template?.name || 'Assessment'}`,
+                    `A one-time re-assessment has been automatically triggered for ${template?.name || 'your SOP assessment'}. Please complete it by ${effectiveDueDate}.`,
+                    'warning',
+                    `/portal/${retestAssignmentId}`
+                  );
+                }
+                if (employee?.email) {
+                  await dispatchEmail(
+                    employee.email,
+                    `Action Required: One-Time Re-Assessment Assigned - ${template?.name || 'Assessment'}`,
+                    `
+                      <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+                        <div style="text-align: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+                          <h1 style="color: #0f172a; margin: 0; font-size: 20px;">${orgName}</h1>
+                          <p style="color: #64748b; margin: 5px 0 0 0; font-size: 13px;">Automatic One-Time Re-Assessment Notice</p>
+                        </div>
+                        <p>Hello <strong>${employee.displayName || employee.email}</strong>,</p>
+                        <p>Following completion of the evaluation by <strong>${assignedReviewerName}</strong>, a <strong>one-time automatic re-assessment</strong> has been assigned to you.</p>
+                        <div style="background-color: #fffbeb; padding: 16px; border-radius: 10px; margin: 18px 0; border: 1px solid #fde68a;">
+                          <p style="margin: 0; color: #334155;"><strong>Assessment:</strong> ${template?.name || 'N/A'}</p>
+                          <p style="margin: 6px 0 0 0; color: #334155;"><strong>Start Date:</strong> ${startDateStr}</p>
+                          <p style="margin: 6px 0 0 0; color: #334155;"><strong>Due Date:</strong> ${effectiveDueDate}</p>
+                          <p style="margin: 6px 0 0 0; color: #334155;"><strong>Attempt Allowance:</strong> 1 (One-Time Auto Re-Assessment)</p>
+                        </div>
+                        <div style="text-align: center; margin: 24px 0;">
+                          <a href="${portalUrl}" style="display: inline-block; background-color: #0f172a; color: white; padding: 12px 28px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px;">Start Re-Assessment Now</a>
+                        </div>
+                      </div>
+                    `
+                  );
+                }
+
+                await firestoreService.logActivity(
+                  'Triggered One-Time Auto Re-Assessment',
+                  'Assignments',
+                  {
+                    submissionId,
+                    assignmentId: retestAssignmentId,
+                    parentAssignmentId: assignment.id,
+                    templateName: template?.name,
+                    employeeName: employee?.displayName || employee?.email,
+                    reassessmentAttempt: 1,
+                    initiatedByUid: reviewer?.uid,
+                    initiatedByName: reviewer?.displayName || assignedReviewerName,
+                    initiatedByEmail: reviewer?.email,
+                    initiatedByEmployeeId: reviewer?.employeeId,
+                    involvedUsers: [
+                      ...(reviewer ? [{
+                        name: reviewer.displayName,
+                        email: reviewer.email,
+                        employeeId: reviewer.employeeId,
+                        roleInActivity: 'Assessor (Triggered 2nd Party Re-Assessment)'
+                      }] : []),
+                      ...(employee ? [{
+                        name: employee.displayName,
+                        email: employee.email,
+                        employeeId: employee.employeeId,
+                        roleInActivity: 'Trainee (Re-Assessment Recipient)'
+                      }] : [])
+                    ],
+                    notifiedRecipients: [
+                      `Trainee: ${employee?.displayName || employee?.email || targetEmpUid}${employee?.email ? ` (${employee.email})` : ''} — One-Time Auto Re-Assessment Email & In-App`
+                    ],
+                    nextStepOwner: `Trainee: ${employee?.displayName || employee?.email || targetEmpUid}${employee?.email ? ` (${employee.email})` : ''}`,
+                    nextStepAction: 'Complete the one-time automatic re-assessment assignment'
+                  },
+                  reviewer?.uid,
+                  reviewer?.email,
+                  {
+                    entityType: 'assessment_report',
+                    entityId: submissionId,
+                    entityTitle: `${template?.name || 'Assessment'} — ${employee?.displayName || 'Trainee'}`,
+                    when: 'Again Trigger 2nd Party (Immediate Auto Re-Assessment)',
+                    why: 'Immediately trigger a one-time automatic re-assessment assignment for the failed candidate.',
+                    changes: [
+                      { field: 'Re-Assessment Trigger', from: 'Initial Evaluation', to: 'One-Time Auto Re-Assessment Assigned' }
+                    ]
+                  }
+                );
+              }
+            }
+          }
+        } catch (retestErr) {
+          console.error('Failed to trigger one-time auto re-assessment:', retestErr);
+        }
+      }
+
+      toast.success(
+        autoReassessmentTriggered
+          ? 'Evaluation submitted! One-time auto re-assessment triggered and Trainee notified.'
+          : 'Evaluation completed! Notifications sent to QA, Assessor, and Trainee.'
+      );
       navigate('/submissions');
     } catch (error) {
       console.error(error);
@@ -573,8 +732,8 @@ export default function EvaluationForm() {
           >
             {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
             <span>
-              {submission?.status === 'completed' 
-                ? 'Review Completed' 
+              {(submission?.status === 'completed' || Boolean(evaluation.id))
+                ? 'View Only'
                 : !canEvaluate 
                   ? 'Evaluation Restricted' 
                   : 'Submit Review'}
@@ -583,7 +742,17 @@ export default function EvaluationForm() {
         </div>
       </div>
 
-      {!canEvaluate && (
+      {(submission?.status === 'completed' || Boolean(evaluation.id)) ? (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start sm:items-center gap-3 text-emerald-900 shadow-sm">
+          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+          <div className="text-sm">
+            <p className="font-bold">Evaluation Submitted — View Only</p>
+            <p className="text-xs text-emerald-800">
+              This evaluation has been submitted and finalized by <strong>{assignedReviewerName}</strong>. All scoring and comment fields are locked in View Only mode.
+            </p>
+          </div>
+        </div>
+      ) : !canEvaluate && (
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start sm:items-center gap-3 text-amber-900 shadow-sm">
           <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
           <div className="text-sm">

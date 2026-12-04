@@ -108,9 +108,11 @@ export default function SubmissionList() {
           const submission = subs.find(s => (s.employeeId === uid || s.employeeId === employee?.email || s.employeeId === employee?.uid) && s.assignmentId === a.id);
           const evaluation = submission ? evals.find(e => e.submissionId === submission.id) : undefined;
 
+          const isEvaluated = Boolean(submission && (submission.status === 'completed' || evaluation));
+
           let status = 'pending';
           if (submission) {
-            if (submission.status === 'completed' || evaluation) {
+            if (isEvaluated) {
               if (evaluation?.retestRequired) {
                 status = 'retest';
               } else {
@@ -132,6 +134,7 @@ export default function SubmissionList() {
             assignment: a,
             submission,
             evaluation,
+            isEvaluated,
             status,
             submittedAt: submission?.submittedAt || null,
             employeeName: employee?.displayName || employee?.email || 'Unknown',
@@ -139,7 +142,7 @@ export default function SubmissionList() {
             departmentName: dept?.name || employee?.departmentId || 'N/A',
             reviewerName,
             isAssignedReviewer,
-            canEvaluate
+            canEvaluate: canEvaluate && !isEvaluated
           });
         });
       });
@@ -332,7 +335,14 @@ export default function SubmissionList() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm font-medium">{task.templateName}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-medium">{task.templateName}</p>
+                      {task.assignment?.isReassessment && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800">
+                          Re-Assessment
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-muted-foreground">{task.template?.skillCategory}</p>
                   </td>
                   <td className="px-6 py-4">
@@ -376,20 +386,22 @@ export default function SubmissionList() {
                         to={`/evaluate/${task.submission.id}`}
                         className={cn(
                           "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all w-fit",
-                          task.status === 'completed'
+                          task.isEvaluated
                             ? "bg-muted hover:bg-accent text-foreground border"
                             : task.canEvaluate
                               ? "bg-primary text-primary-foreground hover:opacity-90 shadow-sm"
                               : "bg-muted text-muted-foreground hover:bg-accent border cursor-pointer"
                         )}
                         title={
-                          !task.canEvaluate && task.status !== 'completed'
-                            ? `Only the assigned Assessor (${task.reviewerName}) can evaluate`
-                            : undefined
+                          task.isEvaluated
+                            ? 'Evaluation submitted — View Only'
+                            : !task.canEvaluate
+                              ? `Only the assigned Assessor (${task.reviewerName}) can evaluate`
+                              : undefined
                         }
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>{task.status === 'completed' ? 'View' : (task.canEvaluate ? 'Evaluate' : 'View (Read Only)')}</span>
+                        <span>{task.isEvaluated ? 'View Only' : (task.canEvaluate ? 'Evaluate' : 'View (Read Only)')}</span>
                       </Link>
                     ) : (
                       <span className="text-xs text-muted-foreground italic">No submission</span>

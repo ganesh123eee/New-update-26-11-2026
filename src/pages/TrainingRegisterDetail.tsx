@@ -62,12 +62,18 @@ const matchesAttendeeUser = (attendee: TrainingAttendee, user?: UserType | null)
   if (!user || !attendee) return false;
   const uEmail = user.email?.toLowerCase().trim() || '';
   const aEmail = attendee.email?.toLowerCase().trim() || '';
-  if (attendee.userId && attendee.userId === user.uid) return true;
-  if (attendee.employeeId) {
-    if (attendee.employeeId === user.uid) return true;
-    if (user.employeeId && attendee.employeeId.trim() === user.employeeId.trim()) return true;
+  const uEmpId = user.employeeId?.toLowerCase().trim() || '';
+  const aEmpId = attendee.employeeId?.toLowerCase().trim() || '';
+  const uName = user.displayName?.toLowerCase().trim() || '';
+  const aName = attendee.traineeName?.toLowerCase().trim() || '';
+
+  if (attendee.userId && (attendee.userId === user.uid || (user.id && attendee.userId === user.id))) return true;
+  if (aEmpId) {
+    if (aEmpId === user.uid?.toLowerCase().trim() || (user.id && aEmpId === user.id.toLowerCase().trim())) return true;
+    if (uEmpId && aEmpId === uEmpId) return true;
   }
   if (uEmail && aEmail && uEmail === aEmail) return true;
+  if (!attendee.userId && !aEmpId && !aEmail && uName && aName && uName === aName) return true;
   return false;
 };
 
@@ -75,7 +81,7 @@ const matchesTrainerUser = (register: TrainingRegister, user?: UserType | null):
   if (!user || !register) return false;
   const uEmail = user.email?.toLowerCase().trim() || '';
   const uName = user.displayName?.toLowerCase().trim() || '';
-  if (register.trainerId && register.trainerId === user.uid) return true;
+  if (register.trainerId && (register.trainerId === user.uid || (user.id && register.trainerId === user.id))) return true;
   if (register.trainerEmail && uEmail && register.trainerEmail.toLowerCase().trim() === uEmail) return true;
   if (register.trainerName && uName && register.trainerName.toLowerCase().trim() === uName) return true;
   return false;
@@ -271,21 +277,21 @@ export default function TrainingRegisterDetail() {
               );
 
               if (!alreadyRecorded && !recordedOpenKeysRef.current.has(openKey)) {
-                recordedOpenKeysRef.current.add(openKey);
                 const openRecord: TrainingRegisterOpenRecord = {
                   uid: currentUser.uid,
-                  employeeId: currentUser.employeeId,
+                  ...(currentUser.employeeId ? { employeeId: currentUser.employeeId } : {}),
                   name: currentUser.displayName || currentUser.email || 'Participant',
-                  email: currentUser.email || undefined,
+                  ...(currentUser.email ? { email: currentUser.email } : {}),
                   role: isDocTrainer ? 'trainer' : 'trainee',
                   openedAt: new Date().toISOString()
                 };
                 const nextOpenedBy = [...existingOpened, openRecord];
-                registerToUse = { ...normalizedDoc, openedBy: nextOpenedBy };
                 try {
                   await firestoreService.updateDocument('training_registers', normalizedDoc.id, {
                     openedBy: nextOpenedBy
                   });
+                  recordedOpenKeysRef.current.add(openKey);
+                  registerToUse = { ...normalizedDoc, openedBy: nextOpenedBy };
                   await firestoreService.logActivity(
                     'Opened Training Register',
                     'Training Registers',
@@ -400,8 +406,8 @@ export default function TrainingRegisterDetail() {
     } else {
       updated[index] = {
         ...updated[index],
-        userId: undefined,
-        employeeId: undefined,
+        userId: '',
+        employeeId: '',
         traineeName: '',
         email: ''
       };
@@ -508,17 +514,19 @@ export default function TrainingRegisterDetail() {
       preparedAttendees = preparedAttendees.map((a, i) => {
         const matched = users.find(
           (u) =>
-            (a.userId && u.uid === a.userId) ||
+            (a.userId && (u.uid === a.userId || u.id === a.userId)) ||
             (a.employeeId && (u.uid === a.employeeId || u.employeeId === a.employeeId)) ||
             (a.email && u.email?.toLowerCase().trim() === a.email.toLowerCase().trim()) ||
             (a.traineeName && u.displayName?.toLowerCase().trim() === a.traineeName.toLowerCase().trim())
         );
+        const resolvedUserId = a.userId || matched?.uid || matched?.id || '';
+        const resolvedEmployeeId = a.employeeId || matched?.employeeId || matched?.uid || '';
         return {
           ...a,
           slNo: i + 1,
-          userId: a.userId || matched?.uid,
-          employeeId: a.employeeId || matched?.employeeId || matched?.uid,
-          email: a.email || matched?.email || ''
+          ...(resolvedUserId ? { userId: resolvedUserId } : {}),
+          ...(resolvedEmployeeId ? { employeeId: resolvedEmployeeId } : {}),
+          email: (a.email || matched?.email || '').trim()
         };
       });
 
@@ -547,7 +555,7 @@ export default function TrainingRegisterDetail() {
       const firstAtt = preparedAttendees[0];
       const launchNotified =
         shouldLaunchWorkflow && firstAtt
-          ? [`Attendee #1: ${firstAtt.traineeName}${firstAtt.email ? ` (${firstAtt.email})` : ''} — Email & In-App Invitation`]
+          ? [`${firstAtt.traineeName}${firstAtt.email ? ` (${firstAtt.email})` : ''} — Email & In-App Invitation`]
           : [];
       const registerInvolvedUsers = [
         {
@@ -565,7 +573,7 @@ export default function TrainingRegisterDetail() {
           name: a.traineeName,
           email: a.email,
           employeeId: a.employeeId,
-          roleInActivity: `Attendee #${a.slNo}`
+          roleInActivity: 'Trainee'
         }))
       ];
 
@@ -591,11 +599,11 @@ export default function TrainingRegisterDetail() {
             involvedUsers: registerInvolvedUsers,
             notifiedRecipients: launchNotified,
             nextStepOwner: shouldLaunchWorkflow && firstAtt
-              ? `Attendee #1: ${firstAtt.traineeName}${firstAtt.email ? ` (${firstAtt.email})` : ''}`
+              ? `${firstAtt.traineeName}${firstAtt.email ? ` (${firstAtt.email})` : ''}`
               : `${currentUser?.displayName || 'Initiator'}`,
             nextStepAction: shouldLaunchWorkflow && firstAtt
-              ? 'Review SOP document and provide Attendee #1 digital signature'
-              : 'Review attendees and launch signing workflow'
+              ? `Review SOP document and provide digital signature (${firstAtt.traineeName})`
+              : 'Review trainees and launch signing workflow'
           },
           currentUser?.uid,
           currentUser?.email,
@@ -657,7 +665,7 @@ export default function TrainingRegisterDetail() {
             notifiedRecipients: launchNotified,
             nextStepOwner:
               nextStatus === 'in_progress' && pendingSigner
-                ? `Attendee #${pendingSigner.slNo}: ${pendingSigner.traineeName}${pendingSigner.email ? ` (${pendingSigner.email})` : ''}`
+                ? `${pendingSigner.traineeName}${pendingSigner.email ? ` (${pendingSigner.email})` : ''}`
                 : nextStatus === 'awaiting_trainer'
                 ? `Trainer: ${formData.trainerName}${trainerEmailToSave ? ` (${trainerEmailToSave})` : ''}`
                 : nextStatus === 'completed'
@@ -688,8 +696,12 @@ export default function TrainingRegisterDetail() {
 
       // If workflow was initiated, notify Attendee #1 (service resolves UID + email from users collection)
       if (shouldLaunchWorkflow && preparedAttendees[0]) {
-        await trainingRegisterService.notifyAttendeeToSign(updatedRegister, preparedAttendees[0]);
-        toast.success(`Workflow started! Invitation dispatched to ${preparedAttendees[0].traineeName}.`);
+        const notifyRes = await trainingRegisterService.notifyAttendeeToSign(updatedRegister, preparedAttendees[0]);
+        if (notifyRes.emailSent) {
+          toast.success(`Workflow started! Email & notification dispatched to ${preparedAttendees[0].traineeName} (${notifyRes.targetEmail}).`);
+        } else {
+          toast.warning(`Workflow started & in-app alert created for ${preparedAttendees[0].traineeName}, but email was not delivered${notifyRes.error ? ` (${notifyRes.error})` : ''}.`);
+        }
       } else {
         toast.success('Training Register saved successfully');
       }
@@ -740,7 +752,7 @@ export default function TrainingRegisterDetail() {
   };
 
   // Helper verifying the Training Register has been opened on screen and recorded
-  const ensureRegisterOpenedBeforeSign = (): boolean => {
+  const ensureRegisterOpenedBeforeSign = async (): Promise<boolean> => {
     if (!formData.id || isNew || formData.workflowStatus === 'draft') {
       toast.error('Please start the signing workflow and open the saved Training Register before signing.');
       return false;
@@ -753,20 +765,40 @@ export default function TrainingRegisterDetail() {
           (o.uid && o.uid === currentUser.uid) ||
           (o.email && currentUser.email && o.email.toLowerCase().trim() === currentUser.email.toLowerCase().trim())
       ) || recordedOpenKeysRef.current.has(`${formData.id}:${currentUser.uid}`);
+
     if (!userOpened) {
-      toast.error('Training Register must be opened and reviewed before signing.');
-      return false;
+      const openRecord: TrainingRegisterOpenRecord = {
+        uid: currentUser.uid,
+        ...(currentUser.employeeId ? { employeeId: currentUser.employeeId } : {}),
+        name: currentUser.displayName || currentUser.email || 'Participant',
+        ...(currentUser.email ? { email: currentUser.email } : {}),
+        role: matchesTrainerUser(formData, currentUser) ? 'trainer' : 'trainee',
+        openedAt: new Date().toISOString()
+      };
+      const nextOpenedBy = [...openedList, openRecord];
+      try {
+        await firestoreService.updateDocument('training_registers', formData.id, {
+          openedBy: nextOpenedBy
+        });
+        recordedOpenKeysRef.current.add(`${formData.id}:${currentUser.uid}`);
+        setFormData((prev) => ({ ...prev, openedBy: nextOpenedBy }));
+      } catch (err) {
+        console.error('Failed to record pre-signature register open check:', err);
+        toast.error('Could not record pre-signature open verification. Please refresh and try again.');
+        return false;
+      }
     }
     return true;
   };
 
   // Open Signature Modal with strict authorization check, register-open check & mandatory doc review gate
-  const openSignatureModal = (
+  const openSignatureModal = async (
     type: 'trainer' | 'trainee',
     attendeeIndex?: number,
     signerName: string = ''
   ) => {
-    if (!ensureRegisterOpenedBeforeSign()) return;
+    const isOpened = await ensureRegisterOpenedBeforeSign();
+    if (!isOpened) return;
     const requiresDocReview = formData.requireDocumentReview !== false;
 
     if (type === 'trainee') {
@@ -809,7 +841,7 @@ export default function TrainingRegisterDetail() {
       roleDescription:
         type === 'trainer'
           ? 'Trainer Official Verification & Course Completion Sign-off'
-          : `Trainee Attendance Sign-off for Attendee #${(attendeeIndex ?? 0) + 1}`
+          : `Trainee Attendance Sign-off for ${signerName}`
     });
     setSignatureModalOpen(true);
   };
@@ -932,32 +964,49 @@ export default function TrainingRegisterDetail() {
   // Handle Signature Save (Sequential logic with strict authorization & mandatory document review)
   const handleSignatureCaptured = async (signatureDataUrl: string, formattedDate: string) => {
     if (!activeSignerTarget) return;
-    if (!ensureRegisterOpenedBeforeSign()) return;
+    const isOpened = await ensureRegisterOpenedBeforeSign();
+    if (!isOpened) {
+      throw new Error('Register open check failed');
+    }
     const requiresDocReview = formData.requireDocumentReview !== false;
+    const nowIso = new Date().toISOString();
 
     if (activeSignerTarget.type === 'trainer') {
       if (!matchesTrainerUser(formData, currentUser)) {
         toast.error('Unauthorized: Only the designated trainer can sign this sign-off.');
-        return;
+        throw new Error('Unauthorized trainer sign-off');
       }
 
       if (requiresDocReview && !formData.trainerDocumentReviewed) {
         toast.error('Mandatory Document Review Required: Please review and confirm the training document before signing.');
-        return;
+        throw new Error('Document review required before trainer sign-off');
       }
 
-      // Trainer signs!
       const updatedRegister: TrainingRegister = {
         ...formData,
         trainerSignatureData: signatureDataUrl,
         trainerSignedDate: formattedDate,
-        trainerSignedAt: new Date().toISOString(),
+        trainerSignedAt: nowIso,
         workflowStatus: 'completed',
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       };
 
+      try {
+        await firestoreService.updateDocument('training_registers', updatedRegister.id, {
+          trainerSignatureData: signatureDataUrl,
+          trainerSignedDate: formattedDate,
+          trainerSignedAt: nowIso,
+          workflowStatus: 'completed',
+          updatedAt: nowIso
+        });
+      } catch (saveErr) {
+        console.error('Failed to save trainer signature to Firestore:', saveErr);
+        toast.error('Failed to save trainer signature. Please try again.');
+        throw saveErr;
+      }
+
       setFormData(updatedRegister);
-      await firestoreService.updateDocument('training_registers', updatedRegister.id, updatedRegister);
+      setInitialRegister(updatedRegister);
 
       const qaAndItNotified = [
         ...(templateConfig.qualityTeamEmails || []).filter(Boolean).map(e => `QA Team (${e}) — Completed Register Email`),
@@ -988,7 +1037,7 @@ export default function TrainingRegisterDetail() {
               name: a.traineeName,
               email: a.email,
               employeeId: a.employeeId,
-              roleInActivity: `Attendee #${a.slNo} (${a.status})`
+              roleInActivity: `Trainee (${a.status})`
             })),
             ...(templateConfig.qualityTeamEmails || []).filter(Boolean).map(e => ({
               name: 'Quality Team',
@@ -1017,14 +1066,19 @@ export default function TrainingRegisterDetail() {
       );
       await loadRegisterAuditLogs(updatedRegister.id);
 
-      toast.success('Trainer signature recorded! Training Register is now COMPLETED.');
+      toast.success('Trainer signature saved! Training Register is now COMPLETED.');
 
       // Notify Quality & IT teams!
       try {
-        await trainingRegisterService.notifyQualityAndIT(updatedRegister, templateConfig);
-        toast.success('Automated notifications dispatched to Quality and IT teams.');
+        const qaItRes = await trainingRegisterService.notifyQualityAndIT(updatedRegister, templateConfig);
+        if (qaItRes.sentCount > 0 && qaItRes.failedEmails.length === 0) {
+          toast.success('Automated emails dispatched to Quality and IT teams.');
+        } else if (qaItRes.failedEmails.length > 0) {
+          toast.warning(`Register completed, but email failed for: ${qaItRes.failedEmails.join(', ')}`);
+        }
       } catch (err) {
         console.error('Error sending QA/IT notifications:', err);
+        toast.warning('Register completed, but Quality/IT email dispatch encountered an error.');
       }
       return;
     }
@@ -1036,12 +1090,12 @@ export default function TrainingRegisterDetail() {
     const attendee = formData.attendees[idx];
     if (!matchesAttendeeUser(attendee, currentUser)) {
       toast.error('Unauthorized: Attendees are only allowed to provide their own signature.');
-      return;
+      throw new Error('Unauthorized attendee sign-off');
     }
 
     if (requiresDocReview && !attendee.documentReviewed) {
       toast.error('Mandatory Document Review Required: Please review and confirm the training document before signing.');
-      return;
+      throw new Error('Document review required before attendee sign-off');
     }
 
     const updatedAttendees = [...formData.attendees];
@@ -1049,27 +1103,40 @@ export default function TrainingRegisterDetail() {
       ...updatedAttendees[idx],
       signatureData: signatureDataUrl,
       signedDate: formattedDate,
-      signedAt: new Date().toISOString(),
+      signedAt: nowIso,
       status: 'signed'
     };
 
-    // Sequential check: Find next attendee who needs to sign
-    const nextIndex = idx + 1;
+    // Sequential check: Find next attendee who needs to sign (skipping any already-signed attendee if reordered)
+    const nextIndex = updatedAttendees.findIndex((a, aIdx) => aIdx > idx && a.status !== 'signed');
     let nextStatus = formData.workflowStatus;
-    let nextSignerIdx = nextIndex;
+    let nextSignerIdx = nextIndex !== -1 ? nextIndex : updatedAttendees.length;
 
-    if (nextIndex < updatedAttendees.length) {
-      // Update next attendee to 'pending'
+    if (nextIndex !== -1 && nextIndex < updatedAttendees.length) {
+      const nextRaw = updatedAttendees[nextIndex];
+      const userPool = allUsersForAudit.length > 0 ? allUsersForAudit : users;
+      const matchedNext = userPool.find(
+        (u) =>
+          (nextRaw.userId && (u.uid === nextRaw.userId || u.id === nextRaw.userId)) ||
+          (nextRaw.employeeId && (u.uid === nextRaw.employeeId || u.employeeId === nextRaw.employeeId)) ||
+          (nextRaw.email && u.email?.toLowerCase().trim() === nextRaw.email.toLowerCase().trim()) ||
+          (nextRaw.traineeName && u.displayName?.toLowerCase().trim() === nextRaw.traineeName.toLowerCase().trim())
+      );
       updatedAttendees[nextIndex] = {
-        ...updatedAttendees[nextIndex],
+        ...nextRaw,
+        ...(nextRaw.userId || matchedNext?.uid || matchedNext?.id
+          ? { userId: nextRaw.userId || matchedNext?.uid || matchedNext?.id }
+          : {}),
+        ...(nextRaw.employeeId || matchedNext?.employeeId || matchedNext?.uid
+          ? { employeeId: nextRaw.employeeId || matchedNext?.employeeId || matchedNext?.uid }
+          : {}),
+        email: (nextRaw.email || matchedNext?.email || '').trim(),
         status: 'pending'
       };
       nextStatus = 'in_progress';
-      toast.success(`Signature verified for ${updatedAttendees[idx].traineeName}!`);
     } else {
       // All attendees have signed! Transition to 'awaiting_trainer'
       nextStatus = 'awaiting_trainer';
-      toast.success('All attendee signatures captured! Awaiting Trainer signature.');
     }
 
     const updatedRegister: TrainingRegister = {
@@ -1077,15 +1144,34 @@ export default function TrainingRegisterDetail() {
       attendees: updatedAttendees,
       workflowStatus: nextStatus,
       currentSignerIndex: nextSignerIdx,
-      updatedAt: new Date().toISOString()
+      updatedAt: nowIso
     };
 
-    setFormData(updatedRegister);
-    await firestoreService.updateDocument('training_registers', updatedRegister.id, updatedRegister);
+    try {
+      await firestoreService.updateDocument('training_registers', updatedRegister.id, {
+        attendees: updatedAttendees,
+        workflowStatus: nextStatus,
+        currentSignerIndex: nextSignerIdx,
+        updatedAt: nowIso
+      });
+    } catch (saveErr) {
+      console.error('Failed to save trainee signature to Firestore:', saveErr);
+      toast.error('Failed to save signature to server. Please try again.');
+      throw saveErr;
+    }
 
-    const nextAttendeeForAudit = nextIndex < updatedAttendees.length ? updatedAttendees[nextIndex] : null;
+    setFormData(updatedRegister);
+    setInitialRegister(updatedRegister);
+
+    if (nextIndex !== -1 && nextIndex < updatedAttendees.length) {
+      toast.success(`Signature saved & verified for ${updatedAttendees[idx].traineeName}!`);
+    } else {
+      toast.success('All attendee signatures captured! Awaiting Trainer signature.');
+    }
+
+    const nextAttendeeForAudit = nextIndex !== -1 && nextIndex < updatedAttendees.length ? updatedAttendees[nextIndex] : null;
     const signNotifiedRecipients = nextAttendeeForAudit
-      ? [`Next Attendee #${nextAttendeeForAudit.slNo}: ${nextAttendeeForAudit.traineeName}${nextAttendeeForAudit.email ? ` (${nextAttendeeForAudit.email})` : ''} — Email & In-App Notification`]
+      ? [`${nextAttendeeForAudit.traineeName}${nextAttendeeForAudit.email ? ` (${nextAttendeeForAudit.email})` : ''} — Email & In-App Notification`]
       : [`Designated Trainer: ${updatedRegister.trainerName}${updatedRegister.trainerEmail ? ` (${updatedRegister.trainerEmail})` : ''} — Email & In-App Notification`];
 
     await firestoreService.logActivity(
@@ -1104,14 +1190,14 @@ export default function TrainingRegisterDetail() {
             name: attendee.traineeName,
             email: attendee.email,
             employeeId: attendee.employeeId,
-            roleInActivity: `Attendee #${attendee.slNo} (Signed)`
+            roleInActivity: 'Trainee (Signed)'
           },
           nextAttendeeForAudit
             ? {
                 name: nextAttendeeForAudit.traineeName,
                 email: nextAttendeeForAudit.email,
                 employeeId: nextAttendeeForAudit.employeeId,
-                roleInActivity: `Next Signer (Attendee #${nextAttendeeForAudit.slNo})`
+                roleInActivity: 'Next Signer (Trainee)'
               }
             : {
                 name: updatedRegister.trainerName,
@@ -1121,11 +1207,11 @@ export default function TrainingRegisterDetail() {
         ],
         notifiedRecipients: signNotifiedRecipients,
         nextStepOwner: nextAttendeeForAudit
-          ? `Attendee #${nextAttendeeForAudit.slNo}: ${nextAttendeeForAudit.traineeName}${nextAttendeeForAudit.email ? ` (${nextAttendeeForAudit.email})` : ''}`
+          ? `${nextAttendeeForAudit.traineeName}${nextAttendeeForAudit.email ? ` (${nextAttendeeForAudit.email})` : ''}`
           : `Designated Trainer: ${updatedRegister.trainerName}${updatedRegister.trainerEmail ? ` (${updatedRegister.trainerEmail})` : ''}`,
         nextStepAction: nextAttendeeForAudit
-          ? `Review SOP document and provide Attendee #${nextAttendeeForAudit.slNo} digital signature`
-          : 'All attendees signed — Trainer to review document and provide final closing sign-off'
+          ? `Review SOP document and sign (${nextAttendeeForAudit.traineeName})`
+          : 'All trainees signed — Trainer to review document and provide final closing sign-off'
       },
       currentUser?.uid,
       currentUser?.email,
@@ -1134,7 +1220,7 @@ export default function TrainingRegisterDetail() {
         entityId: updatedRegister.id,
         entityTitle: updatedRegister.trainingTitle || 'Training Register',
         changes: [
-          { field: `Attendee #${attendee.slNo} (${attendee.traineeName})`, from: 'pending', to: 'signed' },
+          { field: `${attendee.traineeName} Signature`, from: 'pending', to: 'signed' },
           ...(nextStatus !== formData.workflowStatus ? [{ field: 'Workflow Status', from: formData.workflowStatus, to: nextStatus }] : [])
         ],
         why: 'Attendee opened the Training Register, reviewed the material, and captured their sequential attendance signature'
@@ -1142,14 +1228,27 @@ export default function TrainingRegisterDetail() {
     );
     await loadRegisterAuditLogs(updatedRegister.id);
 
-    // Send notification & email to next attendee or to trainer (service resolves UID & email reliably)
-    if (nextIndex < updatedAttendees.length) {
-      const nextAttendee = updatedAttendees[nextIndex];
-      await trainingRegisterService.notifyAttendeeToSign(updatedRegister, nextAttendee);
-      toast.info(`Notification dispatched to next attendee: ${nextAttendee.traineeName}`);
-    } else {
-      await trainingRegisterService.notifyTrainerToSign(updatedRegister);
-      toast.info(`Notification sent to Trainer: ${updatedRegister.trainerName}`);
+    // Send notification & email to next attendee or to trainer (non-blocking if SMTP has issues)
+    try {
+      if (nextIndex !== -1 && nextIndex < updatedAttendees.length) {
+        const nextAttendee = updatedAttendees[nextIndex];
+        const res = await trainingRegisterService.notifyAttendeeToSign(updatedRegister, nextAttendee);
+        if (res.emailSent) {
+          toast.info(`Email & notification sent to next attendee: ${nextAttendee.traineeName} (${res.targetEmail})`);
+        } else {
+          toast.warning(`Next attendee (${nextAttendee.traineeName}) alerted in-app, but email failed${res.error ? `: ${res.error}` : '.'}`);
+        }
+      } else {
+        const res = await trainingRegisterService.notifyTrainerToSign(updatedRegister);
+        if (res.emailSent) {
+          toast.info(`Email & notification sent to Trainer: ${updatedRegister.trainerName} (${res.targetEmail})`);
+        } else {
+          toast.warning(`Trainer (${updatedRegister.trainerName}) alerted in-app, but email failed${res.error ? `: ${res.error}` : '.'}`);
+        }
+      }
+    } catch (notifyErr) {
+      console.error('Failed dispatching next-signer notification:', notifyErr);
+      toast.warning('Signature saved, but next signer email notification could not be sent.');
     }
   };
 

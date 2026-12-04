@@ -77,11 +77,19 @@ export default function MyAssessments() {
 
         setDepartments(allDepts);
 
-        const userSubmissions = allSubmissions.filter(s => s.employeeId === user.uid);
+        const userIds = new Set(
+          [user.uid, user.id, user.email].filter(Boolean).map(v => String(v).trim().toLowerCase())
+        );
+        const matchesCurrentUser = (val?: string | null) =>
+          Boolean(val && userIds.has(String(val).trim().toLowerCase()));
+
+        const userSubmissions = allSubmissions.filter(s => matchesCurrentUser(s.employeeId));
         
         // Assignments that are active and either not started or in progress
         const userAssignments = allAssignments.filter(a => {
-          const isTarget = a.targetIds.includes(user.uid) || (user.departmentId && a.targetIds.includes(user.departmentId));
+          const isTarget =
+            (a.targetIds || []).some(tid => matchesCurrentUser(tid)) ||
+            (user.departmentId && (a.targetIds || []).includes(user.departmentId));
           if (!isTarget || a.status !== 'active') return false;
           
           const assignmentSubs = userSubmissions.filter(s => s.assignmentId === a.id);
@@ -89,8 +97,6 @@ export default function MyAssessments() {
           // Check if expired
           const isExpired = new Date(a.dueDate) < new Date();
           if (isExpired) {
-            // Only hide if not in progress. If in progress, we might want to show it but block it in the portal
-            // Actually, per user request: "not allow to do the exam" if not completed before due date
             return false;
           }
 
@@ -106,16 +112,13 @@ export default function MyAssessments() {
           });
           if (hasPassed) return false;
 
-          // 3. Check attempt limit
+          // 3. Check attempt limit (exhausted original attempts are replaced by dedicated one-time re-assessment assignments)
           const attemptLimit = a.attemptLimit || 1;
           const completedSubs = assignmentSubs.filter(s => s.status !== 'in_progress');
           const inProgressSub = assignmentSubs.find(s => s.status === 'in_progress');
           
           if (completedSubs.length >= attemptLimit && !inProgressSub) {
-            // Only show if the last evaluation explicitly requires a retest (which might bypass the limit)
-            const lastSub = [...completedSubs].sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())[0];
-            const lastEval = lastSub ? allEvaluations.find(e => e.submissionId === lastSub.id) : null;
-            if (!lastEval?.retestRequired) return false;
+            return false;
           }
 
           return true;
@@ -361,7 +364,7 @@ export default function MyAssessments() {
         doc.setTextColor(80);
         
         const descY = currentY + 10;
-        const splitDesc = doc.splitTextToSize(`Template: ${template.description}`, 180);
+        const splitDesc = doc.splitTextToSize(`Template: ${template.description}`, 182);
         doc.text(splitDesc, 14, descY);
         currentY = descY + (splitDesc.length * 4) + 7;
       }
@@ -410,16 +413,18 @@ export default function MyAssessments() {
 
       autoTable(doc, {
         startY: currentY + 45,
+        margin: { left: 14, right: 14 },
         head: [['#', 'Question', 'Employee Answer', 'Result', 'Comments']],
         body: tableData,
         theme: 'grid',
-        headStyles: { fillColor: primaryColor },
+        styles: { fontSize: 8.5, cellPadding: 3, overflow: 'linebreak', valign: 'top' },
+        headStyles: { fillColor: primaryColor, valign: 'middle' },
         columnStyles: {
-          0: { cellWidth: 10 },
-          1: { cellWidth: 60 },
-          2: { cellWidth: 50 },
-          3: { cellWidth: 25 },
-          4: { cellWidth: 40 }
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 56 },
+          2: { cellWidth: 48 },
+          3: { cellWidth: 24, halign: 'center' },
+          4: { cellWidth: 44 }
         }
       });
 
@@ -430,7 +435,7 @@ export default function MyAssessments() {
         doc.setFontSize(12);
         doc.text('Reviewer Feedback', 14, finalY);
         doc.setFontSize(10);
-        const splitComments = doc.splitTextToSize(`Overall Comments: ${evaluation.overallComments || 'None'}`, 180);
+        const splitComments = doc.splitTextToSize(`Overall Comments: ${evaluation.overallComments || 'None'}`, 182);
         doc.text(splitComments, 14, finalY + 8);
         const reviewerY = finalY + 8 + Math.max(splitComments.length * 5, 6) + 2;
         doc.text(`Reviewer: ${trainerName}`, 14, reviewerY);
@@ -452,21 +457,21 @@ export default function MyAssessments() {
         doc.text(`Date & Time: ${formatSignatureDate(submission.submittedAt)}`, 14, sigY + 10);
         
         // Reviewer Signature
-        doc.line(110, sigY, 186, sigY);
+        doc.line(120, sigY, 196, sigY);
         doc.setTextColor(primaryColor);
         doc.setFont('helvetica', 'italic');
-        doc.text(trainerName, 110, sigY - 2);
+        doc.text(trainerName, 120, sigY - 2);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(100);
         doc.setFontSize(8);
-        doc.text('Reviewer Digital Signature', 110, sigY + 5);
-        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 110, sigY + 10);
+        doc.text('Reviewer Digital Signature', 120, sigY + 5);
+        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 120, sigY + 10);
       } else {
         doc.addPage();
         doc.setFontSize(12);
         doc.text('Reviewer Feedback', 14, 20);
         doc.setFontSize(10);
-        const splitComments = doc.splitTextToSize(`Overall Comments: ${evaluation.overallComments || 'None'}`, 180);
+        const splitComments = doc.splitTextToSize(`Overall Comments: ${evaluation.overallComments || 'None'}`, 182);
         doc.text(splitComments, 14, 28);
         const reviewerY = 28 + Math.max(splitComments.length * 5, 6) + 2;
         doc.text(`Reviewer: ${trainerName}`, 14, reviewerY);
@@ -487,15 +492,15 @@ export default function MyAssessments() {
         doc.text(`Date & Time: ${formatSignatureDate(submission.submittedAt)}`, 14, sigY + 10);
         
         // Reviewer Signature
-        doc.line(110, sigY, 186, sigY);
+        doc.line(120, sigY, 196, sigY);
         doc.setTextColor(primaryColor);
         doc.setFont('helvetica', 'italic');
-        doc.text(trainerName, 110, sigY - 2);
+        doc.text(trainerName, 120, sigY - 2);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(100);
         doc.setFontSize(8);
-        doc.text('Reviewer Digital Signature', 110, sigY + 5);
-        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 110, sigY + 10);
+        doc.text('Reviewer Digital Signature', 120, sigY + 5);
+        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 120, sigY + 10);
       }
 
       const userName = (user?.displayName || 'Unknown').replace(/\s+/g, '_');
@@ -551,16 +556,23 @@ export default function MyAssessments() {
             assignments.map((assignment) => (
               <div key={assignment.id} className="bg-card rounded-2xl border shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col">
                 <div className="p-6 flex-1">
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between gap-2 mb-4">
                     <div className="p-2 bg-primary/10 rounded-lg">
                       <ClipboardList className="w-5 h-5 text-primary" />
                     </div>
-                    <span className={cn(
-                      "px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                      assignment.status === 'active' ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
-                    )}>
-                      {assignment.status}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {assignment.isReassessment && (
+                        <span className="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                          One-Time Re-Assessment
+                        </span>
+                      )}
+                      <span className={cn(
+                        "px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider",
+                        assignment.status === 'active' ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+                      )}>
+                        {assignment.status}
+                      </span>
+                    </div>
                   </div>
                   
                   <h3 className="text-lg font-bold mb-2">{assignment.template?.name || 'Untitled Assessment'}</h3>
@@ -806,29 +818,32 @@ export default function MyAssessments() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <h4 className="font-bold text-xs uppercase text-muted-foreground tracking-wider border-b pb-1">Employee Information</h4>
-                  <div className="grid grid-cols-2 gap-y-2 text-sm">
+                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
                     <span className="text-muted-foreground">Name:</span>
-                    <span className="font-medium">{user?.displayName || 'N/A'}</span>
+                    <span className="font-medium break-words">{user?.displayName || 'N/A'}</span>
+                    <span className="text-muted-foreground">Employee ID:</span>
+                    <span className="font-medium font-mono text-primary break-words">{user?.employeeId || 'N/A'}</span>
                     <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium">{user?.email || 'N/A'}</span>
+                    <span className="font-medium break-words">{user?.email || 'N/A'}</span>
                     <span className="text-muted-foreground">Department:</span>
-                    <span className="font-medium">{modalExtraData?.deptName || 'Loading...'}</span>
+                    <span className="font-medium break-words">{modalExtraData?.deptName || 'Loading...'}</span>
                     <span className="text-muted-foreground">Designation:</span>
-                    <span className="font-medium">{user?.designation || 'N/A'}</span>
+                    <span className="font-medium break-words">{user?.designation || 'N/A'}</span>
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-y-2 text-sm">
+                  <h4 className="font-bold text-xs uppercase text-muted-foreground tracking-wider border-b pb-1">SOP Information</h4>
+                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
                     <span className="text-muted-foreground">SOP Name:</span>
-                    <span className="font-medium">{selectedResult.template?.name || 'N/A'}</span>
+                    <span className="font-medium break-words">{selectedResult.template?.name || 'N/A'}</span>
                     <span className="text-muted-foreground">SOP Version:</span>
-                    <span className="font-mono font-bold text-primary">{formatQuestionnaireVersion(selectedResult.template?.version) || '—'}</span>
+                    <span className="font-mono font-bold text-primary break-words">{formatQuestionnaireVersion(selectedResult.template?.version) || '—'}</span>
                     <span className="text-muted-foreground">Trainer Name:</span>
-                    <span className="font-medium">{modalExtraData?.reviewerName || 'Loading...'}</span>
+                    <span className="font-medium break-words">{modalExtraData?.reviewerName || 'Loading...'}</span>
                     <span className="text-muted-foreground">Submitted At:</span>
-                    <span className="font-medium">{formatDateTime(selectedResult.submission.submittedAt)}</span>
+                    <span className="font-medium break-words">{formatDateTime(selectedResult.submission.submittedAt)}</span>
                     <span className="text-muted-foreground">Duration:</span>
-                    <span className="font-medium">
+                    <span className="font-medium break-words">
                       {Math.floor(selectedResult.submission.durationTaken / 60)}m {selectedResult.submission.durationTaken % 60}s
                     </span>
                   </div>
@@ -899,21 +914,21 @@ export default function MyAssessments() {
                             };
 
                             return (
-                              <tr key={q.id} className="hover:bg-muted/30 transition-colors">
-                                <td className="px-4 py-3 text-center text-muted-foreground">{index + 1}</td>
-                                <td className="px-4 py-3 font-medium">{q.text}</td>
-                                <td className="px-4 py-3 text-muted-foreground">
+                              <tr key={q.id} className="hover:bg-muted/30 transition-colors align-top">
+                                <td className="px-4 py-3 text-center text-muted-foreground align-top whitespace-nowrap">{index + 1}</td>
+                                <td className="px-4 py-3 font-medium align-top">{q.text}</td>
+                                <td className="px-4 py-3 text-muted-foreground align-top break-words">
                                   {formatAnswer(answer)}
                                 </td>
-                                <td className="px-4 py-3 text-center">
+                                <td className="px-4 py-3 text-center align-top whitespace-nowrap">
                                   <span className={cn(
-                                    "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                    "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase",
                                     isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"
                                   )}>
                                     {isCorrect ? 'Correct' : 'Wrong'}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 text-muted-foreground italic text-xs">
+                                <td className="px-4 py-3 text-muted-foreground italic text-xs align-top break-words">
                                   {selectedResult.evaluation?.questionComments[q.id] || '-'}
                                 </td>
                               </tr>
@@ -938,7 +953,7 @@ export default function MyAssessments() {
                         </div>
                       </div>
                       
-                      <div className="pt-6 border-t flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div className="pt-6 border-t flex flex-wrap justify-between items-center gap-3">
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
                             {(modalExtraData?.reviewerName || 'U').charAt(0)}
@@ -948,7 +963,7 @@ export default function MyAssessments() {
                             <p className="text-sm font-bold">{modalExtraData?.reviewerName || 'Loading...'}</p>
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="text-left sm:text-right">
                           <p className="text-[10px] text-muted-foreground uppercase font-bold">Reviewed on</p>
                           <p className="text-sm font-medium">{selectedResult.evaluation.reviewedAt ? formatDateTime(selectedResult.evaluation.reviewedAt) : 'N/A'}</p>
                         </div>

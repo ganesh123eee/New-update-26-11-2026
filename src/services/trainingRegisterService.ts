@@ -107,22 +107,39 @@ export const trainingRegisterService = {
     );
   },
 
-  async sendEmail(to: string, subject: string, html: string): Promise<boolean> {
+  async sendEmail(to: string, subject: string, html: string): Promise<{ sent: boolean; error?: string }> {
+    const cleanTo = to?.trim();
+    if (!cleanTo) {
+      return { sent: false, error: 'Recipient email address is missing.' };
+    }
+    try {
+      await firestoreService.createDocument('mail', {
+        to: cleanTo,
+        subject,
+        html,
+        status: 'pending',
+        sentAt: null
+      });
+    } catch (mailLogErr) {
+      console.warn('Could not persist training register mail log:', mailLogErr);
+    }
+
     try {
       const res = await fetch('/api/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to, subject, html })
+        body: JSON.stringify({ to: cleanTo, subject, html })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.error) {
-        console.warn('Email API response error:', data);
-        return false;
+        const errMsg = data?.error || `HTTP ${res.status}`;
+        console.warn('Email API response error:', errMsg);
+        return { sent: false, error: errMsg };
       }
-      return true;
-    } catch (err) {
+      return { sent: true };
+    } catch (err: any) {
       console.error('Failed to dispatch email:', err);
-      return false;
+      return { sent: false, error: err?.message || 'Network error while sending email' };
     }
   },
 
@@ -130,7 +147,7 @@ export const trainingRegisterService = {
     register: TrainingRegister,
     attendee: TrainingAttendee,
     appUrl: string = window.location.origin
-  ): Promise<void> {
+  ): Promise<{ emailSent: boolean; inAppSent: boolean; targetEmail?: string; error?: string }> {
     const resolved = await resolveUserRecipient({
       userId: attendee.userId,
       employeeId: attendee.employeeId,
@@ -138,7 +155,7 @@ export const trainingRegisterService = {
       name: attendee.traineeName
     });
 
-    const targetEmail = resolved.email || attendee.email;
+    const targetEmail = (resolved.email || attendee.email)?.trim();
     const targetUid = resolved.uid || attendee.userId || attendee.employeeId;
 
     const registerUrl = `${appUrl}/training-registers/${register.id}`;
@@ -196,39 +213,52 @@ export const trainingRegisterService = {
       </div>
     `;
 
+    let emailResult: { sent: boolean; error?: string } = { sent: false, error: 'No email address on attendee record' };
     if (targetEmail) {
-      await this.sendEmail(
+      emailResult = await this.sendEmail(
         targetEmail,
         `Action Required: Digital Signature for Training - ${register.trainingTitle}`,
         html
       );
     }
 
-    // Create in-app notification using resolved user UID
+    let inAppSent = false;
     if (targetUid) {
-      await firestoreService.createDocument('notifications', {
-        userId: targetUid,
-        title: 'Training Register Signature Required',
-        message: `Please open and review the training register before signing: ${register.trainingTitle} (${register.date})`,
-        type: 'warning',
-        link: `/training-registers/${register.id}`,
-        read: false,
-        createdAt: new Date().toISOString()
-      });
+      try {
+        await firestoreService.createDocument('notifications', {
+          userId: targetUid,
+          title: 'Training Register Signature Required',
+          message: `Please open and review the training register before signing: ${register.trainingTitle} (${register.date})`,
+          type: 'warning',
+          link: `/training-registers/${register.id}`,
+          read: false,
+          createdAt: new Date().toISOString()
+        });
+        inAppSent = true;
+      } catch (notifErr) {
+        console.warn('Could not create in-app notification for attendee:', notifErr);
+      }
     }
+
+    return {
+      emailSent: emailResult.sent,
+      inAppSent,
+      targetEmail,
+      error: emailResult.error
+    };
   },
 
   async notifyTrainerToSign(
     register: TrainingRegister,
     appUrl: string = window.location.origin
-  ): Promise<void> {
+  ): Promise<{ emailSent: boolean; inAppSent: boolean; targetEmail?: string; error?: string }> {
     const resolved = await resolveUserRecipient({
       userId: register.trainerId,
       email: register.trainerEmail,
       name: register.trainerName
     });
 
-    const targetEmail = resolved.email || register.trainerEmail;
+    const targetEmail = (resolved.email || register.trainerEmail)?.trim();
     const targetUid = resolved.uid || register.trainerId;
 
     const registerUrl = `${appUrl}/training-registers/${register.id}`;
@@ -274,37 +304,51 @@ export const trainingRegisterService = {
       </div>
     `;
 
+    let emailResult: { sent: boolean; error?: string } = { sent: false, error: 'No email address on trainer record' };
     if (targetEmail) {
-      await this.sendEmail(
+      emailResult = await this.sendEmail(
         targetEmail,
         `Action Required: Trainer Signature Needed - ${register.trainingTitle}`,
         html
       );
     }
 
+    let inAppSent = false;
     if (targetUid) {
-      await firestoreService.createDocument('notifications', {
-        userId: targetUid,
-        title: 'Trainer Signature Required',
-        message: `All attendees have signed. Please open and review the register, then provide your Trainer signature for: ${register.trainingTitle}`,
-        type: 'info',
-        link: `/training-registers/${register.id}`,
-        read: false,
-        createdAt: new Date().toISOString()
-      });
+      try {
+        await firestoreService.createDocument('notifications', {
+          userId: targetUid,
+          title: 'Trainer Signature Required',
+          message: `All attendees have signed. Please open and review the register, then provide your Trainer signature for: ${register.trainingTitle}`,
+          type: 'info',
+          link: `/training-registers/${register.id}`,
+          read: false,
+          createdAt: new Date().toISOString()
+        });
+        inAppSent = true;
+      } catch (notifErr) {
+        console.warn('Could not create in-app notification for trainer:', notifErr);
+      }
     }
+
+    return {
+      emailSent: emailResult.sent,
+      inAppSent,
+      targetEmail,
+      error: emailResult.error
+    };
   },
 
   async notifyQualityAndIT(
     register: TrainingRegister,
     config: TrainingRegisterTemplateConfig,
     appUrl: string = window.location.origin
-  ): Promise<void> {
+  ): Promise<{ sentCount: number; failedEmails: string[] }> {
     const recipients = Array.from(
       new Set([...(config.qualityTeamEmails || []), ...(config.itTeamEmails || [])])
     ).filter(Boolean);
 
-    if (recipients.length === 0) return;
+    if (recipients.length === 0) return { sentCount: 0, failedEmails: [] };
 
     const viewUrl = `${appUrl}/training-registers/${register.id}`;
     const attendeeRows = register.attendees
@@ -391,13 +435,21 @@ export const trainingRegisterService = {
       </div>
     `;
 
+    let sentCount = 0;
+    const failedEmails: string[] = [];
     for (const email of recipients) {
-      await this.sendEmail(
+      const res = await this.sendEmail(
         email,
         `Completed Training Register: ${register.trainingTitle} (${register.date})`,
         html
       );
+      if (res.sent) {
+        sentCount++;
+      } else {
+        failedEmails.push(email);
+      }
     }
+    return { sentCount, failedEmails };
   },
 
   async generateTrainingRegisterPDF(

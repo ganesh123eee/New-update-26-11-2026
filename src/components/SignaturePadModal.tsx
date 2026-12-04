@@ -1,11 +1,11 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { X, Eraser, Check, PenTool, Type, Calendar, ShieldCheck, FileText, Eye, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Eraser, Check, PenTool, Type, Calendar, ShieldCheck, FileText, Eye, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { formatDate } from '../lib/utils';
 
 interface SignaturePadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (signatureDataUrl: string, formattedDate: string) => void;
+  onSave: (signatureDataUrl: string, formattedDate: string) => void | Promise<void>;
   title?: string;
   signerName: string;
   roleDescription?: string;
@@ -36,6 +36,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   const [typedName, setTypedName] = useState(signerName || '');
   const [selectedFont, setSelectedFont] = useState<'cursive' | 'serif' | 'script'>('cursive');
   const [reviewAttested, setReviewAttested] = useState(false);
+  const [saving, setSaving] = useState(false);
   
   // Format current date in strict DD-MMM-YYYY format
   const formattedToday = formatDate(defaultDate || new Date());
@@ -49,6 +50,8 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setReviewAttested(false);
+      setHasDrawn(false);
+      setSaving(false);
     }
   }, [isOpen]);
 
@@ -163,7 +166,8 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
     setHasDrawn(false);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
     let signatureUrl = '';
 
     if (mode === 'draw') {
@@ -196,8 +200,15 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
       signatureUrl = offscreen.toDataURL('image/png');
     }
 
-    onSave(signatureUrl, formattedToday);
-    onClose();
+    setSaving(true);
+    try {
+      await onSave(signatureUrl, formattedToday);
+      onClose();
+    } catch (err) {
+      console.error('Signature save failed inside modal:', err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -413,22 +424,24 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t bg-muted/30">
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-accent transition-colors"
+            className="px-4 py-2 text-sm font-medium border rounded-lg hover:bg-accent transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
             disabled={
+              saving ||
               (mode === 'draw' ? !hasDrawn : !typedName.trim()) ||
               (requireDocumentReview && (!documentReviewedConfirmed || !reviewAttested))
             }
             onClick={handleSave}
             className="flex items-center gap-2 px-5 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
           >
-            <Check className="w-4 h-4" />
-            Apply Digital Signature
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            {saving ? 'Saving Signature...' : 'Apply Digital Signature'}
           </button>
         </div>
       </div>

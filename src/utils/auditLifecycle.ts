@@ -16,7 +16,7 @@ import {
   inferAuditReason,
   inferAuditStage as inferDefaultAuditWhen
 } from '../services/firestoreService';
-import { formatQuestionnaireVersion } from '../lib/utils';
+import { formatAuditTimestamp, formatQuestionnaireVersion } from '../lib/utils';
 
 export interface ResolvedActor {
   uid?: string;
@@ -286,6 +286,9 @@ export function inferAuditStage(log: {
     act.includes('create') ||
     act.includes('assign') ||
     act.includes('initiat') ||
+    act.includes('trigger') ||
+    act.includes('re-assessment') ||
+    act.includes('reassessment') ||
     act.includes('draft')
   ) {
     return 'Initiation';
@@ -387,11 +390,11 @@ export function enrichAuditLogEntry(
           { ...regTrainer, roleInActivity: 'Designated Trainer' }
         ];
         if (act.includes('signed') || act.includes('document review')) {
-          list.push({ ...actor, roleInActivity: det.role || `Attendee${det.slNo ? ` #${det.slNo}` : ''}` });
+          list.push({ ...actor, roleInActivity: det.role || 'Trainee' });
         } else {
           for (const a of matchedReg.attendees || []) {
             const aa = resolveActorInfo(a.userId || a.employeeId || a.email, users, a.traineeName, a.email);
-            list.push({ ...aa, roleInActivity: `Attendee #${a.slNo}` });
+            list.push({ ...aa, roleInActivity: 'Trainee' });
           }
         }
         if (act.includes('completed')) {
@@ -405,13 +408,13 @@ export function enrichAuditLogEntry(
         if (act.includes('created & started') || act.includes('started signing')) {
           const first = matchedReg.attendees?.[0];
           if (first) {
-            notifiedOnFinish = [`Attendee #1: ${first.traineeName}${first.email ? ` (${first.email})` : ''} — Email & In-App Notification`];
+            notifiedOnFinish = [`${first.traineeName}${first.email ? ` (${first.email})` : ''} — Email & In-App Notification`];
           }
         } else if (act.includes('signed training register')) {
           const slNo = Number(det.slNo || 0);
           const nextAttendee = matchedReg.attendees?.find((a) => a.slNo === slNo + 1);
           if (nextAttendee) {
-            notifiedOnFinish = [`Next Attendee #${nextAttendee.slNo}: ${nextAttendee.traineeName}${nextAttendee.email ? ` (${nextAttendee.email})` : ''} — Email & In-App Notification`];
+            notifiedOnFinish = [`${nextAttendee.traineeName}${nextAttendee.email ? ` (${nextAttendee.email})` : ''} — Email & In-App Notification`];
           } else {
             notifiedOnFinish = [`Trainer: ${regTrainer.name}${regTrainer.email ? ` (${regTrainer.email})` : ''} — Email & In-App Notification`];
           }
@@ -425,19 +428,20 @@ export function enrichAuditLogEntry(
 
       if (!nextAfterFinish) {
         if (act.includes('draft')) {
-          nextAfterFinish = `${regInitiator.name} — Launch Signing Workflow to notify Attendee #1`;
+          const first = matchedReg.attendees?.[0];
+          nextAfterFinish = `${regInitiator.name} — Launch Signing Workflow to notify ${first?.traineeName || 'first trainee'}`;
         } else if (act.includes('created & started') || act.includes('started signing')) {
           const first = matchedReg.attendees?.[0];
           nextAfterFinish = first
-            ? `Attendee #1: ${first.traineeName}${first.email ? ` (${first.email})` : ''} — Review SOP document & sign`
-            : 'Attendees — Sequential document review & signatures';
+            ? `${first.traineeName}${first.email ? ` (${first.email})` : ''} — Review SOP document & sign`
+            : 'Trainees — Sequential document review & signatures';
         } else if (act.includes('confirmed document review')) {
           nextAfterFinish = `${actor.name} — Digital Signature unlocked (ready to sign)`;
         } else if (act.includes('signed training register')) {
           const slNo = Number(det.slNo || 0);
           const nextAttendee = matchedReg.attendees?.find((a) => a.slNo === slNo + 1);
           if (nextAttendee) {
-            nextAfterFinish = `Attendee #${nextAttendee.slNo}: ${nextAttendee.traineeName}${nextAttendee.email ? ` (${nextAttendee.email})` : ''} — Review document & provide signature`;
+            nextAfterFinish = `${nextAttendee.traineeName}${nextAttendee.email ? ` (${nextAttendee.email})` : ''} — Review document & sign`;
           } else {
             nextAfterFinish = `Designated Trainer: ${regTrainer.name}${regTrainer.email ? ` (${regTrainer.email})` : ''} — Review document & provide final sign-off`;
           }
@@ -500,18 +504,20 @@ export function enrichAuditLogEntry(
     }
 
     if (!nextAfterFinish) {
-      if (act.includes('assigned') || act.includes('assignment')) {
+      if (act.includes('re-assessment') || act.includes('reassessment')) {
+        nextAfterFinish = `Again Trigger 2nd Party: ${candidateActor?.name || targetCandidates.map((t) => t.name).join(', ') || 'Trainee'} — Complete one-time auto re-assessment`;
+      } else if (act.includes('assigned') || act.includes('assignment')) {
         const names = targetCandidates.map((t) => t.name).join(', ') || 'Assigned Trainee(s)';
         nextAfterFinish = `${names} — Start & complete assessment before due date (${matchedAssign?.dueDate || 'N/A'})`;
       } else if (act.includes('started assessment')) {
         nextAfterFinish = `${candidateActor?.name || actor.name} — Answer all questions and submit assessment`;
       } else if (act.includes('submitted assessment')) {
-        nextAfterFinish = `${assessorActor ? formatActorInline(assessorActor) : 'Assigned Assessor'} — Evaluate submission & finalize score/result`;
+        nextAfterFinish = `${assessorActor ? formatActorInline(assessorActor) : 'Assigned Assessor'} — Review submission & complete evaluation`;
       } else if (act.includes('completed evaluation')) {
         const retest = Boolean(det.retestRequired ?? matchedEval?.retestRequired);
         nextAfterFinish = retest
-          ? `HR/QM & Trainee (${candidateActor?.name || 'Candidate'}) — Re-assessment required & report archived with QA`
-          : `Quality Assurance (QA) & Trainee (${candidateActor?.name || 'Candidate'}) — Final report closed & distributed`;
+          ? `Again Trigger 2nd Party: Trainee (${candidateActor?.name || 'Candidate'}) — One-time auto re-assessment triggered & completion details shared with QA`
+          : `Quality Assurance (QA) & Trainee (${candidateActor?.name || 'Candidate'}) — Completion details closed & distributed`;
       }
     }
   }
@@ -528,6 +534,8 @@ export function enrichAuditLogEntry(
 
   return {
     ...log,
+    changes: sanitizeAuditChanges(log.changes),
+    details: sanitizeAuditDetails(log.details),
     resolvedEntityType,
     stage,
     when,
@@ -548,16 +556,104 @@ const EXCLUDED_RAW_DETAIL_KEYS = new Set([
   'initiatedByUid',
   'initiatedByName',
   'initiatedByEmail',
-  'initiatedByEmployeeId'
+  'initiatedByEmployeeId',
+  'whoInitiated',
+  'triggeredTo',
+  'traineeName',
+  'employeeId',
+  'assessorName',
+  'assessorEmail',
+  'trainerName',
+  'trainerEmail',
+  'completionDetails',
+  'againTrigger2ndParty',
+  'attendeeSlNo',
+  'slNo',
+  'attendee'
 ]);
+
+const STRIPPED_AUDIT_KEY_PATTERN = /^(score|finalscore|final_score|result|passmark|pass_mark|totalmarks|total_marks|questionscores|question_scores|tabswitchcount|tab_switch_count|tabswitchviolations|tab_switch_violations|percentage|marks|grade)$/i;
+const STRIPPED_AUDIT_FIELD_PATTERN = /(score|result|pass\s*mark|total\s*marks|percentage|tab\s*switch|marks|grade)/i;
+
+export function sanitizeAuditDetails(details: any): Record<string, any> {
+  if (!details || typeof details !== 'object' || Array.isArray(details)) return {};
+  const cleaned: Record<string, any> = {};
+  for (const [key, val] of Object.entries(details)) {
+    const normalizedKey = key.replace(/[\s_-]/g, '').toLowerCase();
+    if (STRIPPED_AUDIT_KEY_PATTERN.test(key) || STRIPPED_AUDIT_KEY_PATTERN.test(normalizedKey)) {
+      continue;
+    }
+    cleaned[key] = val;
+  }
+  return cleaned;
+}
+
+export function sanitizeAuditChanges(changes?: AuditChange[] | null): AuditChange[] | undefined {
+  if (!Array.isArray(changes)) return undefined;
+  const filtered = changes.filter((c) => {
+    if (!c || !c.field) return false;
+    return !STRIPPED_AUDIT_FIELD_PATTERN.test(String(c.field));
+  });
+  return filtered.length > 0 ? filtered : undefined;
+}
+
+export function sanitizeAuditDisplayText(text?: string | null): string {
+  if (!text) return '';
+  return String(text)
+    .replace(/\bfinal\s*score\s*:\s*[^|•,\n]+(\s*\|\s*|\s*•\s*)?/gi, '')
+    .replace(/\bscore\s*:\s*[^|•,\n]+(\s*\|\s*|\s*•\s*)?/gi, '')
+    .replace(/\bresult\s*:\s*(pass|fail|n\/a)[^|•,\n]*(\s*\|\s*|\s*•\s*)?/gi, '')
+    .replace(/\((pass|fail)\s*-\s*\d+(?:\.\d+)?%\)/gi, '(Completed)')
+    .replace(/&\s*finalize\s*score\/result/gi, '& complete evaluation')
+    .replace(/score\s*answers\s*&\s*finalize\s*result/gi, 'complete evaluation')
+    .replace(/\bNext\s+Attendee\s*#\d+\s*:\s*/gi, '')
+    .replace(/\bAttendee\s*#\d+\s*:\s*/gi, '')
+    .replace(/\b(First|Next)\s+Signer\s*\(\s*Attendee\s*#\d+\s*\)/gi, '$1 Signer')
+    .replace(/\bAttendee\s*#\d+\s*\(([^)]+)\)/gi, '$1')
+    .replace(/provide\s+Attendee\s*#\d+\s+(digital\s+)?signature/gi, 'provide $1signature')
+    .replace(/\bAttendee\s*#\d+\b/gi, 'Trainee')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+export function formatConciseHandoff(notifiedOnFinish?: string[], nextAfterFinish?: string): string {
+  const cleanNotified = Array.from(
+    new Set((notifiedOnFinish || []).map((n) => sanitizeAuditDisplayText(n)).filter(Boolean))
+  );
+  const cleanNext = sanitizeAuditDisplayText(nextAfterFinish);
+
+  if (cleanNotified.length === 0 && !cleanNext) return '';
+  if (cleanNotified.length === 0) return `Next: ${cleanNext}`;
+  if (!cleanNext) return `Triggered To: ${cleanNotified.join(', ')}`;
+
+  const nextPrefix = cleanNext.split('—')[0]?.trim().toLowerCase() || '';
+  const nextRecipientName = nextPrefix
+    .replace(/^(trainee|next|designated trainer|assigned assessor|again trigger 2nd party)\s*:\s*/i, '')
+    .split(/[([–—]/)[0]
+    .trim();
+
+  const notifiedAlreadyNamesNext =
+    nextRecipientName.length >= 3 &&
+    cleanNotified.some((n) => n.toLowerCase().includes(nextRecipientName));
+
+  if (notifiedAlreadyNamesNext) {
+    const nextActionOnly = cleanNext.includes('—') ? cleanNext.split('—').slice(1).join('—').trim() : '';
+    return nextActionOnly
+      ? `Triggered To: ${cleanNotified.join(', ')} (${nextActionOnly})`
+      : `Triggered To: ${cleanNotified.join(', ')}`;
+  }
+
+  return `Triggered To: ${cleanNotified.join(', ')} • Next: ${cleanNext}`;
+}
 
 export function formatDetailEntries(
   details: any,
   excludeHandoffKeys: boolean = true
 ): Array<{ label: string; value: string }> {
   if (!details || typeof details !== 'object') return [];
+  const safeDetails = sanitizeAuditDetails(details);
   const entries: Array<{ label: string; value: string }> = [];
-  for (const [key, val] of Object.entries(details)) {
+  for (const [key, val] of Object.entries(safeDetails)) {
     if (excludeHandoffKeys && EXCLUDED_RAW_DETAIL_KEYS.has(key)) continue;
     if (val === undefined || val === null || val === '') continue;
     const label = key
@@ -582,8 +678,27 @@ export function formatDetailEntries(
   return entries;
 }
 
-const sortEventsAsc = (events: LifecycleTimelineEvent[]) =>
-  [...events].sort((a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime());
+const sortEventsAsc = (events: LifecycleTimelineEvent[]) => {
+  const sorted = [...events].sort(
+    (a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
+  );
+  const seenIds = new Set<string>();
+  const unique: LifecycleTimelineEvent[] = [];
+  for (const ev of sorted) {
+    if (ev.id && seenIds.has(ev.id)) {
+      if (ev.source === 'audit_log') continue;
+      let suffix = 2;
+      while (seenIds.has(`${ev.id}-${suffix}`)) suffix++;
+      const dedupedId = `${ev.id}-${suffix}`;
+      seenIds.add(dedupedId);
+      unique.push({ ...ev, id: dedupedId });
+      continue;
+    }
+    if (ev.id) seenIds.add(ev.id);
+    unique.push(ev);
+  }
+  return unique;
+};
 
 export function matchesSubmissionOrAssignmentLog(
   log: AuditLog,
@@ -640,15 +755,24 @@ export function buildEvaluationReportLifecycle(params: {
 
   const matchedLogs = logs.filter((l) => matchesSubmissionOrAssignmentLog(l, submission?.id, assignment?.id));
 
-  const findLog = (predicate: (l: AuditLog) => boolean) => matchedLogs.find(predicate);
+  const consumeMatching = (predicate: (l: AuditLog) => boolean): AuditLog | undefined => {
+    const matches = matchedLogs.filter(predicate);
+    for (const m of matches) {
+      if (m.id) consumedLogIds.add(m.id);
+    }
+    return matches[0];
+  };
 
-  const assignCreateLog = findLog((l) => {
+  const events: LifecycleTimelineEvent[] = [];
+  const consumedLogIds = new Set<string>();
+
+  const assignCreateLog = consumeMatching((l) => {
     const act = l.action.toLowerCase();
     return act.includes('created assessment assignment') || act.includes('assigned assessment');
   });
-  const startedLog = findLog((l) => l.action.toLowerCase().includes('started assessment'));
-  const submittedLog = findLog((l) => l.action.toLowerCase().includes('submitted assessment'));
-  const evaluatedLog = findLog((l) => l.action.toLowerCase().includes('completed evaluation'));
+  const startedLog = consumeMatching((l) => l.action.toLowerCase().includes('started assessment'));
+  const submittedLog = consumeMatching((l) => l.action.toLowerCase().includes('submitted assessment'));
+  const evaluatedLog = consumeMatching((l) => l.action.toLowerCase().includes('completed evaluation'));
 
   const initiatorActor = resolveActorInfo(
     assignment?.assignedBy || assignCreateLog?.userId,
@@ -667,12 +791,8 @@ export function buildEvaluationReportLifecycle(params: {
     ...qaRecipients.map((q) => ({ ...q, roleInActivity: 'QA (Completion Notified)' }))
   ]);
 
-  const events: LifecycleTimelineEvent[] = [];
-  const consumedLogIds = new Set<string>();
-
   // 1. Initiation / Assignment Created
   if (assignment || assignCreateLog) {
-    if (assignCreateLog) consumedLogIds.add(assignCreateLog.id);
     const targetNames =
       assignment?.type === 'department'
         ? (assignment.targetIds || [])
@@ -712,10 +832,12 @@ export function buildEvaluationReportLifecycle(params: {
       entityId,
       entityTitle,
       source: assignCreateLog ? 'audit_log' : 'record_state',
-      summary: `Initiated by ${initiatorActor.name}. Assigned "${template?.name || 'Assessment'}"${templateVer ? ` (${templateVer})` : ''} to ${targetNames || 'candidate(s)'} with Assessor ${assessorActor?.name || 'N/A'}.`,
-      changes: assignCreateLog?.changes,
-      details: {
+      summary: `Initiated by ${initiatorActor.name}. Triggered to ${targetNames || 'candidate(s)'} with Assessor ${assessorActor?.name || 'N/A'}.`,
+      changes: sanitizeAuditChanges(assignCreateLog?.changes),
+      details: sanitizeAuditDetails({
         ...(assignCreateLog?.details || {}),
+        whoInitiated: formatActorInline(initiatorActor),
+        triggeredTo: targetNames || 'Assigned Candidate(s)',
         templateName: template?.name || 'Assessment',
         ...(templateVer ? { templateVersion: templateVer } : {}),
         documentCode: template?.documentCode || 'N/A',
@@ -725,9 +847,9 @@ export function buildEvaluationReportLifecycle(params: {
         dueDate: assignment?.dueDate || 'N/A',
         durationLimitMinutes: assignment?.duration || template?.duration || 30,
         attemptLimit: assignment?.attemptLimit || 1,
-        allowRetest: assignment?.allowRetest ?? false,
+        againTrigger2ndParty: assignment?.isReassessment ? 'One-Time Auto Re-Assessment' : 'No',
         notificationsEnabled: assignment?.notificationEnabled ?? true
-      }
+      })
     });
   }
 
@@ -756,8 +878,8 @@ export function buildEvaluationReportLifecycle(params: {
       entityTitle,
       source: startedLog ? 'audit_log' : 'record_state',
       summary: `${candidateActor.name} opened and started the assessment.`,
-      changes: startedLog?.changes,
-      details: {
+      changes: sanitizeAuditChanges(startedLog?.changes),
+      details: sanitizeAuditDetails({
         ...(startedLog?.details || {}),
         submissionId: submission.id,
         traineeName: candidateActor.name,
@@ -765,7 +887,7 @@ export function buildEvaluationReportLifecycle(params: {
         department: deptName || 'N/A',
         templateName: template?.name || 'Assessment',
         ...(templateVer ? { templateVersion: templateVer } : {})
-      }
+      })
     });
   }
 
@@ -801,22 +923,21 @@ export function buildEvaluationReportLifecycle(params: {
       ]),
       notifiedOnFinish: recordedSubmitNotified.length > 0 ? recordedSubmitNotified : fallbackSubmitNotified,
       nextAfterFinish: assessorActor
-        ? `Assigned Assessor: ${formatActorInline(assessorActor)} — Perform evaluation, score answers & finalize result`
-        : 'Assigned Assessor — Perform evaluation & finalize result',
+        ? `Assigned Assessor: ${formatActorInline(assessorActor)} — Review submission & record completion`
+        : 'Assigned Assessor — Review submission & record completion',
       entityType: 'assessment_report',
       entityId,
       entityTitle,
       source: submittedLog ? 'audit_log' : 'record_state',
       summary: `${candidateActor.name} submitted ${answeredCount}/${totalQuestions} answers in ${durationMin}m ${durationSec}s. Handed off to Assessor ${assessorActor?.name || 'N/A'}.`,
-      changes: submittedLog?.changes,
-      details: {
+      changes: sanitizeAuditChanges(submittedLog?.changes),
+      details: sanitizeAuditDetails({
         ...(submittedLog?.details || {}),
         submissionId: submission.id,
         questionsAnswered: `${answeredCount} / ${totalQuestions}`,
         durationTaken: `${durationMin}m ${durationSec}s`,
-        tabSwitchViolations: submission.tabSwitchCount || 0,
         submissionStatus: submission.status
-      }
+      })
     });
   }
 
@@ -834,8 +955,6 @@ export function buildEvaluationReportLifecycle(params: {
     const evalTimestamp = evaluation?.reviewedAt || evaluatedLog?.timestamp || '';
     closedBy = { ...evalActor, timestamp: evalTimestamp };
 
-    const scoreVal = evaluation?.finalScore ?? evaluatedLog?.details?.score;
-    const resultVal = (evaluation?.result || evaluatedLog?.details?.result || '').toUpperCase();
     const retest = Boolean(evaluation?.retestRequired ?? evaluatedLog?.details?.retestRequired);
 
     const recordedEvalNotified = normalizeStringList(evaluatedLog?.details?.notifiedRecipients);
@@ -854,9 +973,10 @@ export function buildEvaluationReportLifecycle(params: {
     const nextStr =
       evaluatedLog?.details?.nextStepOwner ||
       (retest
-        ? `HR/QM & Trainee (${candidateActor.name}) — Re-assessment required; Final report shared with QA & Trainee`
-        : `Quality Assurance (QA) & Trainee (${candidateActor.name}) — Assessment closed & final report archived`);
+        ? `Again Trigger 2nd Party: Trainee (${candidateActor.name}) — One-time auto re-assessment triggered & completion details shared with QA`
+        : `Quality Assurance (QA) & Trainee (${candidateActor.name}) — Completion details closed & archived`);
 
+    const cleanedEvalChanges = sanitizeAuditChanges(evaluatedLog?.changes);
     events.push({
       id: evaluatedLog?.id || `eval-${evaluation?.id || entityId}`,
       stage: 'Closing',
@@ -867,7 +987,7 @@ export function buildEvaluationReportLifecycle(params: {
       actor: evalActor,
       initiatedBy: initiatorActor,
       involvedParties: dedupeParticipants([
-        { ...evalActor, roleInActivity: 'Assessor (Closed Report)' },
+        { ...evalActor, roleInActivity: 'Assessor (Completion)' },
         { ...candidateActor, roleInActivity: 'Trainee (Notified)' },
         { ...initiatorActor, roleInActivity: 'Initiator' },
         ...qaRecipients.map((q) => ({ ...q, roleInActivity: 'QA (Notified)' }))
@@ -878,29 +998,38 @@ export function buildEvaluationReportLifecycle(params: {
       entityId,
       entityTitle,
       source: evaluatedLog ? 'audit_log' : 'record_state',
-      summary: `Evaluated and closed by ${evalActor.name}. Final Score: ${scoreVal !== undefined ? `${Number(scoreVal).toFixed(1)}%` : 'N/A'} | Result: ${resultVal || 'N/A'}.`,
-      changes: evaluatedLog?.changes || [
+      summary: `Evaluation completed and closed by ${evalActor.name}.${retest ? ' Again Trigger 2nd Party: One-time auto re-assessment triggered.' : ' Completion details delivered to Trainee, Assessor & QA.'}`,
+      changes: cleanedEvalChanges || [
         { field: 'Status', from: 'submitted', to: 'completed' },
-        ...(scoreVal !== undefined ? [{ field: 'Final Score', from: '-', to: `${Number(scoreVal).toFixed(1)}%` }] : []),
-        ...(resultVal ? [{ field: 'Result', from: '-', to: resultVal }] : []),
-        { field: 'Retest Required', from: '-', to: retest ? 'Yes' : 'No' }
+        { field: 'Completion Details', from: 'Under Review', to: 'Evaluated & Completed' },
+        { field: 'Again Trigger 2nd Party', from: '-', to: retest ? 'One-Time Auto Re-Assessment Triggered' : 'Not Required' }
       ],
-      details: {
+      details: sanitizeAuditDetails({
         ...(evaluatedLog?.details || {}),
         evaluationId: evaluation?.id,
+        whoInitiated: formatActorInline(initiatorActor),
+        triggeredTo: formatActorInline(candidateActor),
         assessorName: evalActor.name,
         assessorEmail: evalActor.email,
-        finalScore: scoreVal !== undefined ? `${Number(scoreVal).toFixed(1)}%` : 'N/A',
-        result: resultVal || 'N/A',
-        retestRequired: retest,
+        completionDetails: `Completed by ${evalActor.name}${evalTimestamp ? ` at ${formatAuditTimestamp(evalTimestamp)}` : ''}`,
+        againTrigger2ndParty: retest ? 'One-Time Auto Re-Assessment Triggered' : 'No',
         overallComments: evaluation?.overallComments || 'N/A'
-      }
+      })
     });
   }
 
-  // 5. Merge remaining recorded auditLogs (views, downloads, tab switch warnings, edits)
+  // 5. Merge remaining recorded auditLogs (views, downloads, re-assessment triggers, edits)
+  const seenEvalActionActor = new Set<string>();
   for (const log of matchedLogs) {
     if (consumedLogIds.has(log.id)) continue;
+    const actLower = String(log.action || '').toLowerCase();
+    if (submission && submission.status !== 'in_progress' && actLower.includes('auto-save')) {
+      continue;
+    }
+    const actorKey = `${actLower}|${(log.userId || log.userEmail || '').toLowerCase()}`;
+    if (seenEvalActionActor.has(actorKey)) continue;
+    seenEvalActionActor.add(actorKey);
+
     const enriched = enrichAuditLogEntry(log, users, {
       submissions: submission ? [submission] : [],
       assignments: assignment ? [assignment] : [],
@@ -920,35 +1049,37 @@ export function buildEvaluationReportLifecycle(params: {
       initiatedBy: enriched.initiatedBy || initiatorActor,
       involvedParties: enriched.involvedParties,
       notifiedOnFinish: enriched.notifiedOnFinish,
-      nextAfterFinish: enriched.nextAfterFinish || 'No further workflow handoff required (Audit Record)',
+      nextAfterFinish: enriched.nextAfterFinish || 'No further workflow handoff required',
       entityType: 'assessment_report',
       entityId,
       entityTitle,
       source: 'audit_log',
       summary: `${log.action} performed by ${enriched.actor.name}${enriched.actor.email ? ` (${enriched.actor.email})` : ''}.`,
-      changes: log.changes,
-      details: log.details || {}
+      changes: enriched.changes,
+      details: enriched.details
     });
   }
 
   const sortedEvents = sortEventsAsc(events);
   const currentStatus = evaluation
-    ? `Closed (${evaluation.result.toUpperCase()} - ${evaluation.finalScore.toFixed(1)}%)`
+    ? evaluation.retestRequired
+      ? 'Completed — Again Trigger 2nd Party (Auto Re-Assessment)'
+      : 'Completed & Closed'
     : submission
     ? submission.status === 'in_progress'
       ? 'In Progress (Candidate Taking Assessment)'
-      : 'Submitted (Awaiting Assessor Closure)'
-    : 'Assigned (Not Started)';
+      : 'Submitted (Awaiting Assessor Evaluation)'
+    : 'Assigned (Triggered to Candidate)';
 
   const nextStepSummary = evaluation
     ? evaluation.retestRequired
-      ? `Re-assessment required for ${candidateActor.name}; completion report delivered to Trainee, Assessor & QA.`
-      : `Workflow closed — completion report delivered to Trainee, Assessor & QA.`
+      ? `Again Trigger 2nd Party: One-time auto re-assessment triggered for ${candidateActor.name}; completion details delivered to Trainee, Assessor & QA.`
+      : `Completed — completion details delivered to Trainee, Assessor & QA.`
     : submission
     ? submission.status === 'in_progress'
-      ? `Waiting for ${candidateActor.name} to complete & submit.`
-      : `Next: Assigned Assessor (${assessorActor ? formatActorInline(assessorActor) : 'N/A'}) to evaluate & close.`
-    : `Next: Assigned Trainee(s) (${targetCandidates.map((t) => t.name).join(', ') || 'Pending'}) to start & submit.`;
+      ? `Waiting for ${candidateActor.name} to view & submit.`
+      : `Next: Assigned Assessor (${assessorActor ? formatActorInline(assessorActor) : 'N/A'}) to complete evaluation.`
+    : `Next: Assigned Trainee(s) (${targetCandidates.map((t) => t.name).join(', ') || 'Pending'}) to view & submit.`;
 
   return {
     entityType: 'assessment_report',
@@ -967,10 +1098,10 @@ export function buildEvaluationReportLifecycle(params: {
         : sortedEvents[sortedEvents.length - 1]?.notifiedOnFinish || [],
     nextStepSummary,
     metrics: [
-      { label: 'Template & Version', value: `${template?.name || 'Assessment'}${templateVer ? ` (${templateVer})` : ''}` },
-      { label: 'Final Score', value: evaluation ? `${evaluation.finalScore.toFixed(1)}%` : 'Pending' },
-      { label: 'Result', value: evaluation ? evaluation.result.toUpperCase() : 'Pending' },
-      { label: 'Tab Switches', value: String(submission?.tabSwitchCount ?? 0) }
+      { label: 'Who Initiated', value: formatActorInline(initiatorActor) },
+      { label: 'To Whom Triggered', value: submission ? formatActorInline(candidateActor) : (targetCandidates.map((t) => t.name).join(', ') || 'Assigned') },
+      { label: 'Completion Details', value: evaluation ? `Completed by ${assessorActor?.name || 'Assessor'}${closedBy?.timestamp ? ` (${formatAuditTimestamp(closedBy.timestamp)})` : ''}` : (submission ? `Submitted (${submission.status.replace(/_/g, ' ')})` : 'Pending') },
+      { label: 'Again Trigger 2nd Party', value: evaluation?.retestRequired ? 'One-Time Auto Re-Assessment' : (assignment?.isReassessment ? '2nd Party Active' : 'Not Triggered') }
     ],
     events: sortedEvents
   };
@@ -1027,7 +1158,7 @@ export function buildTrainingRegisterLifecycle(params: {
     { ...trainerActor, roleInActivity: 'Designated Trainer' },
     ...attendeeActors.map(({ attendee, actor }) => ({
       ...actor,
-      roleInActivity: `Attendee #${attendee.slNo} (${attendee.status})`
+      roleInActivity: `Trainee (${attendee.status})`
     })),
     ...qaRecipients.map((q) => ({ ...q, roleInActivity: 'QA (Completion Notified)' })),
     ...itRecipients.map((it) => ({ ...it, roleInActivity: 'IT (Completion Notified)' }))
@@ -1035,12 +1166,23 @@ export function buildTrainingRegisterLifecycle(params: {
 
   const events: LifecycleTimelineEvent[] = [];
   const consumedLogIds = new Set<string>();
+  const consumeAllRegLogs = (predicate: (l: AuditLog) => boolean): AuditLog | undefined => {
+    const list = matchedLogs.filter(predicate);
+    for (const l of list) {
+      if (l.id) consumedLogIds.add(l.id);
+    }
+    return list[0];
+  };
+
+  if (createLog?.id) consumedLogIds.add(createLog.id);
 
   const firstAttendee = attendeeActors[0];
-  const launchedImmediately = Boolean(createLog?.action.toLowerCase().includes('started') || (register.workflowStatus !== 'draft' && !startWorkflowLog));
+  const launchedImmediately = Boolean(
+    createLog?.action.toLowerCase().includes('started') ||
+      (register.workflowStatus !== 'draft' && !startWorkflowLog)
+  );
 
   // 1. Initiation
-  if (createLog) consumedLogIds.add(createLog.id);
   const initiatedAt = createLog?.timestamp || register.createdAt || register.updatedAt;
   events.push({
     id: createLog?.id || `reg-init-${entityId}`,
@@ -1054,17 +1196,17 @@ export function buildTrainingRegisterLifecycle(params: {
     involvedParties: dedupeParticipants([
       { ...initiatorActor, roleInActivity: 'Initiator' },
       { ...trainerActor, roleInActivity: 'Designated Trainer' },
-      ...attendeeActors.map(({ attendee, actor }) => ({
+      ...attendeeActors.map(({ actor }) => ({
         ...actor,
-        roleInActivity: `Attendee #${attendee.slNo}`
+        roleInActivity: 'Trainee'
       }))
     ]),
     notifiedOnFinish: launchedImmediately && firstAttendee
-      ? [`Attendee #1: ${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
-      : normalizeStringList(createLog?.details?.notifiedRecipients),
+      ? [`${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
+      : normalizeStringList(createLog?.details?.notifiedRecipients).map((item) => sanitizeAuditDisplayText(item)),
     nextAfterFinish: launchedImmediately && firstAttendee
-      ? `Attendee #1: ${formatActorInline(firstAttendee.actor)} — Open register, review SOP document & provide digital signature`
-      : `${initiatorActor.name} — Launch Signing Workflow to invite Attendee #1`,
+      ? `${formatActorInline(firstAttendee.actor)} — Review SOP document & provide digital signature`
+      : `${initiatorActor.name} — Launch Signing Workflow to invite ${firstAttendee?.actor.name || 'first trainee'}`,
     entityType: 'training_register',
     entityId,
     entityTitle,
@@ -1085,7 +1227,7 @@ export function buildTrainingRegisterLifecycle(params: {
     }
   });
 
-  // 2. Signing Workflow Started (if distinct from create)
+  // 2. Signing Workflow Started (only if distinct from createLog)
   if (startWorkflowLog && !consumedLogIds.has(startWorkflowLog.id)) {
     consumedLogIds.add(startWorkflowLog.id);
     const startActor = resolveActorInfo(startWorkflowLog.userId, users, undefined, startWorkflowLog.userEmail);
@@ -1101,23 +1243,23 @@ export function buildTrainingRegisterLifecycle(params: {
       involvedParties: dedupeParticipants([
         { ...startActor, roleInActivity: 'Workflow Launcher' },
         { ...trainerActor, roleInActivity: 'Designated Trainer' },
-        ...(firstAttendee ? [{ ...firstAttendee.actor, roleInActivity: 'First Signer (Attendee #1)' }] : [])
+        ...(firstAttendee ? [{ ...firstAttendee.actor, roleInActivity: `First Signer (${firstAttendee.actor.name})` }] : [])
       ]),
       notifiedOnFinish: firstAttendee
-        ? [`Attendee #1: ${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
+        ? [`${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
         : [],
       nextAfterFinish: firstAttendee
-        ? `Attendee #1: ${formatActorInline(firstAttendee.actor)} — Open register, confirm SOP document review & digitally sign`
-        : 'Attendees — Begin signing sequence',
+        ? `${formatActorInline(firstAttendee.actor)} — Review SOP document & digitally sign`
+        : 'Trainees — Begin signing sequence',
       entityType: 'training_register',
       entityId,
       entityTitle,
       source: 'audit_log',
-      summary: `Sequential digital signing workflow launched by ${startActor.name}. Invited Attendee #1 (${firstAttendee?.actor.name || 'N/A'}).`,
+      summary: `Sequential digital signing workflow launched by ${startActor.name}. Invited ${firstAttendee?.actor.name || 'first trainee'}.`,
       changes: startWorkflowLog.changes,
       details: startWorkflowLog.details || {}
     });
-  } else if (register.workflowStatus !== 'draft' && !startWorkflowLog) {
+  } else if (register.workflowStatus !== 'draft' && !startWorkflowLog && !launchedImmediately) {
     events.push({
       id: `reg-workflow-${entityId}`,
       stage: 'In Progress',
@@ -1129,19 +1271,19 @@ export function buildTrainingRegisterLifecycle(params: {
       initiatedBy: initiatorActor,
       involvedParties: dedupeParticipants([
         { ...initiatorActor, roleInActivity: 'Workflow Launcher' },
-        ...(firstAttendee ? [{ ...firstAttendee.actor, roleInActivity: 'First Signer (Attendee #1)' }] : [])
+        ...(firstAttendee ? [{ ...firstAttendee.actor, roleInActivity: `First Signer (${firstAttendee.actor.name})` }] : [])
       ]),
       notifiedOnFinish: firstAttendee
-        ? [`Attendee #1: ${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
+        ? [`${formatActorInline(firstAttendee.actor)} (Email & In-App Invitation)`]
         : [],
       nextAfterFinish: firstAttendee
-        ? `Attendee #1: ${formatActorInline(firstAttendee.actor)} — Open register, confirm SOP document review & digitally sign`
-        : 'Attendees — Begin signing sequence',
+        ? `${formatActorInline(firstAttendee.actor)} — Review SOP document & digitally sign`
+        : 'Trainees — Begin signing sequence',
       entityType: 'training_register',
       entityId,
       entityTitle,
       source: 'record_state',
-      summary: `Sequential signing started for ${register.attendees?.length || 0} listed attendees.`,
+      summary: `Sequential signing started for ${register.attendees?.length || 0} listed trainees.`,
       details: {
         firstSigner: register.attendees?.[0]?.traineeName || 'N/A',
         workflowStatus: register.workflowStatus
@@ -1149,17 +1291,21 @@ export function buildTrainingRegisterLifecycle(params: {
     });
   }
 
-  // 2b. Track Registered Open Access Proofs from register.openedBy + audit logs
+  // 2b. Track Registered Open Access Proofs (deduplicated per user)
   const openedAuditLogs = matchedLogs.filter((l) => l.action.toLowerCase().includes('opened training register'));
+  const seenOpenUserKeys = new Set<string>();
   for (const openLog of openedAuditLogs) {
-    consumedLogIds.add(openLog.id);
+    if (openLog.id) consumedLogIds.add(openLog.id);
     const openActor = resolveActorInfo(openLog.userId, users, undefined, openLog.userEmail);
+    const userKey = (openActor.uid || openActor.email || openActor.name).toLowerCase().trim();
+    if (seenOpenUserKeys.has(userKey)) continue;
+    seenOpenUserKeys.add(userKey);
     events.push({
       id: openLog.id,
       stage: 'In Progress',
       when: openLog.when || inferDefaultAuditWhen(openLog.action, 'Training Registers', openLog.details),
       timestamp: openLog.timestamp,
-      action: openLog.action,
+      action: `${openActor.name} Opened Training Register`,
       why: openLog.why || inferAuditReason(openLog.action, 'Training Registers', openLog.details),
       actor: openActor,
       initiatedBy: initiatorActor,
@@ -1178,20 +1324,17 @@ export function buildTrainingRegisterLifecycle(params: {
     });
   }
   for (const openRec of register.openedBy || []) {
-    const hasLogAlready = openedAuditLogs.some(
-      (l) =>
-        (openRec.uid && l.userId === openRec.uid) ||
-        (openRec.email && l.userEmail?.toLowerCase().trim() === openRec.email.toLowerCase().trim())
-    );
-    if (!hasLogAlready) {
-      const openActor = resolveActorInfo(openRec.uid || openRec.email, users, openRec.name, openRec.email);
-      const roleLabel = openRec.role === 'trainer' ? 'Trainer' : openRec.role === 'trainee' ? 'Attendee' : 'Manager';
+    const openActor = resolveActorInfo(openRec.uid || openRec.email, users, openRec.name, openRec.email);
+    const userKey = (openActor.uid || openActor.email || openActor.name).toLowerCase().trim();
+    if (!seenOpenUserKeys.has(userKey)) {
+      seenOpenUserKeys.add(userKey);
+      const roleLabel = openRec.role === 'trainer' ? 'Trainer' : openRec.role === 'trainee' ? 'Trainee' : 'Manager';
       events.push({
         id: `reg-open-${entityId}-${openRec.uid || openRec.email}`,
         stage: 'In Progress',
         when: inferDefaultAuditWhen('Opened Training Register', 'Training Registers'),
         timestamp: openRec.openedAt,
-        action: 'Opened Training Register',
+        action: `${openActor.name} Opened Training Register`,
         why: inferAuditReason('Opened Training Register', 'Training Registers'),
         actor: openActor,
         initiatedBy: initiatorActor,
@@ -1214,46 +1357,46 @@ export function buildTrainingRegisterLifecycle(params: {
     }
   }
 
-  // 3. Attendee Document Reviews & Signatures
+  // 3. Attendee Document Reviews & Signatures (using actual attendee names)
   for (let i = 0; i < attendeeActors.length; i++) {
     const { attendee, actor: attendeeActor } = attendeeActors[i];
     const nextAttendeeEntry = attendeeActors[i + 1];
 
     // Document review confirmation
-    const docReviewLog = matchedLogs.find(
+    const docReviewLog = consumeAllRegLogs(
       (l) =>
+        !consumedLogIds.has(l.id) &&
         l.action.toLowerCase().includes('confirmed document review') &&
-        ((attendee.email && l.userEmail?.toLowerCase().trim() === attendee.email.toLowerCase().trim()) ||
-          (attendee.userId && l.userId === attendee.userId) ||
-          (attendee.employeeId && l.userId === attendee.employeeId))
+        l.details?.role !== 'Trainer' &&
+        (l.details?.slNo !== undefined
+          ? l.details.slNo === attendee.slNo
+          : (attendee.email && l.userEmail?.toLowerCase().trim() === attendee.email.toLowerCase().trim()) ||
+            (attendee.userId && l.userId === attendee.userId) ||
+            (attendee.employeeId && l.userId === attendee.employeeId))
     );
 
     if (docReviewLog || (attendee.documentReviewed && attendee.documentReviewedAt)) {
-      if (docReviewLog) consumedLogIds.add(docReviewLog.id);
       events.push({
         id: docReviewLog?.id || `doc-review-${entityId}-${attendee.slNo}`,
         stage: 'Review / Signature',
         when: docReviewLog?.when || inferDefaultAuditWhen('Confirmed Document Review', 'Training Registers', docReviewLog?.details),
         timestamp: attendee.documentReviewedAt || docReviewLog?.timestamp || '',
-        action: `Attendee #${attendee.slNo} Confirmed Document Review`,
+        action: `${attendeeActor.name} Confirmed Document Review`,
         why: docReviewLog?.why || inferAuditReason('Confirmed Document Review', 'Training Registers', docReviewLog?.details),
         actor: attendeeActor,
         initiatedBy: initiatorActor,
         involvedParties: dedupeParticipants([
-          { ...attendeeActor, roleInActivity: `Attendee #${attendee.slNo} (Reviewer)` },
+          { ...attendeeActor, roleInActivity: 'Trainee (Document Reviewer)' },
           { ...trainerActor, roleInActivity: 'Designated Trainer' }
         ]),
         notifiedOnFinish: [],
-        nextAfterFinish: `${formatActorInline(attendeeActor)} — Digital signature unlocked (provide Attendee #${attendee.slNo} signature)`,
+        nextAfterFinish: `${formatActorInline(attendeeActor)} — Digital signature unlocked`,
         entityType: 'training_register',
         entityId,
         entityTitle,
         source: docReviewLog ? 'audit_log' : 'record_state',
         summary: `${attendeeActor.name} reviewed & confirmed SOP/Training Material prior to signing.`,
         details: {
-          attendeeSlNo: attendee.slNo,
-          traineeName: attendeeActor.name,
-          employeeId: attendeeActor.employeeId || attendee.employeeId || 'N/A',
           documentTitle: register.documentTitle || register.trainingTitle,
           documentCode: register.documentCode || register.templateDocCode,
           ...(formatQuestionnaireVersion(register.documentVersion || register.templateVersion)
@@ -1264,22 +1407,23 @@ export function buildTrainingRegisterLifecycle(params: {
     }
 
     // Attendee Signature
-    const signLog = matchedLogs.find(
+    const signLog = consumeAllRegLogs(
       (l) =>
+        !consumedLogIds.has(l.id) &&
         l.action.toLowerCase().includes('signed training register') &&
-        (l.details?.slNo === attendee.slNo ||
-          l.details?.attendee === attendee.traineeName ||
-          (attendee.userId && l.userId === attendee.userId) ||
-          (attendee.email && l.userEmail?.toLowerCase().trim() === attendee.email.toLowerCase().trim()))
+        (l.details?.slNo !== undefined
+          ? l.details.slNo === attendee.slNo
+          : l.details?.attendee === attendee.traineeName ||
+            (attendee.userId && l.userId === attendee.userId) ||
+            (attendee.email && l.userEmail?.toLowerCase().trim() === attendee.email.toLowerCase().trim()))
     );
 
     if (signLog || attendee.status === 'signed' || attendee.signatureData) {
-      if (signLog) consumedLogIds.add(signLog.id);
       const nextTargetLabel = nextAttendeeEntry
-        ? `Attendee #${nextAttendeeEntry.attendee.slNo}: ${formatActorInline(nextAttendeeEntry.actor)}`
+        ? `${formatActorInline(nextAttendeeEntry.actor)}`
         : `Designated Trainer: ${formatActorInline(trainerActor)}`;
 
-      const recordedNotified = normalizeStringList(signLog?.details?.notifiedRecipients);
+      const recordedNotified = normalizeStringList(signLog?.details?.notifiedRecipients).map((n) => sanitizeAuditDisplayText(n));
       const signNotified =
         recordedNotified.length > 0
           ? recordedNotified
@@ -1290,33 +1434,29 @@ export function buildTrainingRegisterLifecycle(params: {
         stage: 'Review / Signature',
         when: signLog?.when || inferDefaultAuditWhen('Signed Training Register', 'Training Registers', signLog?.details),
         timestamp: attendee.signedAt || signLog?.timestamp || register.updatedAt,
-        action: `Attendee #${attendee.slNo} Signed Register`,
+        action: `${attendeeActor.name} Signed Register`,
         why: signLog?.why || inferAuditReason('Signed Training Register', 'Training Registers', signLog?.details),
         actor: attendeeActor,
         initiatedBy: initiatorActor,
         involvedParties: dedupeParticipants([
-          { ...attendeeActor, roleInActivity: `Attendee #${attendee.slNo} (Signed)` },
+          { ...attendeeActor, roleInActivity: 'Trainee (Signed)' },
           nextAttendeeEntry
-            ? { ...nextAttendeeEntry.actor, roleInActivity: `Next Signer (Attendee #${nextAttendeeEntry.attendee.slNo})` }
+            ? { ...nextAttendeeEntry.actor, roleInActivity: 'Next Signer (Trainee)' }
             : { ...trainerActor, roleInActivity: 'Next Signer (Trainer)' }
         ]),
         notifiedOnFinish: signNotified,
         nextAfterFinish: nextAttendeeEntry
-          ? `${nextTargetLabel} — Review SOP document & provide Attendee #${nextAttendeeEntry.attendee.slNo} signature`
+          ? `${nextTargetLabel} — Review SOP document & sign`
           : `${nextTargetLabel} — Review SOP document & provide final Trainer sign-off`,
         entityType: 'training_register',
         entityId,
         entityTitle,
         source: signLog ? 'audit_log' : 'record_state',
         summary: `${attendeeActor.name} digitally signed attendance on ${attendee.signedDate || register.date}. Handed off to ${nextTargetLabel}.`,
-        changes: signLog?.changes || [
-          { field: `Attendee #${attendee.slNo} (${attendeeActor.name})`, from: 'pending', to: 'signed' }
-        ],
+        changes: (signLog?.changes || [
+          { field: `${attendeeActor.name} Signature`, from: 'pending', to: 'signed' }
+        ]).map((c) => ({ ...c, field: sanitizeAuditDisplayText(c.field) })),
         details: {
-          attendeeSlNo: attendee.slNo,
-          traineeName: attendeeActor.name,
-          employeeId: attendeeActor.employeeId || attendee.employeeId || 'N/A',
-          signedDate: attendee.signedDate || register.date,
           department: attendee.department || 'N/A',
           designation: attendee.designation || 'N/A'
         }
@@ -1325,21 +1465,21 @@ export function buildTrainingRegisterLifecycle(params: {
   }
 
   // 4. Trainer Document Review
-  const trainerDocLog = matchedLogs.find(
+  const trainerDocLog = consumeAllRegLogs(
     (l) =>
+      !consumedLogIds.has(l.id) &&
       l.action.toLowerCase().includes('confirmed document review') &&
       (l.details?.role === 'Trainer' ||
         (register.trainerEmail && l.userEmail?.toLowerCase().trim() === register.trainerEmail.toLowerCase().trim()) ||
         (register.trainerId && l.userId === register.trainerId))
   );
   if (trainerDocLog || (register.trainerDocumentReviewed && register.trainerDocumentReviewedAt)) {
-    if (trainerDocLog) consumedLogIds.add(trainerDocLog.id);
     events.push({
       id: trainerDocLog?.id || `trainer-doc-${entityId}`,
       stage: 'Review / Signature',
       when: trainerDocLog?.when || inferDefaultAuditWhen('Confirmed Document Review', 'Training Registers', trainerDocLog?.details),
       timestamp: register.trainerDocumentReviewedAt || trainerDocLog?.timestamp || '',
-      action: 'Trainer Confirmed Document Review',
+      action: `${trainerActor.name} (Trainer) Confirmed Document Review`,
       why: trainerDocLog?.why || inferAuditReason('Confirmed Document Review', 'Training Registers', trainerDocLog?.details),
       actor: trainerActor,
       initiatedBy: initiatorActor,
@@ -1348,7 +1488,7 @@ export function buildTrainingRegisterLifecycle(params: {
         { ...initiatorActor, roleInActivity: 'Initiator' }
       ]),
       notifiedOnFinish: [],
-      nextAfterFinish: `Trainer: ${formatActorInline(trainerActor)} — Final closing signature unlocked`,
+      nextAfterFinish: `${formatActorInline(trainerActor)} — Final closing signature unlocked`,
       entityType: 'training_register',
       entityId,
       entityTitle,
@@ -1391,7 +1531,7 @@ export function buildTrainingRegisterLifecycle(params: {
       stage: 'Closing',
       when: trainerCompleteLog?.when || inferDefaultAuditWhen('Completed Training Register', 'Training Registers', trainerCompleteLog?.details),
       timestamp: closedAt,
-      action: trainerCompleteLog?.action || 'Completed Training Register (Trainer Sign-off & Closure)',
+      action: trainerCompleteLog?.action || `Completed Training Register (${trainerActor.name} Sign-off & Closure)`,
       why: trainerCompleteLog?.why || inferAuditReason('Completed Training Register', 'Training Registers', trainerCompleteLog?.details),
       actor: trainerActor,
       initiatedBy: initiatorActor,
@@ -1408,17 +1548,19 @@ export function buildTrainingRegisterLifecycle(params: {
       ],
       details: {
         ...(trainerCompleteLog?.details || {}),
-        trainerName: trainerActor.name,
-        trainerEmail: trainerActor.email,
-        signedDate: register.trainerSignedDate || register.date,
         workflowStatus: 'completed'
       }
     });
   }
 
-  // 6. Merge remaining auditLogs (edits with field diffs, PDF downloads, etc.)
+  // 6. Merge remaining auditLogs (edits with field diffs, PDF downloads, etc.), deduplicating repeated identical actions
+  const seenRemainingActionActor = new Set<string>();
   for (const log of matchedLogs) {
     if (consumedLogIds.has(log.id)) continue;
+    const remKey = `${String(log.action || '').toLowerCase()}|${(log.userId || log.userEmail || '').toLowerCase()}`;
+    if (seenRemainingActionActor.has(remKey) && (!log.changes || log.changes.length === 0)) continue;
+    seenRemainingActionActor.add(remKey);
+
     const enriched = enrichAuditLogEntry(log, users, {
       registers: [register],
       templateConfig
@@ -1434,14 +1576,14 @@ export function buildTrainingRegisterLifecycle(params: {
       initiatedBy: enriched.initiatedBy || initiatorActor,
       involvedParties: enriched.involvedParties,
       notifiedOnFinish: enriched.notifiedOnFinish,
-      nextAfterFinish: enriched.nextAfterFinish || 'No workflow handoff (Audit Record)',
+      nextAfterFinish: enriched.nextAfterFinish || 'No further workflow handoff',
       entityType: 'training_register',
       entityId,
       entityTitle,
       source: 'audit_log',
       summary: `${log.action} performed by ${enriched.actor.name}${enriched.actor.email ? ` (${enriched.actor.email})` : ''}.`,
-      changes: log.changes,
-      details: log.details || {}
+      changes: enriched.changes,
+      details: enriched.details
     });
   }
 
@@ -1451,8 +1593,8 @@ export function buildTrainingRegisterLifecycle(params: {
 
   const statusMap: Record<string, string> = {
     draft: 'Draft (Not Launched)',
-    in_progress: `In Progress (${signedCount}/${totalAttendees} Attendees Signed)`,
-    awaiting_trainer: 'All Attendees Signed — Awaiting Trainer Closing',
+    in_progress: `In Progress (${signedCount}/${totalAttendees} Trainees Signed)`,
+    awaiting_trainer: 'All Trainees Signed — Awaiting Trainer Closing',
     completed: 'Completed & Closed'
   };
 
@@ -1463,7 +1605,7 @@ export function buildTrainingRegisterLifecycle(params: {
       : register.workflowStatus === 'awaiting_trainer'
       ? `Next: Designated Trainer (${formatActorInline(trainerActor)}) to complete final sign-off.`
       : pendingAttendee
-      ? `Next: Attendee #${pendingAttendee.attendee.slNo} (${formatActorInline(pendingAttendee.actor)}) to review SOP & sign.`
+      ? `Next: ${formatActorInline(pendingAttendee.actor)} to review SOP & sign.`
       : `Next: ${initiatorActor.name} to launch signing workflow.`;
 
   return {
@@ -1538,8 +1680,8 @@ export function buildTemplateLifecycle(params: {
       entityTitle,
       source: 'audit_log',
       summary: `Created questionnaire template "${template.name}"${ver ? ` (${ver})` : ''}.`,
-      changes: createLog.changes,
-      details: createLog.details || {}
+      changes: sanitizeAuditChanges(createLog.changes),
+      details: sanitizeAuditDetails(createLog.details)
     });
   } else {
     events.push({
@@ -1588,8 +1730,8 @@ export function buildTemplateLifecycle(params: {
       entityTitle,
       source: 'audit_log',
       summary: `${log.action} performed by ${enriched.actor.name}${enriched.actor.email ? ` (${enriched.actor.email})` : ''}.`,
-      changes: log.changes,
-      details: log.details || {}
+      changes: enriched.changes,
+      details: enriched.details
     });
   }
 
@@ -1615,7 +1757,7 @@ export function buildTemplateLifecycle(params: {
       { label: 'Template Code', value: template.documentCode || 'N/A' },
       { label: 'Version', value: ver || '—' },
       { label: 'Questions', value: String(template.questions?.length || 0) },
-      { label: 'Pass Mark', value: `${template.passMark ?? 80}%` }
+      { label: 'Who Initiated', value: formatActorInline(initiatorActor) }
     ],
     events: sortedEvents
   };
@@ -1630,15 +1772,20 @@ export function buildGenericEntityLifecycle(params: {
   context?: AuditEnrichmentContext;
 }): LifecycleReportSummary {
   const { entityType, entityId, entityTitle, logs, users, context } = params;
-  const matched = logs.filter(
-    (l) =>
+  const seenGenericIds = new Set<string>();
+  const matched = logs.filter((l) => {
+    const isMatch =
       l.entityId === entityId ||
       l.details?.id === entityId ||
       l.details?.submissionId === entityId ||
       l.details?.assignmentId === entityId ||
       l.details?.registerId === entityId ||
-      l.details?.templateId === entityId
-  );
+      l.details?.templateId === entityId;
+    if (!isMatch) return false;
+    if (l.id && seenGenericIds.has(l.id)) return false;
+    if (l.id) seenGenericIds.add(l.id);
+    return true;
+  });
 
   const enrichedEvents: LifecycleTimelineEvent[] = sortEventsAsc(
     matched.map((log) => {
@@ -1660,8 +1807,8 @@ export function buildGenericEntityLifecycle(params: {
         entityTitle: entityTitle || log.entityTitle || entityId,
         source: 'audit_log',
         summary: `${log.action} performed by ${enriched.actor.name}${enriched.actor.email ? ` (${enriched.actor.email})` : ''}.`,
-        changes: log.changes,
-        details: log.details || {}
+        changes: enriched.changes,
+        details: enriched.details
       };
     })
   );

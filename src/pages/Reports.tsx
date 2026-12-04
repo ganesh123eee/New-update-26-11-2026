@@ -45,9 +45,13 @@ import {
   EnrichedAuditLog,
   enrichAuditLogEntry,
   formatActorInline,
+  formatConciseHandoff,
   formatDetailEntries,
   LifecycleReportSummary,
-  matchesSubmissionOrAssignmentLog
+  matchesSubmissionOrAssignmentLog,
+  sanitizeAuditChanges,
+  sanitizeAuditDetails,
+  sanitizeAuditDisplayText
 } from '../utils/auditLifecycle';
 import {
   appendAuditLogsReportPagesToDoc,
@@ -593,7 +597,7 @@ export default function Reports() {
         doc.setTextColor(80);
         
         const descY = currentY + 10;
-        const splitDesc = doc.splitTextToSize(`Template: ${template.description}`, 180);
+        const splitDesc = doc.splitTextToSize(`Template: ${template.description}`, 182);
         doc.text(splitDesc, 14, descY);
         currentY = descY + (splitDesc.length * 4) + 7;
       }
@@ -642,16 +646,23 @@ export default function Reports() {
 
       autoTable(doc, {
         startY: currentY + 45,
+        margin: { left: 14, right: 14 },
         head: [['#', 'Question', 'Employee Answer', 'Result', 'Comments']],
         body: tableData,
         theme: 'grid',
-        headStyles: { fillColor: primaryColor },
+        styles: {
+          fontSize: 8.5,
+          cellPadding: 3,
+          overflow: 'linebreak',
+          valign: 'top'
+        },
+        headStyles: { fillColor: primaryColor, valign: 'middle' },
         columnStyles: {
-          0: { cellWidth: 10 },
-          1: { cellWidth: 60 },
-          2: { cellWidth: 50 },
-          3: { cellWidth: 25 },
-          4: { cellWidth: 40 }
+          0: { cellWidth: 10, halign: 'center' },
+          1: { cellWidth: 56 },
+          2: { cellWidth: 48 },
+          3: { cellWidth: 24, halign: 'center' },
+          4: { cellWidth: 44 }
         }
       });
 
@@ -660,7 +671,7 @@ export default function Reports() {
       // Reviewer Comments
       const reviewerDisplay = reviewer?.displayName === 'System Admin' ? (user?.displayName || 'Super Admin') : (reviewer?.displayName || 'Unknown');
       const commentText = `Overall Comments: ${evaluation.overallComments || 'None'}`;
-      const splitComment = doc.splitTextToSize(commentText, 180);
+      const splitComment = doc.splitTextToSize(commentText, 182);
       const commentBlockHeight = Math.max(8, splitComment.length * 5);
 
       if (finalY + commentBlockHeight + 45 < 275) {
@@ -688,15 +699,15 @@ export default function Reports() {
         doc.text(`Date & Time: ${formatSignatureDate(submission.submittedAt)}`, 14, sigY + 10);
 
         // Reviewer Signature
-        doc.line(110, sigY, 186, sigY);
+        doc.line(120, sigY, 196, sigY);
         doc.setTextColor(primaryColor);
         doc.setFont('helvetica', 'italic');
-        doc.text(reviewerDisplay, 110, sigY - 2);
+        doc.text(reviewerDisplay, 120, sigY - 2);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(100);
         doc.setFontSize(8);
-        doc.text('Reviewer Digital Signature', 110, sigY + 5);
-        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 110, sigY + 10);
+        doc.text('Reviewer Digital Signature', 120, sigY + 5);
+        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 120, sigY + 10);
       } else {
         doc.addPage();
         doc.setFontSize(12);
@@ -722,15 +733,15 @@ export default function Reports() {
         doc.text(`Date & Time: ${formatSignatureDate(submission.submittedAt)}`, 14, sigY + 10);
 
         // Reviewer Signature
-        doc.line(110, sigY, 186, sigY);
+        doc.line(120, sigY, 196, sigY);
         doc.setTextColor(primaryColor);
         doc.setFont('helvetica', 'italic');
-        doc.text(reviewerDisplay, 110, sigY - 2);
+        doc.text(reviewerDisplay, 120, sigY - 2);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(100);
         doc.setFontSize(8);
-        doc.text('Reviewer Digital Signature', 110, sigY + 5);
-        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 110, sigY + 10);
+        doc.text('Reviewer Digital Signature', 120, sigY + 5);
+        doc.text(`Date & Time: ${formatSignatureDate(evaluation.reviewedAt)}`, 120, sigY + 10);
       }
 
       const userName = (user?.displayName || 'Unknown').replace(/\s+/g, '_');
@@ -1273,8 +1284,9 @@ export default function Reports() {
           head: [headers],
           body: data,
           startY: nextY + 12,
+          margin: { left: 14, right: 14 },
           theme: 'grid',
-          styles: { fontSize: 8 }
+          styles: { fontSize: 8, overflow: 'linebreak', valign: 'top' }
         });
 
         if (withFinalAuditReport) {
@@ -1550,6 +1562,7 @@ export default function Reports() {
         // Metric summary row table in PDF
         autoTable(doc, {
           startY: nextY + 15,
+          margin: { left: 14, right: 14 },
           head: [['Total Assigned', 'Total Completed', 'Total Passed', 'Total Failed', 'Total Pending', 'Pass Rate']],
           body: [[
             summaryReportData.totalAssigned,
@@ -1560,16 +1573,17 @@ export default function Reports() {
             `${summaryReportData.passRate}%`
           ]],
           theme: 'grid',
-          styles: { halign: 'center', fontStyle: 'bold', fontSize: 9 }
+          styles: { halign: 'center', fontStyle: 'bold', fontSize: 9, overflow: 'linebreak' }
         });
 
         const currentY = (doc as any).lastAutoTable?.finalY || (nextY + 35);
         autoTable(doc, {
           startY: currentY + 6,
+          margin: { left: 14, right: 14 },
           head: [headers],
           body: rows,
           theme: 'grid',
-          styles: { fontSize: 8 }
+          styles: { fontSize: 8, overflow: 'linebreak', valign: 'top' }
         });
 
         if (withFinalAuditReport) {
@@ -2382,10 +2396,12 @@ export default function Reports() {
             }
             if (auditSearchText.trim()) {
               const q = auditSearchText.toLowerCase();
+              const safeDetails = sanitizeAuditDetails(log.details);
+              const safeChanges = sanitizeAuditChanges(log.changes) || [];
               const involvedText = log.involvedParties
                 .map(p => `${p.roleInActivity} ${p.name} ${p.email || ''} ${p.employeeId || ''}`)
                 .join(' ');
-              const hay = `${log.stage} ${log.when} ${log.why} ${log.action} ${log.module} ${resolvedType} ${log.entityTitle || ''} ${log.entityId || ''} ${log.actor.name} ${log.actor.email} ${log.actor.employeeId || ''} ${log.actor.role || ''} ${involvedText} ${log.notifiedOnFinish.join(' ')} ${log.nextAfterFinish} ${JSON.stringify(log.details || {})} ${JSON.stringify(log.changes || [])}`.toLowerCase();
+              const hay = `${log.stage} ${log.when} ${sanitizeAuditDisplayText(log.why)} ${sanitizeAuditDisplayText(log.action)} ${log.module} ${resolvedType} ${log.entityTitle || ''} ${log.entityId || ''} ${log.actor.name} ${log.actor.email} ${log.actor.employeeId || ''} ${log.actor.role || ''} ${involvedText} ${log.notifiedOnFinish.join(' ')} ${sanitizeAuditDisplayText(log.nextAfterFinish)} ${JSON.stringify(safeDetails)} ${JSON.stringify(safeChanges)}`.toLowerCase();
               if (!hay.includes(q)) return false;
             }
             return true;
@@ -2445,21 +2461,23 @@ export default function Reports() {
               'Report / Entity ID',
               'Report Title',
               'Action',
-              'Why Action Was Performed',
-              'Initiated By',
+              'View Details / Purpose',
+              'Who Initiated',
               'Performed By (Name)',
               'Performed By Employee ID',
               'Performed By Email ID',
               'Performed By Role',
-              'All Involved in Activity',
-              'Notified When Finished',
-              'After Finish Who Gets Next',
+              'To Whom It Triggered / Involved',
+              'To Whom Triggered / Notified',
+              'Completion & Again Trigger 2nd Party',
               'Field Changes',
-              'All Details'
+              'View Details'
             ];
             const csv = [
               headers.join(','),
               ...filteredAuditLogs.map((l, idx) => {
+                const safeChanges = sanitizeAuditChanges(l.changes) || [];
+                const safeDetails = sanitizeAuditDetails(l.details);
                 const involved = l.involvedParties
                   .map(p => `${p.roleInActivity}: ${p.name}${p.employeeId ? ` [${p.employeeId}]` : ''}${p.email ? ` (${p.email})` : ''}`)
                   .join(' | ')
@@ -2473,8 +2491,8 @@ export default function Reports() {
                   `"${l.resolvedEntityType}"`,
                   `"${l.entityId || ''}"`,
                   `"${normalizeSyMetricText(l.entityTitle || '').replace(/"/g, '""')}"`,
-                  `"${normalizeSyMetricText(l.action).replace(/"/g, '""')}"`,
-                  `"${normalizeSyMetricText(l.why || '').replace(/"/g, '""')}"`,
+                  `"${normalizeSyMetricText(sanitizeAuditDisplayText(l.action)).replace(/"/g, '""')}"`,
+                  `"${normalizeSyMetricText(sanitizeAuditDisplayText(l.why)).replace(/"/g, '""')}"`,
                   `"${normalizeSyMetricText(l.initiatedBy ? formatActorInline(l.initiatedBy) : formatActorInline(l.actor)).replace(/"/g, '""')}"`,
                   `"${normalizeSyMetricText(l.actor.name).replace(/"/g, '""')}"`,
                   `"${(l.actor.employeeId || '—').replace(/"/g, '""')}"`,
@@ -2482,9 +2500,9 @@ export default function Reports() {
                   `"${(l.actor.role || '').replace(/"/g, '""')}"`,
                   `"${involved}"`,
                   `"${notified}"`,
-                  `"${normalizeSyMetricText(l.nextAfterFinish || '').replace(/"/g, '""')}"`,
-                  `"${(l.changes || []).map(c => `${c.field}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; ').replace(/"/g, '""')}"`,
-                  `"${formatDetailEntries(l.details).map(d => `${d.label}: ${d.value}`).join(' | ').replace(/"/g, '""')}"`
+                  `"${normalizeSyMetricText(sanitizeAuditDisplayText(l.nextAfterFinish)).replace(/"/g, '""')}"`,
+                  `"${safeChanges.map(c => `${c.field}: ${c.from ?? '-'} -> ${c.to ?? '-'}`).join('; ').replace(/"/g, '""')}"`,
+                  `"${formatDetailEntries(safeDetails).map(d => `${d.label}: ${d.value}`).join(' | ').replace(/"/g, '""')}"`
                 ].join(',');
               })
             ].join('\n');
@@ -2686,14 +2704,14 @@ export default function Reports() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold uppercase text-muted-foreground">Search Activities / Involved / Notified / Next</label>
+                    <label className="text-xs font-bold uppercase text-muted-foreground">Search Initiator / Triggered To / Details</label>
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                       <input
                         type="text"
                         value={auditSearchText}
                         onChange={(e) => setAuditSearchText(e.target.value)}
-                        placeholder="Search action, participant, notified, next owner..."
+                        placeholder="Search initiator, triggered user, completion, 2nd party..."
                         className="w-full pl-8 pr-3 py-2 bg-background border rounded-lg text-xs outline-none focus:ring-2 focus:ring-primary/20"
                       />
                     </div>
@@ -2701,7 +2719,7 @@ export default function Reports() {
                 </div>
               </div>
 
-              {selectedLifecycleSummary && (
+              {selectedLifecycleSummary ? (
                 <AuditLifecyclePanel
                   summary={selectedLifecycleSummary}
                   title={
@@ -2712,12 +2730,11 @@ export default function Reports() {
                       : 'Report-Wise Final Audit Report (Changes & Activities)'
                   }
                 />
-              )}
-
+              ) : (
               <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
                 <div className="p-4 border-b bg-muted/20 flex items-center justify-between">
                   <span className="text-sm font-bold">
-                    {selectedLifecycleSummary ? 'Raw Recorded Audit Log Entries' : 'Audit Timeline'} ({filteredAuditLogs.length} entries)
+                    Audit Timeline ({filteredAuditLogs.length} entries)
                   </span>
                 </div>
                 {auditLoading ? (
@@ -2735,15 +2752,19 @@ export default function Reports() {
                         <tr>
                           <th className="px-4 py-3 whitespace-nowrap">Step</th>
                           <th className="px-4 py-3 whitespace-nowrap">Stage &amp; Timestamp</th>
-                          <th className="px-4 py-3">Action &amp; Why Performed</th>
-                          <th className="px-4 py-3 whitespace-nowrap">Performed By (Emp ID &amp; Email ID)</th>
-                          <th className="px-4 py-3">Involved, Notified &amp; Next Handoff</th>
-                          <th className="px-4 py-3">Changes &amp; Full Activity Details</th>
+                          <th className="px-4 py-3">Action &amp; View Details</th>
+                          <th className="px-4 py-3 whitespace-nowrap">Who Initiated &amp; Performed By</th>
+                          <th className="px-4 py-3">To Whom Triggered &amp; Completion / 2nd Party</th>
+                          <th className="px-4 py-3">View Details &amp; Field Changes</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y">
                         {filteredAuditLogs.map((log, logIdx) => {
-                          const detailPairs = formatDetailEntries(log.details);
+                          const detailPairs = formatDetailEntries(sanitizeAuditDetails(log.details));
+                          const safeChanges = sanitizeAuditChanges(log.changes) || [];
+                          const cleanAction = sanitizeAuditDisplayText(log.action);
+                          const cleanWhy = sanitizeAuditDisplayText(log.why);
+                          const conciseHandoff = formatConciseHandoff(log.notifiedOnFinish, log.nextAfterFinish);
                           const targetEntityId =
                             log.details?.submissionId ||
                             log.details?.registerId ||
@@ -2771,10 +2792,10 @@ export default function Reports() {
                                   <p className="text-[10px] font-bold uppercase text-primary">
                                     {log.resolvedEntityType.replace(/_/g, ' ')}
                                   </p>
-                                  <p className="font-bold text-foreground">{normalizeSyMetricText(log.action)}</p>
-                                  {log.why && (
+                                  <p className="font-bold text-foreground">{normalizeSyMetricText(cleanAction)}</p>
+                                  {cleanWhy && (
                                     <p className="text-[11px] text-muted-foreground leading-snug bg-muted/40 px-2 py-1 rounded border">
-                                      <span className="font-bold text-foreground">Why: </span>{normalizeSyMetricText(log.why)}
+                                      <span className="font-bold text-foreground">Details: </span>{normalizeSyMetricText(cleanWhy)}
                                     </p>
                                   )}
                                   {log.entityTitle && <p className="font-semibold text-foreground">{normalizeSyMetricText(log.entityTitle)}</p>}
@@ -2827,7 +2848,7 @@ export default function Reports() {
                                   </div>
                                   {log.initiatedBy && log.initiatedBy.name !== log.actor.name && (
                                     <div className="pt-1 border-t border-dashed">
-                                      <p className="text-[10px] font-bold uppercase text-blue-700">Initiated By</p>
+                                      <p className="text-[10px] font-bold uppercase text-blue-700">Who Initiated</p>
                                       <p className="text-[11px] font-semibold text-foreground">{normalizeSyMetricText(formatActorInline(log.initiatedBy))}</p>
                                     </div>
                                   )}
@@ -2843,7 +2864,7 @@ export default function Reports() {
                                     <div className="flex flex-wrap gap-1">
                                       {log.involvedParties.slice(0, 4).map((p, pIdx) => (
                                         <span key={pIdx} className="px-1.5 py-0.5 rounded bg-muted/60 border text-[10px]">
-                                          <strong className="text-primary">{p.roleInActivity}:</strong> {p.name}
+                                          <strong className="text-primary">{sanitizeAuditDisplayText(p.roleInActivity)}:</strong> {p.name}
                                         </span>
                                       ))}
                                       {log.involvedParties.length > 4 && (
@@ -2858,46 +2879,25 @@ export default function Reports() {
                                     </div>
                                   </div>
 
-                                  {log.notifiedOnFinish.length > 0 && (
+                                  {conciseHandoff && (
                                     <div className="p-2 rounded-lg bg-amber-50/50 border border-amber-200/70 space-y-0.5">
                                       <p className="text-[10px] font-bold uppercase text-amber-800 flex items-center gap-1">
                                         <BellRing className="w-3 h-3" />
-                                        <span>Notified on Finish ({log.notifiedOnFinish.length})</span>
+                                        <span>To Whom Triggered &amp; Next Step</span>
                                       </p>
-                                      {log.notifiedOnFinish.slice(0, 3).map((n, nIdx) => (
-                                        <p key={nIdx} className="text-[11px] text-foreground leading-snug">• {n}</p>
-                                      ))}
-                                      {log.notifiedOnFinish.length > 3 && (
-                                        <button
-                                          type="button"
-                                          onClick={() => setSelectedReportAuditLog(log)}
-                                          className="text-[10px] font-bold text-amber-800 hover:underline"
-                                        >
-                                          View all {log.notifiedOnFinish.length} notified recipients
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {log.nextAfterFinish && (
-                                    <div className="p-2 rounded-lg bg-emerald-50/50 border border-emerald-200/70 space-y-0.5">
-                                      <p className="text-[10px] font-bold uppercase text-emerald-700 flex items-center gap-1">
-                                        <ArrowRightCircle className="w-3 h-3" />
-                                        <span>Who Gets Next</span>
-                                      </p>
-                                      <p className="text-[11px] font-semibold text-foreground leading-snug">
-                                        {log.nextAfterFinish}
+                                      <p className="text-[11px] font-medium text-foreground leading-snug">
+                                        {normalizeSyMetricText(conciseHandoff)}
                                       </p>
                                     </div>
                                   )}
                                 </div>
                               </td>
                               <td className="px-4 py-3 space-y-1.5 min-w-[220px] max-w-md">
-                                {Array.isArray(log.changes) && log.changes.length > 0 && (
+                                {safeChanges.length > 0 && (
                                   <div className="bg-muted/40 p-2 rounded border space-y-0.5">
-                                    {log.changes.map((c, cIdx) => (
+                                    {safeChanges.map((c, cIdx) => (
                                       <div key={cIdx} className="flex flex-wrap gap-1.5">
-                                        <span className="font-bold">{c.field}:</span>
+                                        <span className="font-bold">{sanitizeAuditDisplayText(c.field)}:</span>
                                         <span className="text-rose-600 line-through">{String(c.from ?? '-')}</span>
                                         <span>-&gt;</span>
                                         <span className="text-emerald-700 font-semibold">{String(c.to ?? '-')}</span>
@@ -2915,7 +2915,7 @@ export default function Reports() {
                                     ))}
                                   </div>
                                 )}
-                                {!log.changes?.length && detailPairs.length === 0 && (
+                                {safeChanges.length === 0 && detailPairs.length === 0 && (
                                   <span className="text-muted-foreground">—</span>
                                 )}
                               </td>
@@ -2927,6 +2927,7 @@ export default function Reports() {
                   </div>
                 )}
               </div>
+              )}
             </div>
           );
         })()
@@ -3116,29 +3117,30 @@ export default function Reports() {
             <div className="flex-1 overflow-auto p-6 space-y-8">
               {/* Info Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                  <h4 className="font-bold text-sm uppercase text-muted-foreground tracking-wider">Employee Details</h4>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="space-y-3">
+                  <h4 className="font-bold text-sm uppercase text-muted-foreground tracking-wider border-b pb-1">Employee Details</h4>
+                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
                     <span className="text-muted-foreground">Name:</span>
-                    <span className="font-medium">{selectedIndividualReport.user?.displayName}</span>
+                    <span className="font-medium break-words">{selectedIndividualReport.user?.displayName || 'N/A'}</span>
                     <span className="text-muted-foreground">Employee ID:</span>
-                    <span className="font-medium font-mono text-primary font-semibold">{selectedIndividualReport.user?.employeeId || 'N/A'}</span>
+                    <span className="font-mono text-primary font-semibold break-words">{selectedIndividualReport.user?.employeeId || 'N/A'}</span>
                     <span className="text-muted-foreground">Email:</span>
-                    <span className="font-medium">{selectedIndividualReport.user?.email}</span>
+                    <span className="font-medium break-all">{selectedIndividualReport.user?.email || 'N/A'}</span>
                     <span className="text-muted-foreground">Department:</span>
-                    <span className="font-medium">{selectedIndividualReport.dept?.name || 'N/A'}</span>
+                    <span className="font-medium break-words">{selectedIndividualReport.dept?.name || 'N/A'}</span>
                     <span className="text-muted-foreground">Designation:</span>
-                    <span className="font-medium">{selectedIndividualReport.user?.designation || 'N/A'}</span>
+                    <span className="font-medium break-words">{selectedIndividualReport.user?.designation || 'N/A'}</span>
                   </div>
                 </div>
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="space-y-3">
+                  <h4 className="font-bold text-sm uppercase text-muted-foreground tracking-wider border-b pb-1">SOP Information</h4>
+                  <div className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
                     <span className="text-muted-foreground">SOP Name:</span>
-                    <span className="font-medium">{selectedIndividualReport.template?.name}</span>
+                    <span className="font-medium break-words">{selectedIndividualReport.template?.name || 'N/A'}</span>
                     <span className="text-muted-foreground">SOP Version:</span>
                     <span className="font-mono font-bold text-primary">{formatQuestionnaireVersion(selectedIndividualReport.template?.version) || '—'}</span>
                     <span className="text-muted-foreground">Trainer Name:</span>
-                    <span className="font-medium">
+                    <span className="font-medium break-words">
                       {selectedIndividualReport.reviewer?.displayName === 'System Admin' 
                         ? (selectedIndividualReport.user?.displayName || 'Super Admin') 
                         : (selectedIndividualReport.reviewer?.displayName || 'N/A')}
@@ -3212,13 +3214,13 @@ export default function Reports() {
                         };
 
                         return (
-                          <tr key={q.id} className="hover:bg-muted/30 transition-colors">
-                            <td className="px-4 py-3 text-center text-muted-foreground">{index + 1}</td>
-                            <td className="px-4 py-3 font-medium">{q.text}</td>
-                            <td className="px-4 py-3 text-muted-foreground">
+                          <tr key={q.id} className="hover:bg-muted/30 transition-colors align-top">
+                            <td className="px-4 py-3 text-center text-muted-foreground align-top whitespace-nowrap">{index + 1}</td>
+                            <td className="px-4 py-3 font-medium align-top">{q.text}</td>
+                            <td className="px-4 py-3 text-muted-foreground align-top break-words">
                               {formatAnswer(answer)}
                             </td>
-                            <td className="px-4 py-3 text-center">
+                            <td className="px-4 py-3 text-center align-top whitespace-nowrap">
                               <span className={cn(
                                 "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase",
                                 isCorrect ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
@@ -3226,7 +3228,7 @@ export default function Reports() {
                                 {isCorrect ? 'Correct' : 'Wrong'}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-muted-foreground italic text-xs">
+                            <td className="px-4 py-3 text-muted-foreground italic text-xs align-top break-words">
                               {selectedIndividualReport.evaluation.questionComments[q.id] || '-'}
                             </td>
                           </tr>
@@ -3248,7 +3250,7 @@ export default function Reports() {
                     <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Overall Comments</p>
                     <p className="text-sm">{selectedIndividualReport.evaluation.overallComments || 'No overall comments provided.'}</p>
                   </div>
-                  <div className="pt-4 border-t flex justify-between items-center">
+                  <div className="pt-4 border-t flex flex-wrap justify-between items-center gap-3">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs">
                         {(selectedIndividualReport.reviewer?.displayName === 'System Admin' ? (selectedIndividualReport.user?.displayName || 'Super Admin') : (selectedIndividualReport.reviewer?.displayName || 'Unknown Reviewer')).charAt(0)}
