@@ -71,9 +71,16 @@ service cloud.firestore {
       allow write: if true;
     }
 
-    match /auditLogs/{id} {
-      allow read: if true;
-      allow write: if true;
+    // Enforce unique deterministic document creation and immutability for audit logs
+    // across production ('auditLogs') and environment-isolated ('auditLogs_*') collections.
+    match /{auditCol}/{id} {
+      allow read: if auditCol.matches('^auditLogs($|_.*)');
+      allow create: if auditCol.matches('^auditLogs($|_.*)')
+                    && !exists(/databases/$(database)/documents/$(auditCol)/$(id))
+                    && request.resource.data.auditKey is string
+                    && request.resource.data.auditKey.size() > 0;
+      allow update: if false;
+      allow delete: if auditCol.matches('^auditLogs($|_.*)');
     }
 
     match /notifications/{id} {
@@ -96,9 +103,9 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
-    // Support environment-isolated and custom collections across environments
-    match /{document=**} {
-      allow read, write: if true;
+    // Support environment-isolated and custom collections across environments (excluding auditLogs*)
+    match /{otherCol}/{document=**} {
+      allow read, write: if !otherCol.matches('^auditLogs($|_.*)');
     }
   }
 }

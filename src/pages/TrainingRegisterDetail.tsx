@@ -30,6 +30,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '../contexts/AuthContext';
 import { firestoreService } from '../services/firestoreService';
+import { notificationService } from '../services/notificationService';
 import { 
   TrainingRegister, 
   TrainingAttendee, 
@@ -150,6 +151,9 @@ export default function TrainingRegisterDetail() {
   const [exportingAuditPdf, setExportingAuditPdf] = useState(false);
   const [registerOpenedBanner, setRegisterOpenedBanner] = useState<string | null>(null);
   const recordedOpenKeysRef = useRef<Set<string>>(new Set());
+  const savingRef = useRef(false);
+  const docConfirmingRef = useRef(false);
+  const deletingRef = useRef(false);
 
   // Realtime subscription to templates so future created templates appear automatically
   useEffect(() => {
@@ -277,6 +281,7 @@ export default function TrainingRegisterDetail() {
               );
 
               if (!alreadyRecorded && !recordedOpenKeysRef.current.has(openKey)) {
+                recordedOpenKeysRef.current.add(openKey);
                 const openRecord: TrainingRegisterOpenRecord = {
                   uid: currentUser.uid,
                   ...(currentUser.employeeId ? { employeeId: currentUser.employeeId } : {}),
@@ -290,7 +295,6 @@ export default function TrainingRegisterDetail() {
                   await firestoreService.updateDocument('training_registers', normalizedDoc.id, {
                     openedBy: nextOpenedBy
                   });
-                  recordedOpenKeysRef.current.add(openKey);
                   registerToUse = { ...normalizedDoc, openedBy: nextOpenedBy };
                   await firestoreService.logActivity(
                     'Opened Training Register',
@@ -309,10 +313,12 @@ export default function TrainingRegisterDetail() {
                       entityId: normalizedDoc.id,
                       entityTitle: normalizedDoc.trainingTitle || 'Training Register',
                       when: 'When the Trainer or Attendee opened the Training Register on screen prior to signing',
-                      why: 'Mandatory access control check verifying the signer opened and reviewed the Training Register before signing'
+                      why: 'Mandatory access control check verifying the signer opened and reviewed the Training Register before signing',
+                      idempotencyKey: `opened_training_register:${normalizedDoc.id}:${currentUser.uid}`
                     }
                   );
                 } catch (openErr) {
+                  recordedOpenKeysRef.current.delete(openKey);
                   console.error('Failed to record register open event:', openErr);
                 }
               }
@@ -466,6 +472,7 @@ export default function TrainingRegisterDetail() {
 
   // Save register (Draft or In-Progress update)
   const handleSave = async (shouldLaunchWorkflow: boolean = false) => {
+    if (saving || savingRef.current) return;
     if (!canManageRegister && !isTrainerSelf) {
       toast.error('Access Denied: Only Training Register Managers or the designated Trainer can edit this register.');
       return;
@@ -504,6 +511,7 @@ export default function TrainingRegisterDetail() {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       let nextStatus = formData.workflowStatus;
@@ -713,16 +721,18 @@ export default function TrainingRegisterDetail() {
       console.error('Error saving training register:', err);
       toast.error('Failed to save training register');
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const handleDeleteRegister = async () => {
-    if (!formData.id) return;
+    if (!formData.id || isDeleting || deletingRef.current) return;
     if (!canDeleteRegister) {
       toast.error('Access Denied: Deleting training registers is restricted to Admin and Quality Team members.');
       return;
     }
+    deletingRef.current = true;
     setIsDeleting(true);
     const toastId = toast.loading(`Deleting register "${formData.trainingTitle || 'Training Register'}"...`);
     try {
@@ -747,6 +757,7 @@ export default function TrainingRegisterDetail() {
       console.error('Failed to delete training register:', err);
       toast.error('Failed to delete training register', { id: toastId });
     } finally {
+      deletingRef.current = false;
       setIsDeleting(false);
     }
   };
@@ -872,7 +883,7 @@ export default function TrainingRegisterDetail() {
   };
 
   const handleConfirmDocumentReview = async () => {
-    if (!currentUser) return;
+    if (!currentUser || docConfirming || docConfirmingRef.current) return;
     const nowIso = new Date().toISOString();
     const isTrainerAccount = matchesTrainerUser(formData, currentUser);
 
@@ -894,6 +905,7 @@ export default function TrainingRegisterDetail() {
       return;
     }
 
+    docConfirmingRef.current = true;
     setDocConfirming(true);
     try {
       const nextRegister: TrainingRegister = {
@@ -946,7 +958,8 @@ export default function TrainingRegisterDetail() {
             entityType: 'training_register',
             entityId: nextRegister.id,
             entityTitle: nextRegister.trainingTitle || 'Training Register',
-            why: 'Mandatory SOP/Training Material review confirmation completed before capturing digital signature'
+            why: 'Mandatory SOP/Training Material review confirmation completed before capturing digital signature',
+            idempotencyKey: `tr_doc_review:${nextRegister.id}:${currentUser.uid}`
           }
         );
         await loadRegisterAuditLogs(nextRegister.id);
@@ -957,6 +970,7 @@ export default function TrainingRegisterDetail() {
       console.error('Failed to confirm document review:', err);
       toast.error('Failed to record document review confirmation');
     } finally {
+      docConfirmingRef.current = false;
       setDocConfirming(false);
     }
   };
@@ -1061,9 +1075,17 @@ export default function TrainingRegisterDetail() {
           entityId: updatedRegister.id,
           entityTitle: updatedRegister.trainingTitle || 'Training Register',
           changes: [{ field: 'Workflow Status', from: 'awaiting_trainer', to: 'completed' }],
-          why: 'Trainer provided final closing sign-off after verifying all attendee signatures and reviewing the training document'
+          why: 'Trainer provided final closing sign-off after verifying all attendee signatures and reviewing the training document',
+          idempotencyKey: `tr_trainer_sign:${updatedRegister.id}:${currentUser?.uid || updatedRegister.trainerId || 'trainer'}`
         }
       );
+      await notificationService.resolveForUserAndRecord({
+        userIds: [currentUser?.uid, updatedRegister.trainerId, currentUser?.email],
+        relatedRecordId: updatedRegister.id,
+        linkPrefix: `/training-registers/${updatedRegister.id}`,
+        notificationTypes: ['training_register_trainer_sign'],
+        resolvedBy: currentUser?.uid
+      });
       await loadRegisterAuditLogs(updatedRegister.id);
 
       toast.success('Trainer signature saved! Training Register is now COMPLETED.');
@@ -1223,9 +1245,17 @@ export default function TrainingRegisterDetail() {
           { field: `${attendee.traineeName} Signature`, from: 'pending', to: 'signed' },
           ...(nextStatus !== formData.workflowStatus ? [{ field: 'Workflow Status', from: formData.workflowStatus, to: nextStatus }] : [])
         ],
-        why: 'Attendee opened the Training Register, reviewed the material, and captured their sequential attendance signature'
+        why: 'Attendee opened the Training Register, reviewed the material, and captured their sequential attendance signature',
+        idempotencyKey: `tr_trainee_sign:${updatedRegister.id}:${attendee.id || attendee.slNo}:${attendee.userId || attendee.email || currentUser?.uid || ''}`
       }
     );
+    await notificationService.resolveForUserAndRecord({
+      userIds: [currentUser?.uid, attendee.userId, attendee.email],
+      relatedRecordId: updatedRegister.id,
+      linkPrefix: `/training-registers/${updatedRegister.id}`,
+      notificationTypes: ['training_register_attendee_sign'],
+      resolvedBy: currentUser?.uid
+    });
     await loadRegisterAuditLogs(updatedRegister.id);
 
     // Send notification & email to next attendee or to trainer (non-blocking if SMTP has issues)
@@ -1611,6 +1641,7 @@ export default function TrainingRegisterDetail() {
           {isCurrentSigner && (
             <button
               type="button"
+              disabled={saving || signatureModalOpen}
               onClick={() =>
                 openSignatureModal(
                   'trainee',
@@ -1618,7 +1649,7 @@ export default function TrainingRegisterDetail() {
                   formData.attendees[formData.currentSignerIndex]?.traineeName || currentUser?.displayName || ''
                 )
               }
-              className="h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
+              className="h-9 px-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
             >
               Sign Now (Your Turn)
             </button>
@@ -1642,8 +1673,9 @@ export default function TrainingRegisterDetail() {
           {isTrainerSigner && (
             <button
               type="button"
+              disabled={saving || signatureModalOpen}
               onClick={() => openSignatureModal('trainer', undefined, formData.trainerName)}
-              className="h-9 px-4 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
+              className="h-9 px-4 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold rounded-lg whitespace-nowrap shadow-2xs transition-colors"
             >
               Sign as Trainer
             </button>
@@ -2427,8 +2459,9 @@ export default function TrainingRegisterDetail() {
                             {isEligibleToSign ? (
                               <button
                                 type="button"
+                                disabled={saving || signatureModalOpen}
                                 onClick={() => openSignatureModal('trainee', index, attendee.traineeName)}
-                                className="h-9 px-3.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
+                                className="h-9 px-3.5 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
                               >
                                 <PenTool className="w-3.5 h-3.5" /> Sign (Your Turn)
                               </button>

@@ -157,6 +157,8 @@ export interface AuditLog {
   entityId?: string;
   entityTitle?: string;
   changes?: AuditChange[];
+  auditKey?: string;
+  eventId?: string;
 }
 
 export interface Department {

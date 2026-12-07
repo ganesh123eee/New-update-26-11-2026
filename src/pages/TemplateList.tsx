@@ -28,9 +28,6 @@ export default function TemplateList() {
   const [isRegisterEditorOpen, setIsRegisterEditorOpen] = useState(false);
 
   useEffect(() => {
-    // Log viewing activity
-    firestoreService.logActivity('Viewed Templates', 'Templates', {}, user?.uid, user?.email);
-
     const loadData = async () => {
       try {
         const [depts, regConfig] = await Promise.all([

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { 
@@ -19,6 +19,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { firestoreService } from '../services/firestoreService';
+import { notificationService } from '../services/notificationService';
 import { Template, User, Department, Assignment } from '../types';
 import { cn, formatQuestionnaireVersion } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
@@ -29,6 +30,7 @@ export default function AssignmentForm() {
   const { user: currentUser, hasPermission, branding } = useAuth();
   const canManageAssignments = hasPermission('manage_assignments');
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -81,6 +83,7 @@ export default function AssignmentForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || submittingRef.current) return;
     if (!canManageAssignments) {
       toast.error('Access denied: You do not have permission to assign assessments.');
       return;
@@ -113,6 +116,7 @@ export default function AssignmentForm() {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const createdAssignments = [];
@@ -152,12 +156,13 @@ export default function AssignmentForm() {
           // Create in-app notification for assigned employee
           for (const item of createdAssignments) {
             const verLabel = formatQuestionnaireVersion(item.template?.version);
-            await firestoreService.createDocument('notifications', {
+            await notificationService.createNotificationIfNotExists({
               userId: recipient.uid,
+              notificationType: 'assessment_assigned',
+              relatedRecordId: item.id,
               title: 'New Assessment Assigned',
               message: `You have been assigned "${item.template?.name || 'Assessment'}"${verLabel ? ` (${verLabel})` : ''}. Due date: ${formData.dueDate}.`,
               type: 'info',
-              read: false,
               link: `/portal/${item.id}`
             });
           }
@@ -238,12 +243,13 @@ export default function AssignmentForm() {
 
         // Notify assigned Assessor in-app
         if (formData.reviewerId) {
-          await firestoreService.createDocument('notifications', {
+          await notificationService.createNotificationIfNotExists({
             userId: formData.reviewerId,
+            notificationType: 'assessor_assigned',
+            relatedRecordId: createdAssignments.map(a => a.id).join(','),
             title: 'Assigned as Assessor',
             message: `You have been assigned as the Assessor for ${createdAssignments.map(a => a.template?.name).join(', ')} (Due: ${formData.dueDate}).`,
             type: 'info',
-            read: false,
             link: '/submissions'
           });
           if (assignedReviewer) {
@@ -311,6 +317,7 @@ export default function AssignmentForm() {
       console.error('Error creating assignment:', error);
       toast.error(`Failed to create assignment: ${error.message || 'Unknown error'}`);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };

@@ -381,7 +381,6 @@ export default function Dashboard() {
 
           setRecentSubmissions(enriched);
         }
-        await firestoreService.logActivity('Viewed Dashboard', 'Dashboard', {}, currentUser?.uid, currentUser?.email);
       } catch (error) {
         console.error('Error loading dashboard data:', error);
       } finally {

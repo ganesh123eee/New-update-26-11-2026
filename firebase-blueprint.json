@@ -93,14 +93,19 @@
       "properties": {
         "id": { "type": "string" },
         "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
         "action": { "type": "string" },
         "module": { "type": "string" },
         "timestamp": { "type": "string", "format": "date-time" },
+        "when": { "type": "string" },
+        "why": { "type": "string" },
         "details": { "type": "object" },
         "entityType": { "type": "string" },
         "entityId": { "type": "string" },
         "entityTitle": { "type": "string" },
-        "changes": { "type": "array" }
+        "changes": { "type": "array" },
+        "auditKey": { "type": "string" },
+        "eventId": { "type": "string" }
       }
     },
     "Settings": {
@@ -116,7 +121,7 @@
     },
     "Notification": {
       "title": "User Notification",
-      "description": "In-app notification for a specific user",
+      "description": "In-app notification for a specific user with persistent read state",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
@@ -124,10 +129,17 @@
         "title": { "type": "string" },
         "message": { "type": "string" },
         "type": { "type": "string", "enum": ["success", "warning", "info"] },
+        "link": { "type": "string" },
+        "notificationType": { "type": "string" },
+        "relatedRecordId": { "type": "string" },
         "read": { "type": "boolean" },
+        "isRead": { "type": "boolean" },
+        "readAt": { "type": ["string", "null"] },
+        "readBy": { "type": ["string", "null"] },
+        "resolvedAt": { "type": ["string", "null"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "title", "message", "read", "createdAt"]
+      "required": ["userId", "title", "message", "read", "isRead", "createdAt"]
     },
     "TrainingRegister": {
       "title": "Training Register",

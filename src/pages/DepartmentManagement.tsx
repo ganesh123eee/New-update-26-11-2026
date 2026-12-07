@@ -18,9 +18,6 @@ export default function DepartmentManagement() {
 
   const loadData = async () => {
     setLoading(true);
-    // Log viewing activity
-    await firestoreService.logActivity('Viewed Department Management', 'Department Management', {}, user?.uid, user?.email);
-
     try {
       const data = await firestoreService.getCollection<Department>('departments');
       setDepartments(data);

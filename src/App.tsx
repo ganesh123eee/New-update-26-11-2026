@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { cn, formatDate } from './lib/utils';
 import { firestoreService, query, where, orderBy, limit } from './services/firestoreService';
+import { notificationService, isNotificationUnread, NotificationRecord } from './services/notificationService';
 import Dashboard from './pages/Dashboard';
 import TemplateList from './pages/TemplateList';
 import TemplateEditor from './pages/TemplateEditor';
@@ -167,37 +168,70 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
   const { logout, branding, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
+  const optimisticallyReadIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!user) return;
+    optimisticallyReadIdsRef.current.clear();
+    setNotifications([]);
+    setUnreadCount(0);
+    setShowNotifications(false);
 
-    // In a real app, we'd have a 'notifications' collection.
-    // For now, let's simulate notifications based on recent audit logs or assignments
-    // or better, let's just implement a basic listener if the collection exists.
-    const unsubscribe = firestoreService.subscribeToCollection<any>(
+    if (!user?.uid) return;
+
+    const unsubscribe = firestoreService.subscribeToCollection<NotificationRecord>(
       'notifications',
-      [where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(10)],
+      [where('userId', '==', user.uid), orderBy('createdAt', 'desc'), limit(100)],
       (data) => {
-        setNotifications(data);
-        setUnreadCount(data.filter(n => !n.read).length);
+        const unread = data.filter(
+          (n) => isNotificationUnread(n) && !optimisticallyReadIdsRef.current.has(n.id)
+        );
+        setNotifications(unread);
+        setUnreadCount(unread.length);
       }
     );
 
-    return () => unsubscribe();
-  }, [user]);
+    return () => {
+      unsubscribe();
+      optimisticallyReadIdsRef.current.clear();
+    };
+  }, [user?.uid]);
 
-  const markAsRead = async (id: string) => {
-    await firestoreService.updateDocument('notifications', id, { read: true });
+  const handleNotificationClick = async (n: NotificationRecord) => {
+    if (!user?.uid) return;
+    optimisticallyReadIdsRef.current.add(n.id);
+    setNotifications((prev) => {
+      const next = prev.filter((item) => item.id !== n.id);
+      setUnreadCount(next.length);
+      return next;
+    });
+    setShowNotifications(false);
+    try {
+      await notificationService.markAsRead(n.id, user.uid);
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
+    if (n.link) {
+      navigate(n.link);
+    }
   };
 
   const markAllAsRead = async () => {
-    for (const n of notifications) {
-      if (!n.read) {
-        await markAsRead(n.id);
-      }
+    if (!user?.uid || markingAllRead || notifications.length === 0) return;
+    const ids = notifications.map((n) => n.id);
+    ids.forEach((id) => optimisticallyReadIdsRef.current.add(id));
+    setMarkingAllRead(true);
+    setNotifications([]);
+    setUnreadCount(0);
+    try {
+      await notificationService.markAllAsRead(ids, user.uid);
+    } catch (err) {
+      console.error('Failed to mark all notifications as read:', err);
+    } finally {
+      setMarkingAllRead(false);
     }
   };
 
@@ -288,10 +322,11 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                   {unreadCount > 0 && (
                     <button 
                       type="button"
+                      disabled={markingAllRead}
                       onClick={markAllAsRead}
-                      className="text-xs text-primary hover:underline font-medium"
+                      className="text-xs text-primary hover:underline font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Mark all as read
+                      {markingAllRead ? 'Marking...' : 'Mark all as read'}
                     </button>
                   )}
                 </div>
@@ -301,17 +336,8 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                       {notifications.map((n) => (
                         <div 
                           key={n.id} 
-                          className={cn(
-                            "p-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex gap-3",
-                            !n.read && "bg-primary/5"
-                          )}
-                          onClick={() => {
-                            markAsRead(n.id);
-                            setShowNotifications(false);
-                            if ((n as any).link) {
-                              navigate((n as any).link);
-                            }
-                          }}
+                          className="p-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex gap-3 bg-primary/5"
+                          onClick={() => handleNotificationClick(n)}
                         >
                           <div className={cn(
                             "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border",
@@ -324,7 +350,7 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                              <Info className="w-4 h-4" />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className={cn("text-sm text-slate-900", !n.read ? "font-semibold" : "font-medium")}>{n.title}</p>
+                            <p className="text-sm text-slate-900 font-semibold">{n.title}</p>
                             <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{n.message}</p>
                             <p className="text-[11px] text-slate-400 mt-1 tabular-nums">{formatDate(n.createdAt)}</p>
                           </div>
@@ -334,8 +360,7 @@ const Header = ({ onOpenMobileMenu }: { onOpenMobileMenu: () => void }) => {
                   ) : (
                     <div className="p-8 text-center">
                       <Bell className="w-7 h-7 text-slate-300 mx-auto mb-2" />
-                      <p className="text-sm font-medium text-slate-600">No notifications yet</p>
-                      <p className="text-xs text-slate-400 mt-0.5">Activity updates will appear here.</p>
+                      <p className="text-sm font-medium text-slate-600">No new notifications</p>
                     </div>
                   )}
                 </div>

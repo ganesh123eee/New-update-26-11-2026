@@ -151,8 +151,6 @@ export default function MyAssessments() {
         setResults(resultsData.sort((a, b) => 
           new Date(b.submission.submittedAt).getTime() - new Date(a.submission.submittedAt).getTime()
         ));
-
-        await firestoreService.logActivity('Viewed My Assessments & Results', 'Assessments', {}, user?.uid, user?.email);
       } catch (error) {
         console.error('Error loading data:', error);
       } finally {

@@ -35,9 +35,6 @@ export default function SubmissionList() {
 
   useEffect(() => {
     const loadData = async () => {
-      // Log viewing activity
-      await firestoreService.logActivity('Viewed Assessment Tracking', 'Reviews', {}, currentUser?.uid, currentUser?.email);
-
       const [subs, evals, allAssigns, templates, users, depts] = await Promise.all([
         firestoreService.getCollection<Submission>('submissions', []),
         firestoreService.getCollection<Evaluation>('reviews', []),

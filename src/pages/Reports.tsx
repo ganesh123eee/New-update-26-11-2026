@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Download, 
   FileSpreadsheet, 
@@ -141,6 +141,10 @@ export default function Reports() {
     status: 'all'
   });
 
+  const customResultsRef = useRef<HTMLDivElement>(null);
+  const shouldScrollToCustomResultsRef = useRef(false);
+  const prevFiltersRef = useRef(filters);
+
   useEffect(() => {
     const loadFilters = async () => {
       const [depts, temps, allUsers] = await Promise.all([
@@ -254,6 +258,23 @@ export default function Reports() {
       loadReportAuditTrail();
     }
   }, [activeReportTab]);
+
+  useEffect(() => {
+    if (previewData && activeReportTab === 'custom' && shouldScrollToCustomResultsRef.current) {
+      shouldScrollToCustomResultsRef.current = false;
+      requestAnimationFrame(() => {
+        customResultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [previewData, activeReportTab]);
+
+  useEffect(() => {
+    if (prevFiltersRef.current === filters) return;
+    prevFiltersRef.current = filters;
+    if (activeReportTab === 'custom' && previewData !== null) {
+      handleView('Custom Report');
+    }
+  }, [filters]);
 
   const applyFilters = (subs: Submission[], evals: Evaluation[], allUsers: UserType[], assigns: Assignment[]) => {
     let filteredSubs = [...subs];
@@ -427,7 +448,6 @@ export default function Reports() {
       }
 
       setPreviewData({ title: reportType, headers, rows: data });
-      await firestoreService.logActivity('Viewed Report', 'Reports', { reportType }, currentUser?.uid, currentUser?.email);
     } catch (error) {
       console.error('View failed:', error);
       toast.error('Failed to load report preview.');
@@ -509,19 +529,6 @@ export default function Reports() {
         setIndividualAuditLogs([]);
         setIndividualLifecycleSummary(null);
       }
-
-      await firestoreService.logActivity(
-        'Viewed Evaluation Report',
-        'Reports',
-        { submissionId, templateName: data.template?.name },
-        currentUser?.uid,
-        currentUser?.email,
-        {
-          entityType: 'assessment_report',
-          entityId: submissionId,
-          entityTitle: `${data.user?.displayName || 'Employee'} - ${data.template?.name || 'Assessment'}`
-        }
-      );
     } catch (error: any) {
       console.error('Evaluation report view failed:', error);
       toast.error(error.message || 'Failed to load evaluation report.');
@@ -1485,7 +1492,6 @@ export default function Reports() {
         passRate,
         items
       });
-      firestoreService.logActivity('Generated Summary Report', 'Reports', { userId: summaryUserId, dateRange: summaryDateRange }, currentUser?.uid, currentUser?.email).catch(console.error);
     } catch (err) {
       console.error('Failed to generate summary report:', err);
       toast.error('Failed to load user summary report.');
@@ -2045,6 +2051,16 @@ export default function Reports() {
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 <button
                                   type="button"
+                                  onClick={() => item.submissionId && viewIndividualReport(item.submissionId)}
+                                  disabled={!item.submissionId || (item.status !== 'Pass' && item.status !== 'Fail') || exporting}
+                                  className="p-1.5 bg-white border border-slate-200 rounded-md text-primary hover:bg-blue-50 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  title="View"
+                                  aria-label="View"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
                                   onClick={() =>
                                     openRowAuditReport({
                                       submissionId: item.submissionId,
@@ -2146,22 +2162,28 @@ export default function Reports() {
           )}
         </div>
       ) : activeReportTab === 'custom' ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
-            <h3 className="font-semibold text-base text-slate-900">Custom Report Builder</h3>
-            <div className="flex flex-wrap gap-2">
+        <div className="space-y-6">
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+              <h3 className="font-semibold text-base text-slate-900">Custom Report Builder</h3>
+              <div className="flex flex-wrap gap-2">
+                <button 
+                  type="button"
+                  disabled={exporting}
+                  onClick={() => {
+                    shouldScrollToCustomResultsRef.current = true;
+                    handleView('Custom Report');
+                  }}
+                  className="h-9 px-3.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <Eye className="w-3.5 h-3.5 text-primary" />
+                  <span>View Report</span>
+                </button>
               <button 
                 type="button"
-                onClick={() => handleView('Custom Report')}
-                className="h-9 px-3.5 bg-white border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <Eye className="w-3.5 h-3.5 text-primary" />
-                <span>View Report</span>
-              </button>
-              <button 
-                type="button"
+                disabled={exporting}
                 onClick={() => handleExport('Custom Report', 'excel')}
-                className="h-9 px-3.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-emerald-600 text-white rounded-lg text-xs font-medium hover:bg-emerald-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5" />
                 <span>Excel</span>
@@ -2177,8 +2199,9 @@ export default function Reports() {
               </button>
               <button 
                 type="button"
+                disabled={exporting}
                 onClick={() => handleExport('Custom Report', 'pdf', false)}
-                className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="h-9 px-3.5 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>PDF</span>
@@ -2291,6 +2314,211 @@ export default function Reports() {
               </select>
             </div>
           </div>
+        </div>
+
+          {previewData && (
+            <div
+              ref={customResultsRef}
+              className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden scroll-mt-6"
+            >
+              <div className="p-4 sm:p-5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h4 className="font-semibold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+                    <ClipboardList className="w-4 h-4 text-primary" />
+                    <span>{previewData.title}</span>
+                  </h4>
+                  <span className="text-xs font-medium text-slate-600 px-2.5 py-0.5 bg-white border border-slate-200 rounded-full tabular-nums">
+                    Showing {previewData.rows.length} {previewData.rows.length === 1 ? 'record' : 'records'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close Custom Report results"
+                  onClick={() => setPreviewData(null)}
+                  className="h-8 px-3 border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Close</span>
+                </button>
+              </div>
+
+              {previewData.rows.length > 0 ? (
+                <div className="overflow-x-auto lg:overflow-x-visible max-h-[65vh] overflow-y-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr>
+                        {previewData.headers.map((header, i) => (
+                          <th
+                            key={i}
+                            className={cn(
+                              'px-2.5 xl:px-3 py-3 font-semibold whitespace-nowrap',
+                              header === 'S.No' && 'w-10 text-center',
+                              (header === 'Score' || header === 'Result') && 'text-center',
+                              header === 'Actions' && 'text-right'
+                            )}
+                          >
+                            {header === 'S.No' ? 'No' : header}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs">
+                      {previewData.rows.map((row, i) => (
+                        <tr key={i} className="hover:bg-slate-50/80 transition-colors">
+                          {row.map((cell: any, j: number) => {
+                            const headerLabel = previewData.headers[j];
+                            const isActionCell = typeof cell === 'object' && cell?.type === 'action';
+                            const isResultCell = headerLabel === 'Result' && typeof cell === 'string';
+                            const normalizedResult = isResultCell ? cell.toLowerCase() : '';
+                            return (
+                              <td
+                                key={j}
+                                className={cn(
+                                  'px-2.5 xl:px-3 py-3 text-slate-700 align-middle',
+                                  headerLabel === 'S.No' && 'text-center font-mono tabular-nums text-slate-500 whitespace-nowrap',
+                                  headerLabel === 'Employee ID' && 'font-mono tabular-nums whitespace-nowrap text-slate-600',
+                                  headerLabel === 'Employee Name' && 'font-semibold text-slate-900',
+                                  headerLabel === 'Assessment' && 'font-medium text-slate-900',
+                                  headerLabel === 'Submitted At' && 'font-mono tabular-nums text-slate-500 whitespace-nowrap',
+                                  headerLabel === 'Score' && 'text-center font-semibold font-mono tabular-nums text-slate-900 whitespace-nowrap',
+                                  headerLabel === 'Result' && 'text-center whitespace-nowrap',
+                                  headerLabel === 'Actions' && 'text-right whitespace-nowrap'
+                                )}
+                              >
+                                {isActionCell ? (
+                                  <div className="inline-flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => viewIndividualReport(cell.submissionId)}
+                                      disabled={cell.disabled || exporting}
+                                      className="p-1.5 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                      title="View Individual Report"
+                                      aria-label="View Individual Report"
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        downloadRowAuditReportPdf({
+                                          submissionId: cell.submissionId,
+                                          assignmentId: cell.assignmentId
+                                        })
+                                      }
+                                      disabled={exportingAuditPdf}
+                                      className="p-1.5 bg-white border border-slate-200 hover:bg-sky-50 rounded-md text-sky-700 disabled:opacity-50 transition-colors"
+                                      title="Final Audit Report PDF"
+                                      aria-label="Final Audit Report PDF"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadIndividualReport(cell.submissionId, false)}
+                                      disabled={cell.disabled || exporting}
+                                      className="p-1.5 bg-white border border-slate-200 hover:bg-blue-50 rounded-md text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                      title="Download PDF"
+                                      aria-label="Download PDF"
+                                    >
+                                      <Download className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadIndividualReport(cell.submissionId, true)}
+                                      disabled={cell.disabled || exporting}
+                                      className="p-1.5 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-md text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                      title="Download Document with Final Audit Report"
+                                      aria-label="Download Document with Final Audit Report"
+                                    >
+                                      <FileCheck2 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        openRowAuditReport({
+                                          submissionId: cell.submissionId,
+                                          assignmentId: cell.assignmentId
+                                        })
+                                      }
+                                      className="p-1.5 bg-white border border-slate-200 hover:bg-sky-50 rounded-md text-sky-700 transition-colors"
+                                      title="View Final Audit Report (Changes & Activities)"
+                                      aria-label="View Final Audit Report"
+                                    >
+                                      <History className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ) : isResultCell ? (
+                                  <span
+                                    className={cn(
+                                      'px-2 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wide inline-block border',
+                                      normalizedResult === 'pass' && 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                                      normalizedResult === 'fail' && 'bg-rose-50 text-rose-700 border-rose-200',
+                                      normalizedResult === 'pending' && 'bg-amber-50 text-amber-700 border-amber-200',
+                                      normalizedResult !== 'pass' && normalizedResult !== 'fail' && normalizedResult !== 'pending' && 'bg-slate-50 text-slate-700 border-slate-200'
+                                    )}
+                                  >
+                                    {cell}
+                                  </span>
+                                ) : (
+                                  cell
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="py-12 px-6 text-center text-slate-500">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <ClipboardList className="w-8 h-8 text-slate-300" />
+                    <p className="font-semibold text-sm text-slate-700">No records found</p>
+                    <p className="text-xs text-slate-500">Try adjusting your filters to view matching assessment records.</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const title = previewData.title;
+                    handleDownloadCustomAuditPdf(title);
+                  }}
+                  disabled={exportingAuditPdf}
+                  className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
+                  <span>Final Audit Report PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const title = previewData.title;
+                    handleExport(title, 'pdf', false);
+                  }}
+                  className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Download PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const title = previewData.title;
+                    handleExport(title, 'pdf', true);
+                  }}
+                  disabled={exporting}
+                  className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                >
+                  <FileCheck2 className="w-3.5 h-3.5" />
+                  <span>Download Document with Final Audit Report</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* Report-Wise Audit Trail Tab */
@@ -2961,178 +3189,6 @@ export default function Reports() {
             </div>
           );
         })()
-      )}
-      {previewData && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="report-preview-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
-        >
-          <div className="bg-white w-full max-w-6xl max-h-[90vh] rounded-xl border border-slate-200 shadow-xl flex flex-col overflow-hidden">
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-              <div className="flex items-center gap-3.5">
-                <BrandLogo area="reports" size="lg" />
-                <div>
-                  <h3 id="report-preview-modal-title" className="text-lg font-semibold text-slate-900">{reportCompanyName}</h3>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xs font-medium text-primary">{previewData.title}</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="text-xs text-slate-500 tabular-nums">Showing {previewData.rows.length} records</span>
-                  </div>
-                </div>
-              </div>
-              <button 
-                type="button"
-                aria-label="Close modal"
-                onClick={() => setPreviewData(null)}
-                className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-auto p-5">
-              <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-[62vh]">
-                <table className="w-full text-left text-sm border-collapse">
-                  <thead className="sticky top-0 z-10 bg-slate-50/95 backdrop-blur-xs border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-                    <tr>
-                      {previewData.headers.map((header, i) => (
-                        <th key={i} className="px-4 py-3 font-semibold whitespace-nowrap">{header}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {previewData.rows.length > 0 ? (
-                      previewData.rows.map((row, i) => (
-                        <tr key={i} className="hover:bg-slate-50/80 transition-colors">
-                          {row.map((cell: any, j: number) => (
-                            <td key={j} className="px-4 py-3 text-slate-700">
-                              {typeof cell === 'object' && cell?.type === 'action' ? (
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => viewIndividualReport(cell.submissionId)}
-                                    disabled={cell.disabled}
-                                    className="p-1.5 hover:bg-blue-50 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    title="View Individual Report"
-                                    aria-label="View Individual Report"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      downloadRowAuditReportPdf({
-                                        submissionId: cell.submissionId,
-                                        assignmentId: cell.assignmentId
-                                      })
-                                    }
-                                    disabled={exportingAuditPdf}
-                                    className="p-1.5 hover:bg-sky-50 rounded-lg text-sky-700 disabled:opacity-50 transition-colors"
-                                    title="Final Audit Report PDF"
-                                    aria-label="Final Audit Report PDF"
-                                  >
-                                    <FileText className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => downloadIndividualReport(cell.submissionId, false)}
-                                    disabled={cell.disabled}
-                                    className="p-1.5 hover:bg-blue-50 rounded-lg text-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    title="Download PDF"
-                                    aria-label="Download PDF"
-                                  >
-                                    <Download className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => downloadIndividualReport(cell.submissionId, true)}
-                                    disabled={cell.disabled}
-                                    className="p-1.5 hover:bg-indigo-50 rounded-lg text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                    title="Download Document with Final Audit Report"
-                                    aria-label="Download Document with Final Audit Report"
-                                  >
-                                    <FileCheck2 className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      openRowAuditReport({
-                                        submissionId: cell.submissionId,
-                                        assignmentId: cell.assignmentId
-                                      })
-                                    }
-                                    className="p-1.5 hover:bg-sky-50 rounded-lg text-sky-700 transition-colors"
-                                    title="View Final Audit Report (Changes & Activities)"
-                                    aria-label="View Final Audit Report"
-                                  >
-                                    <History className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              ) : cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={previewData.headers.length} className="px-4 py-12 text-center text-slate-500">
-                          No data found matching the selected criteria.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="p-4 border-t border-slate-200 bg-slate-50/50 flex flex-wrap justify-end gap-2.5">
-              <button 
-                type="button"
-                onClick={() => setPreviewData(null)}
-                className="h-9 px-4 border border-slate-200 bg-white text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-              >
-                Close
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const title = previewData.title;
-                  handleDownloadCustomAuditPdf(title);
-                }}
-                disabled={exportingAuditPdf}
-                className="h-9 px-4 bg-sky-600 text-white rounded-lg text-xs font-medium hover:bg-sky-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                {exportingAuditPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <History className="w-3.5 h-3.5" />}
-                <span>Final Audit Report PDF</span>
-              </button>
-              <button 
-                type="button"
-                onClick={() => {
-                  const title = previewData.title;
-                  setPreviewData(null);
-                  handleExport(title, 'pdf', false);
-                }}
-                className="h-9 px-4 bg-primary text-primary-foreground rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Download PDF</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const title = previewData.title;
-                  setPreviewData(null);
-                  handleExport(title, 'pdf', true);
-                }}
-                disabled={exporting}
-                className="h-9 px-4 bg-indigo-600 text-white rounded-lg text-xs font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <FileCheck2 className="w-3.5 h-3.5" />
-                <span>Download Document with Final Audit Report</span>
-              </button>
-            </div>
-          </div>
-        </div>
       )}
 
       {selectedIndividualReport && (

@@ -16,6 +16,7 @@ import {
   X
 } from 'lucide-react';
 import { firestoreService, where, limit } from '../services/firestoreService';
+import { notificationService } from '../services/notificationService';
 import { Assignment, Template, Submission, Question, User, Department } from '../types';
 import { cn, formatDateTime, formatId, formatQuestionnaireVersion } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
@@ -43,8 +44,11 @@ export default function AssessmentPortal() {
   const [attemptsMade, setAttemptsMade] = useState(0);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [starting, setStarting] = useState(false);
 
   const timerRef = useRef<any>(null);
+  const startingRef = useRef(false);
+  const submittingRef = useRef(false);
   const isQuestionAnswered = (qId: string) => {
     const ans = answers[qId];
     if (ans === undefined || ans === null) return false;
@@ -159,9 +163,6 @@ export default function AssessmentPortal() {
   useEffect(() => {
     const loadData = async () => {
       if (!assignmentId) return;
-      
-      // Fast non-blocking log activity
-      firestoreService.logActivity('Viewed Assessment Portal', 'Assessments', { assignmentId }, user?.uid, user?.email).catch(console.error);
 
       try {
         // Fast targeted queries - DO NOT download entire collections!
@@ -307,12 +308,15 @@ export default function AssessmentPortal() {
 
   const handleStart = async () => {
     if (!template || !assignmentId || !user || !assignment) return;
+    if (starting || startingRef.current) return;
 
     if (assignment.attemptLimit && attemptsMade >= assignment.attemptLimit && !submissionId) {
       toast.error('Maximum attempt limit reached for this assessment.');
       return;
     }
     
+    startingRef.current = true;
+    setStarting(true);
     setLoading(true);
     try {
       // Create in-progress submission if it doesn't exist
@@ -371,7 +375,8 @@ export default function AssessmentPortal() {
             entityType: 'assessment_report',
             entityId: id,
             entityTitle: `${template.name} — ${user.displayName}`,
-            why: 'To begin the assigned competency assessment attempt within the allowed schedule.'
+            why: 'To begin the assigned competency assessment attempt within the allowed schedule.',
+            idempotencyKey: `started_assessment:${id}`
           }
         ).catch(console.error);
       }
@@ -385,18 +390,21 @@ export default function AssessmentPortal() {
       console.error('Error starting assessment:', error);
       toast.error('Failed to start assessment');
     } finally {
+      startingRef.current = false;
+      setStarting(false);
       setLoading(false);
     }
   };
 
   const handleSubmit = async (isAutoSubmit: boolean = false) => {
-    if (submitting || submitted || !submissionId) return;
+    if (submitting || submittingRef.current || submitted || !submissionId) return;
 
     if (!isAutoSubmit && answeredCount < totalQuestions) {
       toast.error(`Please answer all questions before submitting. (${answeredCount}/${totalQuestions} answered)`);
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const finalSubmission: Partial<Submission> = {
@@ -481,22 +489,34 @@ export default function AssessmentPortal() {
               entityTitle: `${template?.name || 'Assessment'} — ${user?.displayName || user?.email}`,
               why: isAutoSubmit
                 ? 'Assessment automatically submitted upon timer expiry to preserve completed answers for evaluation.'
-                : 'Candidate submitted completed assessment responses for grading and Assessor sign-off.'
+                : 'Candidate submitted completed assessment responses for grading and Assessor sign-off.',
+              idempotencyKey: `submitted_assessment:${submissionId}`
             }
           ).catch(console.error);
+
+          // Auto-resolve the trainee's pending assignment notification
+          if (user?.uid && assignmentId) {
+            notificationService.resolveForUserAndRecord({
+              userIds: [user.uid, user.email],
+              relatedRecordId: assignmentId,
+              linkPrefix: `/portal/${assignmentId}`,
+              notificationTypes: ['assessment_assigned', 'auto_reassessment_assigned'],
+              resolvedBy: user.uid
+            }).catch(console.error);
+          }
 
           // Notify Assigned Assessor of completion (standard)
           if (assignment?.reviewerId) {
             const reviewer = reviewerUser || await firestoreService.getDocument<User>('users', assignment.reviewerId);
             if (reviewer?.uid) {
-              firestoreService.createDocument('notifications', {
+              notificationService.createNotificationIfNotExists({
                 userId: reviewer.uid,
+                notificationType: 'evaluation_required',
+                relatedRecordId: submissionId,
                 title: `Evaluation Required: ${template?.name}`,
                 message: `${user?.displayName || user?.email} submitted ${template?.name}. Click to evaluate.`,
                 type: 'info',
-                link: `/evaluate/${submissionId}`,
-                read: false,
-                createdAt: new Date().toISOString()
+                link: `/evaluate/${submissionId}`
               }).catch(console.error);
             }
             if (reviewer?.email) {
@@ -560,6 +580,7 @@ export default function AssessmentPortal() {
       console.error('Submission error:', error);
       toast.error('Failed to submit assessment. Please try again.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -764,12 +785,12 @@ export default function AssessmentPortal() {
             <button 
               type="button"
               onClick={handleStart}
-              disabled={assignment?.attemptLimit ? attemptsMade >= assignment.attemptLimit : false}
+              disabled={starting || loading || (assignment?.attemptLimit ? attemptsMade >= assignment.attemptLimit : false)}
               className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm shadow-xs"
             >
               {assignment?.attemptLimit && attemptsMade >= assignment.attemptLimit 
                 ? `Attempt Limit Reached (${attemptsMade}/${assignment.attemptLimit})` 
-                : 'Start Assessment Now'}
+                : starting ? 'Starting...' : 'Start Assessment Now'}
             </button>
             {assignment?.attemptLimit && (
               <p className="text-center text-xs text-slate-500 tabular-nums">

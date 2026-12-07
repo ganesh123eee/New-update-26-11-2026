@@ -100,7 +100,6 @@ export default function AuditLogs() {
         setTemplateConfig(tmplCfg);
         setLogs(enriched);
         setLoading(false);
-        await firestoreService.logActivity('Viewed Audit Logs', 'Audit Logs', {}, currentUser?.uid, currentUser?.email);
       } catch (error) {
         console.error('Error loading audit logs:', error);
         setLoading(false);

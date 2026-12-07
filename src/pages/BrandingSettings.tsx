@@ -81,11 +81,6 @@ export default function BrandingSettings() {
     }
   }, [branding]);
 
-  useEffect(() => {
-    // Log viewing activity
-    firestoreService.logActivity('Viewed Branding Settings', 'Settings', {}, user?.uid, user?.email).catch(console.error);
-  }, []);
-
   const handleSave = async () => {
     if (!canManageBranding) {
       toast.error('Access Denied: You do not have permission to update branding settings.');

@@ -37,6 +37,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   const [selectedFont, setSelectedFont] = useState<'cursive' | 'serif' | 'script'>('cursive');
   const [reviewAttested, setReviewAttested] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   
   // Format current date in strict DD-MMM-YYYY format
   const formattedToday = formatDate(defaultDate || new Date());
@@ -52,6 +53,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
       setReviewAttested(false);
       setHasDrawn(false);
       setSaving(false);
+      savingRef.current = false;
     }
   }, [isOpen]);
 
@@ -167,7 +169,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
   };
 
   const handleSave = async () => {
-    if (saving) return;
+    if (saving || savingRef.current) return;
     let signatureUrl = '';
 
     if (mode === 'draw') {
@@ -200,6 +202,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
       signatureUrl = offscreen.toDataURL('image/png');
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       await onSave(signatureUrl, formattedToday);
@@ -207,6 +210,7 @@ export const SignaturePadModal: React.FC<SignaturePadModalProps> = ({
     } catch (err) {
       console.error('Signature save failed inside modal:', err);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { TrainingRegister, TrainingRegisterTemplateConfig, TrainingAttendee, User as UserType } from '../types';
 import { formatDate, formatQuestionnaireVersion } from '../lib/utils';
 import { firestoreService } from './firestoreService';
+import { notificationService } from './notificationService';
 import { drawPdfBrandingHeader } from '../utils/pdfBranding';
 import { LifecycleReportSummary } from '../utils/auditLifecycle';
 import { appendFinalAuditReportPagesToDoc } from '../utils/finalAuditReportPdf';
@@ -225,14 +226,14 @@ export const trainingRegisterService = {
     let inAppSent = false;
     if (targetUid) {
       try {
-        await firestoreService.createDocument('notifications', {
+        await notificationService.createNotificationIfNotExists({
           userId: targetUid,
+          notificationType: 'training_register_attendee_sign',
+          relatedRecordId: register.id,
           title: 'Training Register Signature Required',
           message: `Please open and review the training register before signing: ${register.trainingTitle} (${register.date})`,
           type: 'warning',
-          link: `/training-registers/${register.id}`,
-          read: false,
-          createdAt: new Date().toISOString()
+          link: `/training-registers/${register.id}`
         });
         inAppSent = true;
       } catch (notifErr) {
@@ -316,14 +317,14 @@ export const trainingRegisterService = {
     let inAppSent = false;
     if (targetUid) {
       try {
-        await firestoreService.createDocument('notifications', {
+        await notificationService.createNotificationIfNotExists({
           userId: targetUid,
+          notificationType: 'training_register_trainer_sign',
+          relatedRecordId: register.id,
           title: 'Trainer Signature Required',
           message: `All attendees have signed. Please open and review the register, then provide your Trainer signature for: ${register.trainingTitle}`,
           type: 'info',
-          link: `/training-registers/${register.id}`,
-          read: false,
-          createdAt: new Date().toISOString()
+          link: `/training-registers/${register.id}`
         });
         inAppSent = true;
       } catch (notifErr) {

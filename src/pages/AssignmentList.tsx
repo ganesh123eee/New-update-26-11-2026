@@ -60,9 +60,6 @@ export default function AssignmentList() {
   const loadData = async () => {
     setLoading(true);
     try {
-      // Log viewing activity
-      await firestoreService.logActivity('Viewed Assignments', 'Assignments', {}, user?.uid, user?.email);
-
       const [assigns, templates, users, submissions, evaluations, depts] = await Promise.all([
         firestoreService.getCollection<Assignment>('assignments'),
         firestoreService.getCollection<Template>('templates'),

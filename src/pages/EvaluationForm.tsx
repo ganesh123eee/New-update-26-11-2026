@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { 
@@ -17,6 +17,7 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import { firestoreService } from '../services/firestoreService';
+import { notificationService } from '../services/notificationService';
 import { trainingRegisterService } from '../services/trainingRegisterService';
 import { Submission, Template, Evaluation, User, Question, Assignment, Department } from '../types';
 import { cn, formatDateTime, formatId, formatQuestionnaireVersion } from '../lib/utils';
@@ -30,6 +31,7 @@ export default function EvaluationForm() {
   
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [accessDenied, setAccessDenied] = useState(false);
   const [submission, setSubmission] = useState<Submission | null>(null);
   const [assignment, setAssignment] = useState<Assignment | null>(null);
@@ -111,27 +113,6 @@ export default function EvaluationForm() {
           return;
         }
 
-        // Log viewing activity with report-wise metadata
-        await firestoreService.logActivity(
-          'Viewed Evaluation Form',
-          'Reviews',
-          {
-            submissionId,
-            assignmentId: assign.id,
-            employeeName: emp?.displayName,
-            templateName: temp?.name,
-            assignedAssessor: revDisplayName
-          },
-          reviewer.uid,
-          reviewer.email,
-          {
-            entityType: 'assessment_report',
-            entityId: submissionId,
-            entityTitle: temp?.name || 'Assessment Report',
-            why: 'To review candidate responses and conduct or inspect Assessor evaluation.'
-          }
-        );
-
         const myEval = existingEval.find(e => e.submissionId === submissionId);
         if (myEval) setEvaluation(myEval);
 
@@ -190,6 +171,7 @@ export default function EvaluationForm() {
   };
 
   const handleSubmit = async () => {
+    if (submitting || submittingRef.current) return;
     const isStrictlyAssigned = Boolean(
       reviewer &&
       assignment?.reviewerId &&
@@ -212,6 +194,7 @@ export default function EvaluationForm() {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const finalScore = calculatePercentage();
@@ -329,6 +312,7 @@ export default function EvaluationForm() {
             entityId: submissionId,
             entityTitle: `${template?.name || 'Assessment'} — ${employee?.displayName || 'Trainee'}`,
             why: 'To finalize Assessor evaluation and dispatch completion details to Trainee, Assessor & QA.',
+            idempotencyKey: `completed_evaluation:${submissionId}`,
             changes: [
               { field: 'status', from: submission?.status || 'submitted', to: 'completed' },
               ...(evaluation.retestRequired
@@ -338,6 +322,22 @@ export default function EvaluationForm() {
           }
         )
       ]);
+
+      await notificationService.resolveForUserAndRecord({
+        userIds: [reviewer?.uid, assignedReviewerUser?.uid],
+        relatedRecordId: submissionId,
+        linkPrefix: `/evaluate/${submissionId}`,
+        notificationTypes: ['evaluation_required'],
+        resolvedBy: reviewer?.uid
+      });
+      if (assignment?.id) {
+        await notificationService.resolveForUserAndRecord({
+          userIds: [reviewer?.uid, assignedReviewerUser?.uid],
+          relatedRecordId: assignment.id,
+          notificationTypes: ['assessor_assigned'],
+          resolvedBy: reviewer?.uid
+        });
+      }
 
       setSubmission(prev => (prev ? { ...prev, status: 'completed' } : prev));
       setIsReadOnly(true);
@@ -373,18 +373,20 @@ export default function EvaluationForm() {
         title: string,
         message: string,
         type: 'success' | 'warning' | 'info',
-        link: string
+        link: string,
+        notificationType: string,
+        relatedRecordId: string
       ) => {
         if (!userId) return;
         try {
-          await firestoreService.createDocument('notifications', {
+          await notificationService.createNotificationIfNotExists({
             userId,
+            notificationType,
+            relatedRecordId,
             title,
             message,
             type,
-            link,
-            read: false,
-            createdAt: new Date().toISOString()
+            link
           });
         } catch (err) {
           console.error(`Failed to create notification for ${userId}:`, err);
@@ -428,7 +430,9 @@ export default function EvaluationForm() {
           `Evaluation Completed: ${template?.name}`,
           `Your assessment was evaluated by ${assignedReviewerName}. Result: ${resultLabel} (${finalScore.toFixed(1)}%).`,
           evaluation.result === 'pass' ? 'success' : 'warning',
-          '/my-assessments'
+          '/my-assessments',
+          'evaluation_completed_trainee',
+          submissionId || ''
         );
       }
       if (employee?.email) {
@@ -453,7 +457,9 @@ export default function EvaluationForm() {
           `Evaluation Submitted: ${employee?.displayName || 'Trainee'}`,
           `You completed the evaluation for ${template?.name}. Result: ${resultLabel} (${finalScore.toFixed(1)}%).`,
           'info',
-          `/evaluate/${submissionId}`
+          `/evaluate/${submissionId}`,
+          'evaluation_completed_assessor',
+          submissionId || ''
         );
       }
       if (assessorEmail) {
@@ -493,7 +499,9 @@ export default function EvaluationForm() {
             `QA Notice — Evaluation Completed: ${template?.name}`,
             `${employee?.displayName || 'Trainee'} evaluated by ${assignedReviewerName}. Result: ${resultLabel} (${finalScore.toFixed(1)}%).`,
             evaluation.result === 'pass' ? 'success' : 'warning',
-            '/reports'
+            '/reports',
+            'evaluation_completed_qa',
+            submissionId || ''
           );
         }
       }
@@ -583,7 +591,9 @@ export default function EvaluationForm() {
                     `One-Time Re-Assessment Assigned: ${template?.name || 'Assessment'}`,
                     `A one-time re-assessment has been automatically triggered for ${template?.name || 'your SOP assessment'}. Please complete it by ${effectiveDueDate}.`,
                     'warning',
-                    `/portal/${retestAssignmentId}`
+                    `/portal/${retestAssignmentId}`,
+                    'auto_reassessment_assigned',
+                    retestAssignmentId
                   );
                 }
                 if (employee?.email) {
@@ -654,6 +664,7 @@ export default function EvaluationForm() {
                     entityTitle: `${template?.name || 'Assessment'} — ${employee?.displayName || 'Trainee'}`,
                     when: 'Again Trigger 2nd Party (Immediate Auto Re-Assessment)',
                     why: 'Immediately trigger a one-time automatic re-assessment assignment for the failed candidate.',
+                    idempotencyKey: `auto_reassessment:${submissionId}`,
                     changes: [
                       { field: 'Re-Assessment Trigger', from: 'Initial Evaluation', to: 'One-Time Auto Re-Assessment Assigned' }
                     ]
@@ -677,6 +688,7 @@ export default function EvaluationForm() {
       console.error(error);
       toast.error('Failed to submit evaluation.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

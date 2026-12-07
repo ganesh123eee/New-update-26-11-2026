@@ -12,10 +12,51 @@ import {
   onSnapshot,
   Timestamp,
   getDocFromServer,
-  limit
+  limit,
+  runTransaction
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { environmentService } from './environmentService';
+
+const inFlightAuditKeys = new Map<string, Promise<void>>();
+const completedAuditKeys = new Set<string>();
+
+function buildAuditKey(params: {
+  recordId?: string;
+  action: string;
+  userId: string;
+  timestampSecond: number;
+  idempotencyKey?: string;
+}): string {
+  if (params.idempotencyKey && params.idempotencyKey.trim()) {
+    return `idemp:${params.idempotencyKey.trim().toLowerCase()}`;
+  }
+  const cleanRecord = (params.recordId || 'global').trim().toLowerCase();
+  const cleanAction = (params.action || 'unknown').trim().toLowerCase();
+  const cleanUser = (params.userId || 'system').trim().toLowerCase();
+  return `${cleanRecord}|${cleanAction}|${cleanUser}|${params.timestampSecond}`;
+}
+
+function hashAuditKeyToDocId(auditKey: string): string {
+  // Deterministic 128-bit hex hash so the Firestore doc ID acts as a strict unique constraint
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  let h3 = 0x85ebca6b;
+  let h4 = 0xc2b2ae35;
+  for (let i = 0; i < auditKey.length; i++) {
+    const ch = auditKey.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b) >>> 0;
+    h3 = Math.imul(h3 ^ (ch * 31), 0xc2b2ae35) >>> 0;
+    h4 = Math.imul(h4 ^ (ch + 0x9e37), 0x27d4eb2f) >>> 0;
+  }
+  const hex =
+    h1.toString(16).padStart(8, '0') +
+    h2.toString(16).padStart(8, '0') +
+    h3.toString(16).padStart(8, '0') +
+    h4.toString(16).padStart(8, '0');
+  return `audit_${hex}`;
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -402,12 +443,15 @@ export const firestoreService = {
       changes?: Array<{ field: string; from?: any; to?: any }>;
       why?: string;
       when?: string;
+      idempotencyKey?: string;
     }
   ) {
     try {
       const finalUserId = userId || auth.currentUser?.uid || 'system';
       const finalUserEmail = userEmail || auth.currentUser?.email || 'system@symetricsystems.com';
-      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      const timestampSecond = Math.floor(nowMs / 1000);
+      const nowIso = new Date(nowMs).toISOString();
 
       const inferredEntityId =
         meta?.entityId ||
@@ -418,52 +462,153 @@ export const firestoreService = {
         details?.assignmentId ||
         details?.id;
 
-      const inferredEntityType = inferAuditEntityType({
-        entityType: meta?.entityType || details?.entityType,
-        module,
+      const auditKey = buildAuditKey({
+        recordId: inferredEntityId ? String(inferredEntityId) : 'global',
         action,
-        details
-      });
-
-      const inferredEntityTitle =
-        meta?.entityTitle ||
-        details?.entityTitle ||
-        details?.trainingTitle ||
-        details?.templateName ||
-        details?.name ||
-        details?.reportType;
-
-      const sanitizedDetails = sanitizeAuditDetails(details || {});
-      const filteredChanges = Array.isArray(meta?.changes)
-        ? meta!.changes
-            .filter((c) => !AUDIT_STRIPPED_KEYS.has(String(c.field || '').toLowerCase()))
-            .map((c) => stripUndefinedDeep(c))
-        : undefined;
-
-      const finalWhy = (meta?.why && meta.why.trim()) || inferAuditReason(action, module, sanitizedDetails);
-      const finalWhen = (meta?.when && meta.when.trim()) || inferAuditStage(action, module, sanitizedDetails);
-
-      const payload: Record<string, any> = stripUndefinedDeep({
         userId: finalUserId,
-        userEmail: finalUserEmail,
-        action,
-        module,
-        timestamp: nowIso,
-        when: finalWhen,
-        why: finalWhy,
-        details: sanitizedDetails
+        timestampSecond,
+        idempotencyKey: meta?.idempotencyKey
       });
+      const eventId = hashAuditKeyToDocId(auditKey);
 
-      if (inferredEntityType) payload.entityType = inferredEntityType;
-      if (inferredEntityId) payload.entityId = String(inferredEntityId);
-      if (inferredEntityTitle) payload.entityTitle = String(inferredEntityTitle);
-      if (filteredChanges && filteredChanges.length > 0) payload.changes = filteredChanges;
-      
-      const colRef = this.resolveColRef('auditLogs');
-      await addDoc(colRef, payload);
+      if (completedAuditKeys.has(auditKey)) {
+        return;
+      }
+
+      const existingFlight = inFlightAuditKeys.get(auditKey);
+      if (existingFlight) {
+        await existingFlight;
+        return;
+      }
+
+      const writeTask = (async () => {
+        const inferredEntityType = inferAuditEntityType({
+          entityType: meta?.entityType || details?.entityType,
+          module,
+          action,
+          details
+        });
+
+        const inferredEntityTitle =
+          meta?.entityTitle ||
+          details?.entityTitle ||
+          details?.trainingTitle ||
+          details?.templateName ||
+          details?.name ||
+          details?.reportType;
+
+        const sanitizedDetails = sanitizeAuditDetails(details || {});
+        const filteredChanges = Array.isArray(meta?.changes)
+          ? meta!.changes
+              .filter((c) => !AUDIT_STRIPPED_KEYS.has(String(c.field || '').toLowerCase()))
+              .map((c) => stripUndefinedDeep(c))
+          : undefined;
+
+        const finalWhy = (meta?.why && meta.why.trim()) || inferAuditReason(action, module, sanitizedDetails);
+        const finalWhen = (meta?.when && meta.when.trim()) || inferAuditStage(action, module, sanitizedDetails);
+
+        const payload: Record<string, any> = stripUndefinedDeep({
+          userId: finalUserId,
+          userEmail: finalUserEmail,
+          action,
+          module,
+          timestamp: nowIso,
+          when: finalWhen,
+          why: finalWhy,
+          details: sanitizedDetails,
+          auditKey,
+          eventId
+        });
+
+        if (inferredEntityType) payload.entityType = inferredEntityType;
+        if (inferredEntityId) payload.entityId = String(inferredEntityId);
+        if (inferredEntityTitle) payload.entityTitle = String(inferredEntityTitle);
+        if (filteredChanges && filteredChanges.length > 0) payload.changes = filteredChanges;
+
+        const colRef = this.resolveColRef('auditLogs');
+
+        // 1. Check whether an identical auditKey already exists in the collection
+        const existingByKey = await getDocs(query(colRef, where('auditKey', '==', auditKey), limit(1)));
+        if (!existingByKey.empty) {
+          completedAuditKeys.add(auditKey);
+          return;
+        }
+
+        // 2. Atomic Firestore transaction on deterministic eventId doc reference
+        const auditDocRef = doc(colRef, eventId);
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(auditDocRef);
+          if (snap.exists()) {
+            return;
+          }
+          tx.set(auditDocRef, payload);
+        });
+
+        if (completedAuditKeys.size >= 500) {
+          const oldest = completedAuditKeys.values().next().value;
+          if (oldest) completedAuditKeys.delete(oldest);
+        }
+        completedAuditKeys.add(auditKey);
+      })();
+
+      inFlightAuditKeys.set(auditKey, writeTask);
+      try {
+        await writeTask;
+      } finally {
+        inFlightAuditKeys.delete(auditKey);
+      }
     } catch (error) {
       console.error('Failed to log activity:', error);
     }
+  },
+
+  /**
+   * Optional one-time cleanup utility that removes exact duplicate audit rows
+   * (same recordId + action + userId + timestamp rounded to the second) while keeping the earliest one.
+   */
+  async cleanupDuplicateAuditLogs(): Promise<{ scanned: number; removed: number }> {
+    const colRef = this.resolveColRef('auditLogs');
+    const snapshot = await getDocs(colRef);
+    const docs: Array<Record<string, any> & { ref: any; id: string }> = snapshot.docs
+      .map((d): Record<string, any> & { ref: any; id: string } => ({
+        ...(d.data() as Record<string, any>),
+        ref: d.ref,
+        id: d.id
+      }))
+      .sort((a, b) => new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime());
+
+    const seenKeys = new Set<string>();
+    const toDelete: Array<typeof docs[number]['ref']> = [];
+
+    for (const entry of docs) {
+      const recId = String(
+        entry.entityId ||
+          entry.details?.entityId ||
+          entry.details?.submissionId ||
+          entry.details?.registerId ||
+          entry.details?.templateId ||
+          entry.details?.assignmentId ||
+          entry.details?.id ||
+          'global'
+      )
+        .trim()
+        .toLowerCase();
+      const act = String(entry.action || '').trim().toLowerCase();
+      const uid = String(entry.userId || entry.userEmail || 'system').trim().toLowerCase();
+      const tsSec = Math.floor(new Date(entry.timestamp || 0).getTime() / 1000);
+      const dedupKey = entry.auditKey || `${recId}|${act}|${uid}|${tsSec}`;
+
+      if (seenKeys.has(dedupKey)) {
+        toDelete.push(entry.ref);
+      } else {
+        seenKeys.add(dedupKey);
+      }
+    }
+
+    if (toDelete.length > 0) {
+      await Promise.all(toDelete.map((ref) => deleteDoc(ref)));
+    }
+    return { scanned: docs.length, removed: toDelete.length };
   },
 
   async clearTransactionalData() {

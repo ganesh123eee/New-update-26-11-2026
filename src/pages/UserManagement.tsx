@@ -126,9 +126,6 @@ export default function UserManagement() {
 
   const loadData = async () => {
     setLoading(true);
-    // Log viewing activity
-    await firestoreService.logActivity('Viewed User Management', 'User Management', {}, currentUser?.uid, currentUser?.email);
-
     try {
       const [u, d, r] = await Promise.all([
         firestoreService.getCollection<User>('users'),
